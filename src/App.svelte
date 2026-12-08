@@ -115,7 +115,7 @@
     style:--sidebar-w="{noteWidth}px"
     style:--sidebar-open-w="{layout.noteWidth}px"
   >
-    <HistoryPanel />
+    <HistoryPanel drawer={layout.history === 'drawer'} />
 
     {#if appState.view === 'workspace'}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -275,8 +275,8 @@
 
   .history-scrim {
     position: fixed;
-    inset: var(--phone-topbar-offset, 76px) 0 0 0;
-    z-index: 29;
+    inset: 0;
+    z-index: 39;
     padding: 0;
     border: 0;
     background: color-mix(in srgb, var(--ink) 18%, transparent);
@@ -287,10 +287,6 @@
   }
 
   @media (max-width: 899px) {
-    .app {
-      --phone-topbar-offset: calc(60px + env(safe-area-inset-top));
-    }
-
     .shell,
     .shell[data-view='home'] {
       grid-template-columns: minmax(0, 1fr);

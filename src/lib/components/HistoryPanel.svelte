@@ -11,11 +11,63 @@
   } from '../utils/history'
   import { clearLastSessionId } from '../utils/persistence'
 
+  let { drawer = false }: { drawer?: boolean } = $props()
+
   let query = $state('')
   let menuSessionId = $state<string | null>(null)
   let menuButton: HTMLButtonElement | undefined = $state()
   let menuPanel: HTMLElement | undefined = $state()
   let menuPosition = $state({ top: 0, left: 0 })
+
+  let dragX = $state(0)
+  let dragStartX = 0
+  let dragStartY = 0
+  let dragging = $state(false)
+  let dragDecided = false
+
+  function onDrawerPointerDown(event: PointerEvent): void {
+    if (!drawer || event.pointerType === 'mouse') return
+    dragStartX = event.clientX
+    dragStartY = event.clientY
+    dragging = true
+    dragDecided = false
+  }
+
+  function onDrawerPointerMove(event: PointerEvent): void {
+    if (!dragging) return
+
+    const dx = event.clientX - dragStartX
+    const dy = event.clientY - dragStartY
+
+    if (!dragDecided) {
+      if (Math.abs(dx) < 10) return
+      if (Math.abs(dy) > Math.abs(dx)) {
+        dragging = false
+        return
+      }
+      dragDecided = true
+      try {
+        ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+      } catch {
+        // Synthetic events in tests have no capturable pointer.
+      }
+    }
+
+    dragX = Math.min(0, dx)
+  }
+
+  function onDrawerPointerUp(): void {
+    if (!dragging) return
+    dragging = false
+
+    if (dragX < -72) {
+      dragX = 0
+      toggleHistory()
+      return
+    }
+
+    dragX = 0
+  }
 
   const entries = $derived(buildHistoryEntries(historyState.sessions))
   const filteredGroups = $derived(groupHistoryEntries(filterHistoryEntries(entries, query)))
@@ -26,6 +78,12 @@
   function openHistoryItem(entry: HistoryEntry): void {
     closeMenu()
     openSession(entry.session)
+  }
+
+  function goHomeFromHistory(): void {
+    closeMenu()
+    goHome()
+    if (drawer) toggleHistory()
   }
 
   async function startNewBreakdown(): Promise<void> {
@@ -120,11 +178,32 @@
   onresize={() => closeMenu()}
 />
 
-<aside class="history" id="history-panel" data-testid="history-panel" data-open={appState.historyOpen} aria-label="History">
+<aside
+  class="history"
+  id="history-panel"
+  data-testid="history-panel"
+  data-open={appState.historyOpen}
+  data-dragging={dragging}
+  style:--drag-x="{dragX}px"
+  aria-label="History"
+  onpointerdown={onDrawerPointerDown}
+  onpointermove={onDrawerPointerMove}
+  onpointerup={onDrawerPointerUp}
+  onpointercancel={onDrawerPointerUp}
+>
   {#if appState.historyOpen}
     <div class="history-inner">
       <header class="history-head">
         <div class="history-title-row">
+          <button
+            class="history-brand"
+            type="button"
+            aria-label="Bunkai home"
+            title="Bunkai home"
+            onclick={goHomeFromHistory}
+          >
+            <span class="brand-mark" aria-hidden="true">文</span>
+          </button>
           <span class="panel-label">History</span>
           <button
             class="icon-btn"
@@ -330,8 +409,21 @@
   .history-title-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 8px;
+  }
+
+  .history-title-row .icon-btn {
+    margin-left: auto;
+  }
+
+  .history-brand {
+    display: inline-flex;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
   }
 
   .search {
@@ -620,33 +712,37 @@
   @media (max-width: 899px) {
     .history {
       position: fixed;
-      inset: var(--phone-topbar-offset, 76px) auto 0 0;
-      z-index: 30;
+      inset: 0 auto 0 0;
+      z-index: 40;
       width: min(320px, 86vw);
+      transform: translateX(-100%);
       visibility: hidden;
+      transition:
+        transform 220ms var(--ease-out),
+        visibility 0s linear 220ms;
       pointer-events: none;
+      touch-action: pan-y;
+    }
+
+    .history[data-open='true'] {
+      transform: translateX(var(--drag-x, 0px));
+      visibility: visible;
+      transition:
+        transform 220ms var(--ease-out),
+        visibility 0s;
+      pointer-events: auto;
+    }
+
+    .history[data-dragging='true'] {
+      transition: none;
     }
 
     .history-title-row .icon-btn {
       display: none;
     }
 
-    .history[data-open='true'] {
-      visibility: visible;
-      pointer-events: auto;
-    }
-
-    .history-inner {
-      animation: history-in 220ms var(--ease-out);
-    }
-
-    @keyframes history-in {
-      from {
-        transform: translateX(-100%);
-      }
-      to {
-        transform: translateX(0);
-      }
+    .history-head {
+      padding-top: calc(14px + env(safe-area-inset-top));
     }
   }
 </style>

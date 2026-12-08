@@ -32,6 +32,32 @@ test.describe('phone layout', () => {
     await expect(page.getByTestId('history-panel')).toBeHidden()
   })
 
+  test('closes the history drawer with a left swipe', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Toggle history' }).click()
+    await expect(page.getByTestId('history-panel')).toBeVisible()
+
+    await page.getByTestId('history-panel').evaluate((drawer) => {
+      const fire = (type: string, x: number) => {
+        drawer.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: 'touch',
+            clientX: x,
+            clientY: 300,
+            bubbles: true,
+          }),
+        )
+      }
+
+      fire('pointerdown', 300)
+      fire('pointermove', 260)
+      fire('pointermove', 160)
+      fire('pointerup', 160)
+    })
+
+    await expect(page.getByTestId('history-panel')).toBeHidden()
+  })
+
   test('meets the 44px target minimum on chrome controls', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()

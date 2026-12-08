@@ -427,14 +427,15 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 ### Phone surfaces
 
 - Below 900px the layout keeps all three regions and changes their presentation.
-- History becomes a drawer opened from the topbar. It traps focus only while open, closes with Escape, and starts closed on every entry.
+- History becomes a drawer opened from the two-line burger in the topbar. It covers the full screen height, including the topbar, and closes by swiping left, tapping the scrim, or pressing Escape. It starts closed on every entry.
+- The topbar's left control is a two-line burger. The 文 mark lives in the history drawer header, not in the topbar.
 - The breakdown becomes a sheet. The half state is non-modal: no scrim, no `aria-modal`, no focus trap, and the sentence stays visible and scrollable above it. The full state is reached only by an explicit expand action and may use a scrim and a focus trap.
 - Dismissing the sheet by swipe or Escape keeps the selected chunk.
 - The pinned Prev/Next footer stays in both states.
 - Touch targets are at least 44 by 44 pixels below 900.
 - No bottom navigation. The topbar carries the three actions.
 - The topbar stays attached to the top edge and rounds only its bottom corners at 24px, with a soft shadow and no bottom rule. This is a deliberate departure from the 3/4/6/8 scale for this one element.
-- The sheet and the history drawer carry no close chevron at phone width. The sheet closes by tapping the selected chunk again or with Escape; the drawer closes from the topbar toggle, the scrim, or Escape.
+- The sheet carries no close chevron at phone width. It closes by tapping the selected chunk again or with Escape. The history drawer carries the 文 mark in its header and closes by swipe, scrim, or Escape.
 
 ### Settings drawer
 

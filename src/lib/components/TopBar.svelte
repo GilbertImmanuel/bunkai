@@ -2,7 +2,6 @@
   import { tick } from 'svelte'
   import {
     appState,
-    goHome,
     toggleFurigana,
     toggleHistory,
     toggleTheme,
@@ -94,14 +93,8 @@
         stroke-linecap="round"
         aria-hidden="true"
       >
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-        <path d="M9 4v16" />
+        <path d="M4 8h16M4 16h16" />
       </svg>
-    </button>
-
-    <button class="brand" type="button" aria-label="Bunkai home" onclick={goHome}>
-      <span class="brand-mark" aria-hidden="true">文</span>
-      <span class="brand-name">Bunkai</span>
     </button>
   </div>
 
@@ -257,24 +250,9 @@
     margin-left: auto;
   }
 
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-  }
-
   .icon-btn.is-open {
     background: var(--accent-soft);
     color: var(--accent);
-  }
-
-  .brand-name {
-    color: var(--ink);
-    font-family: var(--font-reading);
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
   }
 
   .btn {
@@ -426,17 +404,6 @@
     .topbar-left,
     .topbar-right {
       gap: 0;
-    }
-
-    .brand {
-      min-width: 44px;
-      min-height: 44px;
-      justify-content: center;
-      padding: 0;
-    }
-
-    .brand-name {
-      display: none;
     }
 
     .btn {
