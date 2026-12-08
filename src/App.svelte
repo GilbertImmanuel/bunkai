@@ -275,7 +275,7 @@
 
   .history-scrim {
     position: fixed;
-    inset: 52px 0 0 0;
+    inset: var(--phone-topbar-offset, 76px) 0 0 0;
     z-index: 29;
     padding: 0;
     border: 0;
@@ -287,6 +287,10 @@
   }
 
   @media (max-width: 899px) {
+    .app {
+      --phone-topbar-offset: calc(max(8px, env(safe-area-inset-top)) + 68px);
+    }
+
     .shell,
     .shell[data-view='home'] {
       grid-template-columns: minmax(0, 1fr);

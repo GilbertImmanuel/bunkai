@@ -628,8 +628,7 @@
     }
 
     .sidebar-panel .close-btn {
-      width: 44px;
-      height: 44px;
+      display: none;
     }
 
     :global(:root[data-theme='dark']) .sidebar-panel {

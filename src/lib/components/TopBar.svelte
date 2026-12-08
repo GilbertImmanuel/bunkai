@@ -414,17 +414,25 @@
   }
   @media (max-width: 899px) {
     .topbar {
-      gap: 6px;
-      padding: 0 8px;
+      flex: 0 0 60px;
+      height: 60px;
+      margin: max(8px, env(safe-area-inset-top)) 10px 0;
+      padding: 0 6px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 10%, transparent);
     }
 
     .topbar-left,
     .topbar-right {
-      gap: 2px;
+      gap: 0;
     }
 
     .brand {
-      padding: 0 2px;
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
+      padding: 0;
     }
 
     .brand-name {
@@ -433,7 +441,11 @@
 
     .btn {
       min-height: 44px;
-      padding: 0 12px;
+      padding: 0 10px;
     }
+  }
+
+  :global(:root[data-theme='dark']) .topbar {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   }
 </style>

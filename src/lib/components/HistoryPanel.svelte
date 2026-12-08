@@ -620,11 +620,15 @@
   @media (max-width: 899px) {
     .history {
       position: fixed;
-      inset: 52px auto 0 0;
+      inset: var(--phone-topbar-offset, 76px) auto 0 0;
       z-index: 30;
       width: min(320px, 86vw);
       visibility: hidden;
       pointer-events: none;
+    }
+
+    .history-title-row .icon-btn {
+      display: none;
     }
 
     .history[data-open='true'] {

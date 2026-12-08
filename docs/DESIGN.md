@@ -433,6 +433,8 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - The pinned Prev/Next footer stays in both states.
 - Touch targets are at least 44 by 44 pixels below 900.
 - No bottom navigation. The topbar carries the three actions.
+- The topbar floats: 60px tall, 18px corners, inset 8px from the top and 10px from the sides, with a soft shadow and no bottom rule. This is a deliberate departure from the 3/4/6/8 scale for this one element.
+- The sheet and the history drawer carry no close chevron at phone width. The sheet closes by tapping the selected chunk again or with Escape; the drawer closes from the topbar toggle, the scrim, or Escape.
 
 ### Settings drawer
 
