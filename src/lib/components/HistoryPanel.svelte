@@ -9,7 +9,7 @@
     groupHistoryEntries,
     type HistoryEntry,
   } from '../utils/history'
-  import { clearLastSessionId } from '../utils/persistence'
+  import { clearLastSessionId, readPinnedIds, writePinnedIds } from '../utils/persistence'
 
   let { drawer = false }: { drawer?: boolean } = $props()
 
@@ -18,6 +18,7 @@
   let menuButton: HTMLButtonElement | undefined = $state()
   let menuPanel: HTMLElement | undefined = $state()
   let menuPosition = $state({ top: 0, left: 0 })
+  let pinnedIds = $state<string[]>(readPinnedIds())
 
   let dragX = $state(0)
   let dragStartX = 0
@@ -70,10 +71,33 @@
   }
 
   const entries = $derived(buildHistoryEntries(historyState.sessions))
-  const filteredGroups = $derived(groupHistoryEntries(filterHistoryEntries(entries, query)))
+  const filteredEntries = $derived(filterHistoryEntries(entries, query))
+  const pinnedEntries = $derived(
+    filteredEntries.filter((entry) => pinnedIds.includes(entry.sessionId)),
+  )
+  const unpinnedGroups = $derived(
+    groupHistoryEntries(filteredEntries.filter((entry) => !pinnedIds.includes(entry.sessionId))),
+  )
   const activeSessionId = $derived(
     appState.view === 'workspace' ? appState.currentSession.id : null,
   )
+  const menuEntry = $derived(entries.find((entry) => entry.id === menuSessionId) ?? null)
+  const menuPinned = $derived(
+    menuEntry ? pinnedIds.includes(menuEntry.sessionId) : false,
+  )
+
+  function togglePinnedMenu(): void {
+    const entry = menuEntry
+    if (!entry) return
+
+    const next = pinnedIds.includes(entry.sessionId)
+      ? pinnedIds.filter((id) => id !== entry.sessionId)
+      : [entry.sessionId, ...pinnedIds]
+
+    pinnedIds = next
+    writePinnedIds(next)
+    closeMenu()
+  }
 
   function openHistoryItem(entry: HistoryEntry): void {
     closeMenu()
@@ -204,6 +228,7 @@
           >
             <span class="brand-mark" aria-hidden="true">文</span>
           </button>
+          <span class="history-wordmark">Bunkai</span>
           <button
             class="icon-btn"
             type="button"
@@ -275,55 +300,66 @@
         data-testid="history-list"
         onscroll={() => closeMenu()}
       >
+        {#snippet historyItem(entry: HistoryEntry)}
+          <div class="history-item" class:is-active={activeSessionId === entry.sessionId}>
+            <button
+              class="history-open"
+              class:is-active={activeSessionId === entry.sessionId}
+              type="button"
+              aria-current={activeSessionId === entry.sessionId ? 'true' : undefined}
+              data-history-id={entry.id}
+              onclick={() => openHistoryItem(entry)}
+            >
+              <span class="history-preview" lang="ja">{entry.preview}</span>
+              <span class="history-meta">
+                <span class="history-time">{entry.time}</span>
+                <span class="history-count"
+                  >{entry.count} {entry.count === 1 ? 'chunk' : 'chunks'}</span
+                >
+              </span>
+            </button>
+
+            <button
+              class="history-menu-trigger"
+              type="button"
+              aria-label={`Query options for ${entry.preview}`}
+              aria-haspopup="menu"
+              aria-expanded={menuSessionId === entry.id}
+              title="Query options"
+              data-history-menu={entry.id}
+              onclick={(event) => void toggleMenu(event, entry)}
+            >
+              <span class="history-strip" aria-hidden="true">
+                {#each entry.colors as color, index (index)}
+                  <i class="c{color}"></i>
+                {/each}
+              </span>
+            </button>
+          </div>
+        {/snippet}
+
         {#if historyState.storageWarning}
           <p class="history-warning" role="status">{historyState.storageWarning}</p>
         {/if}
 
         {#if !historyState.loaded}
           <p class="history-empty">Loading sessions…</p>
-        {:else if filteredGroups.length === 0}
+        {:else if filteredEntries.length === 0}
           <p class="history-empty">
             {entries.length === 0 ? 'No saved sessions yet.' : 'No matching sessions.'}
           </p>
         {:else}
-          {#each filteredGroups as group (group.group)}
+          {#if pinnedEntries.length > 0}
+            <p class="history-group">Pinned</p>
+            {#each pinnedEntries as entry (entry.id)}
+              {@render historyItem(entry)}
+            {/each}
+          {/if}
+
+          {#each unpinnedGroups as group (group.group)}
             <p class="history-group">{group.group}</p>
             {#each group.items as entry (entry.id)}
-              <div class="history-item" class:is-active={activeSessionId === entry.sessionId}>
-                <button
-                  class="history-open"
-                  class:is-active={activeSessionId === entry.sessionId}
-                  type="button"
-                  aria-current={activeSessionId === entry.sessionId ? 'true' : undefined}
-                  data-history-id={entry.id}
-                  onclick={() => openHistoryItem(entry)}
-                >
-                  <span class="history-preview" lang="ja">{entry.preview}</span>
-                  <span class="history-meta">
-                    <span class="history-time">{entry.time}</span>
-                    <span class="history-count"
-                      >{entry.count} {entry.count === 1 ? 'chunk' : 'chunks'}</span
-                    >
-                  </span>
-                </button>
-
-                <button
-                  class="history-menu-trigger"
-                  type="button"
-                  aria-label={`Query options for ${entry.preview}`}
-                  aria-haspopup="menu"
-                  aria-expanded={menuSessionId === entry.id}
-                  title="Query options"
-                  data-history-menu={entry.id}
-                  onclick={(event) => void toggleMenu(event, entry)}
-                >
-                  <span class="history-strip" aria-hidden="true">
-                    {#each entry.colors as color, index (index)}
-                      <i class="c{color}"></i>
-                    {/each}
-                  </span>
-                </button>
-              </div>
+              {@render historyItem(entry)}
             {/each}
           {/each}
         {/if}
@@ -365,6 +401,20 @@
     style:top={`${menuPosition.top}px`}
     style:left={`${menuPosition.left}px`}
   >
+    <button class="history-menu-item" type="button" role="menuitem" onclick={togglePinnedMenu}>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 4h6M10 4l-1 6-2 2v2h10v-2l-2-2-1-6M12 14v6" />
+      </svg>
+      {menuPinned ? 'Unpin' : 'Pin to top'}
+    </button>
     <button class="history-menu-item" type="button" role="menuitem" onclick={deleteMenuSession}>
       <svg
         viewBox="0 0 24 24"
@@ -423,6 +473,14 @@
     border: 0;
     background: transparent;
     cursor: pointer;
+  }
+
+  .history-wordmark {
+    color: var(--ink);
+    font-family: var(--font-reading);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
   }
 
   .search {

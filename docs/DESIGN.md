@@ -213,6 +213,7 @@ No paper texture, grain, noise, glass, blobs, or multiple background colors.
 
 - Center only; no note column.
 - Centered title, subline, and sample-mode line; then the combined input + send arrow; then the sample card.
+- The hero is vertically centered with `margin: auto` on the column, so it scrolls from the top when the viewport is shorter than the content.
 - History rail on the left.
 - No marketing hero, no login, no onboarding, no footer.
 - The home state does not scroll.
@@ -263,7 +264,9 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 ### History panel
 
 - Width 240px; 56px rail when collapsed.
-- Header: 文 home mark, search, then the left-aligned new-breakdown row. No "History" label.
+- Header: 文 mark, Bunkai wordmark, search, then the left-aligned new-breakdown row. No "History" label.
+- A Pinned section sits between the new-breakdown row and the date groups. Pins are stored in `bunkai.pins`, separate from sessions.
+- The color-strip menu offers Pin to top or Unpin above Delete query.
 - Groups: Today / Yesterday / Earlier.
 - Item: two-line Japanese preview, time, chunk count, 3-color strip.
 - The 3-color strip is the bottom-right query-options trigger. It opens a menu with
@@ -277,7 +280,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Title: "Read a Japanese sentence, chunk by chunk."
 - Subline: "Paste one sentence. Each chunk shows its role, literal gloss, and grammar note."
 - Sample-mode line sits under the subline; the input follows it; the sample card sits below the input.
-- Sample card: clickable, shows the sample sentence with non-interactive highlight spans.
+- Sample card: clickable, 12px radius, shows the sample sentence with non-interactive highlight spans.
 - Combo input: one 56px field with a 12px radius, input + square send button; focus ring; Enter sends; send disabled until text.
 - On send, the arrow becomes a spinner. Manual mode shows “Preparing workspace…”; AI mode shows the active provider while the request runs.
 - Input must contain Japanese. Non-Japanese, mostly-English, punctuation-only, or repeated-noise input shows a toast and remains in the field.

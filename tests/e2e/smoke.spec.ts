@@ -549,7 +549,7 @@ test('controls use the printed shape scale, not capsule chrome', async ({ page }
     }
   })
 
-  expect(homeShape).toEqual({ icon: '4px', search: '4px', send: '4px', sample: '8px' })
+  expect(homeShape).toEqual({ icon: '4px', search: '4px', send: '4px', sample: '12px' })
 
   await page.getByTestId('sample-card').click()
   await expect(page.getByTestId('reading-sheet')).toBeVisible()

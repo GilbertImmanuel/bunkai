@@ -12,7 +12,7 @@ test('history menu deletes and restores the active query', async ({ page }) => {
   const menu = page.getByTestId('history-menu')
   await expect(menu).toBeVisible()
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  await expect(menu.getByRole('menuitem', { name: 'Delete query' })).toBeFocused()
+  await expect(menu.getByRole('menuitem', { name: 'Pin to top' })).toBeFocused()
   await page.screenshot({ path: 'test-results/history-menu-1280x800.png' })
 
   await page.keyboard.press('Escape')

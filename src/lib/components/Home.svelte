@@ -211,15 +211,14 @@
     display: flex;
     min-height: 0;
     flex: 1 1 auto;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
+    overflow-y: auto;
     padding: 32px 24px;
   }
 
   .home-col {
     width: 100%;
     max-width: 720px;
+    margin: auto;
   }
 
   .home-head {
@@ -257,7 +256,7 @@
     margin-top: 18px;
     padding: 18px 20px;
     border: 1px solid var(--line);
-    border-radius: var(--r-sheet);
+    border-radius: 12px;
     background: var(--surface);
     text-align: left;
     transition:
@@ -465,7 +464,6 @@
   }
   @media (max-width: 899px) {
     .home {
-      align-items: flex-start;
       overflow-y: auto;
       padding: 28px 16px;
     }

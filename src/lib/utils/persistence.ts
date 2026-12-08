@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   lastSession: 'bunkai.lastSession',
   sessions: 'bunkai.sessions',
   sessionsQuarantine: 'bunkai.sessions.quarantine',
+  pins: 'bunkai.pins',
 } as const
 
 export interface LayoutPreference {
@@ -135,6 +136,23 @@ export async function readSessions(): Promise<Session[] | undefined> {
 
 export async function writeSessions(sessions: Session[]): Promise<void> {
   await set(STORAGE_KEYS.sessions, sessions)
+}
+
+export function readPinnedIds(): string[] {
+  const value = readString(STORAGE_KEYS.pins)
+  if (!value) return []
+
+  try {
+    const parsed = JSON.parse(value) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((id): id is string => typeof id === 'string' && id.length > 0)
+  } catch {
+    return []
+  }
+}
+
+export function writePinnedIds(ids: string[]): void {
+  writeString(STORAGE_KEYS.pins, JSON.stringify([...new Set(ids)]))
 }
 
 /**
