@@ -288,7 +288,7 @@
 
   @media (max-width: 899px) {
     .app {
-      --phone-topbar-offset: calc(max(8px, env(safe-area-inset-top)) + 68px);
+      --phone-topbar-offset: calc(60px + env(safe-area-inset-top));
     }
 
     .shell,

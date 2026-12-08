@@ -414,13 +414,13 @@
   }
   @media (max-width: 899px) {
     .topbar {
-      flex: 0 0 60px;
-      height: 60px;
-      margin: max(8px, env(safe-area-inset-top)) 10px 0;
-      padding: 0 6px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 10%, transparent);
+      flex: 0 0 calc(60px + env(safe-area-inset-top));
+      height: calc(60px + env(safe-area-inset-top));
+      margin: 0;
+      padding: env(safe-area-inset-top) 10px 0;
+      border: 0;
+      border-radius: 0 0 24px 24px;
+      box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 12%, transparent);
     }
 
     .topbar-left,
