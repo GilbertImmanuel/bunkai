@@ -17,7 +17,7 @@
   <a href="https://github.com/GilbertImmanuel/bunkai/actions/workflows/ci.yml">
     <img src="https://github.com/GilbertImmanuel/bunkai/actions/workflows/ci.yml/badge.svg" alt="CI" />
   </a>
-  <img src="https://img.shields.io/badge/desktop-900px%2B-2F5D8A" alt="Desktop 900px+" />
+  <img src="https://img.shields.io/badge/responsive-360px%E2%80%931920px-2F5D8A" alt="Responsive 360px to 1920px" />
 </p>
 
 <p align="center">
@@ -25,16 +25,17 @@
        alt="Bunkai reading workspace with a chunked Japanese sentence, sentence map, literal key, and breakdown sidebar" />
 </p>
 
-Bunkai is a desktop-first, local-first Japanese sentence breakdown app. Paste a sentence,
-see it chunked, and select a chunk to read its role, construction, literal gloss, real
-example sentences, and grammar note.
+Bunkai is a local-first Japanese sentence breakdown app, usable from a phone to a desktop.
+Paste a sentence, see it chunked, and select a chunk to read its role, construction,
+literal gloss, real example sentences, and grammar note.
 
-The app and your local data run entirely on your device. There is no hosted instance, no
+The app and your local data run entirely on your device. There is no hosted service, no
 account, and no Bunkai server; optional AI and Tatoeba calls go directly from your browser
-to those services. It is a reading desk, not a dictionary, chatbot, flashcard app, or
+to those services. A keyless preview shows recorded breakdowns at a separate address and
+cannot call a provider. It is a reading desk, not a dictionary, chatbot, flashcard app, or
 course.
 
-**Release:** v0.1.0 local desktop release. See [release notes](./docs/RELEASE.md).
+**Release:** v0.1.0 is the current release. v0.2.0 is in design; see the [design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 
@@ -55,8 +56,10 @@ course.
 - **Japanese quality checks.** New input and AI breakdowns are checked for Japanese script,
   kana readings, roles, and chunks that rebuild the sentence. Failures show a toast and are
   not saved.
-- **Local-first.** No hosted instance, backend, login, cloud sync, or analytics. AI keys
+- **Local-first.** No hosted service, backend, login, cloud sync, or analytics. AI keys
   and sessions stay in your browser on your machine.
+- **Keyless preview.** A separate static build shows recorded breakdowns with their model,
+  date and validation result. It has no AI module, no key input and no service worker.
 - **Installable and offline.** Install from desktop Chrome/Edge; the app shell and fonts
   load offline. Updates prompt instead of reloading silently. AI and Tatoeba API responses
   are never cached by the service worker.
@@ -116,7 +119,7 @@ bun run build       # static build in dist/
 bun run preview     # serve the production build
 ```
 
-The app is desktop-only. Below 900px it shows a guard instead of a broken layout.
+The layout works from 360px to 1920px. Below 900px, history opens as a drawer and the breakdown as a sheet; the sentence stays visible while you read a chunk.
 
 ## Install and offline
 
@@ -137,6 +140,16 @@ normal fallbacks.
 You can close the preview terminal after the app has installed and cached once. If you
 clear site data, reinstall from the preview URL.
 
+## Preview
+
+v0.2.0 adds a keyless public preview. It is a separate static build from
+`bun run build:preview`, served at its own address. It shows recorded breakdowns with a
+receipt: model, prompt hash, date, latency, token count and validation result. It has no
+AI module, no key input, no service worker and no writable history, and its origin blocks
+provider hosts with a response header.
+
+The preview is not the app. To break down your own sentences, run the app locally as above.
+
 ## Troubleshooting
 
 - **Keys or history disappeared.** You are on a different host or port. Use the same URL
@@ -144,7 +157,7 @@ clear site data, reinstall from the preview URL.
 - **The PWA install icon is missing.** Open the production preview, not `bun run dev`, and
   do not use `file://`. Chrome or Edge is required.
 - **AI calls fail.** Check the key, the model name, and the provider's browser/CORS policy.
-  OpenCode requires the local proxy endpoint. The app always falls back to sample/manual
+  OpenCode requires the loopback bridge. The app always falls back to sample/manual
   mode without a key.
 - **Tatoeba examples are missing.** The API may be unavailable or blocked on your network;
   generated examples remain available.
@@ -174,6 +187,10 @@ clear site data, reinstall from the preview URL.
 └─ pwa-assets.config.ts
 ```
 
+New in v0.2.0: `preview.html`, `src/main.preview.ts`, `src/PreviewApp.svelte`,
+`src/lib/layout.ts`, `src/lib/viewport.ts`, `src/lib/ui/`, `src/lib/data/preview/`, and
+`tools/opencode-proxy/`.
+
 ## Local-first notes
 
 - Sessions are stored in **IndexedDB** (`bunkai.sessions`); preferences in `localStorage`.
@@ -191,6 +208,8 @@ clear site data, reinstall from the preview URL.
 
 - **No hosted service.** Nobody operates a Bunkai server that receives your keys,
   sentences, or history.
+- **The preview is isolated.** It ships without the AI module, registers no service worker,
+  and its origin sends a `connect-src` header that blocks provider hosts.
 - **Keys stay local.** The key is read from this origin's `localStorage` and sent only to
   the provider you selected (or the OpenCode proxy you configured).
 - **The production build adds a Content Security Policy.** It restricts scripts to the app
@@ -228,6 +247,7 @@ updates before installing them.
 - [Project manifest](./docs/manifest.md)
 - [Living handoff](./docs/HANDOFF.md)
 - [Release notes](./docs/RELEASE.md)
+- [Design records](./docs/designs/README.md)
 - [Tatoeba research](./research/tatoeba/README.md)
 
 ## License

@@ -1,6 +1,15 @@
 # Release notes
 
-## v0.1.0 — Local desktop release
+## Upcoming – v0.2.0 (in design)
+
+Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md).
+
+When released, v0.2.0 will change the layout to work from 360px, publish a keyless preview
+at a separate origin, version settings and backups, add one repair attempt and a copyable
+diagnostic to a failed breakdown, and add an optional loopback bridge for OpenCode.
+Upgrade notes will be added here at release.
+
+## v0.1.0 – Local desktop release
 
 **Released:** 2026-11-24
 

@@ -2,12 +2,14 @@
 
 **Purpose:** Start Phase 0 in a fresh chat with enough context to work without this conversation.
 
+**Note:** this prompt describes Phase 0, which is complete. For v0.2.0, start from `docs/designs/bunkai-v0.2.0.md` instead.
+
 ---
 
 ## Copy-paste prompt
 
 ```text
-You are the implementation agent for Bunkai, a desktop-first Japanese sentence breakdown app. Work in the repository root (the folder containing `package.json`).
+You are the implementation agent for Bunkai, a local-first Japanese sentence breakdown app. Work in the repository root (the folder containing `package.json`).
 
 Read these files, in order, before writing code:
 1. docs/SOURCE_OF_TRUTH.md
@@ -28,8 +30,8 @@ CONFIRMED STACK
 - Fonts: Fontsource, self-hosted
 - Tests: Vitest + Playwright
 - App root: repository root
-- Desktop-only: supported 900–1920px; guard below 900
-- No backend, no auth, no phone layout, no marketing site, no chat threads
+- Responsive: supported 360–1920px; history drawer and breakdown sheet below 900
+- No backend, no auth, no marketing site, no chat threads
 
 YOUR TASK
 Start at Phase 0 only. Do not skip ahead. Do not start Phase 1.
@@ -53,7 +55,7 @@ Phase 0 — Foundation:
 11. Add src/lib/data/sample.ts with the sample sentence and breakdown from the reference.
 12. Add src/lib/stores/app.svelte.ts for view, theme, selectedChunk, noteOpen, historyOpen, translationMode.
 13. Build the base shell: topbar, history column, center, sidebar placeholders.
-14. Add a DesktopGuard placeholder.
+14. Add a narrow-width notice placeholder (replaced by the phone surfaces in v0.2.0).
 15. Verify with bun run dev and bun run check.
 
 ACCEPTANCE FOR PHASE 0
@@ -76,7 +78,7 @@ AT THE END
 
 CONSTRAINTS
 - If a doc conflicts, docs/SOURCE_OF_TRUTH.md wins. Stop and ask if the conflict is real.
-- Do not build phone layouts, auth, a backend, a marketing site, a separate Breakdown page, or chat threads.
+- Do not add auth, a backend, a marketing site, a separate Breakdown page, or chat threads.
 - Do not copy the reference's inline JS or Google Fonts CDN.
 - Do not add a fullscreen/focus button.
 - Do not use fake highlighter brushstrokes, underlines, 8–9px labels, paper texture, glass, or color blobs.
@@ -94,7 +96,7 @@ Read docs/SOURCE_OF_TRUTH.md, docs/PLAN.md, docs/DESIGN.md, docs/manifest.md, an
 
 Start Phase 0 only: scaffold the app at the repository root with Bun + Vite + Svelte 5 + TypeScript, install the dependencies, add the tokens/fonts/sample data, and render the base shell. Run bun run check, update docs/HANDOFF.md, and stop. Ask before Phase 1.
 
-Desktop-only, 900px floor, no backend/auth/phone/marketing/chat. If docs conflict, SOURCE_OF_TRUTH wins.
+Responsive 360–1920px, no backend/auth/marketing/chat. If docs conflict, SOURCE_OF_TRUTH wins.
 ```
 
 ---
@@ -108,6 +110,6 @@ Desktop-only, 900px floor, no backend/auth/phone/marketing/chat. If docs conflic
   local-only and are not committed.
 - Do not change the design system to Tailwind or a component library.
 - Do not add a database, auth, analytics, or a server.
-- Do not build a phone layout.
+- Do not add bottom navigation.
 - Do not add a marketing page.
 - Do not mark Phase 0 complete without updating `HANDOFF.md`.

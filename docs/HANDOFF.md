@@ -10,17 +10,17 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **Phase 9 — Polish and release (complete)**                        |
-| Phase status    | **v0.1.0 tagged 2026-11-24**; local-only; 8C off                   |
-| Last updated    | 2026-11-25                                                         |
+| Current phase   | **v0.2.0 design (proposed); no code**                        |
+| Phase status    | Design complete 2026-12-08; implementation not started                   |
+| Last updated    | 2026-12-08                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
 | Source          | `main`; `v0.1.0` tag on the release-notes commit                   |
-| Distribution    | Local-only: `bun run build && bun run preview`; no hosted instance |
+| Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Use locally; optional GitHub Release; 7.5C/native wrapper separate |
+| Next action     | Execute Stage 0 of `docs/designs/bunkai-v0.2.0.md` |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -50,7 +50,17 @@ before save, with toast errors for non-Japanese text, invalid kana, missing role
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
 
-## Session checkpoint — 2026-11-23 (security + hardening)
+## Session checkpoint – 2026-12-08 (v0.2.0 design)
+
+- **Phase:** v0.2.0 design complete and proposed. No code written, no tests changed.
+- **Source:** `main`; documentation only. Design record at `docs/designs/bunkai-v0.2.0.md`; review at `concepts_brief.md`.
+- **Decisions:** D036 keyless preview on a separate origin; D037 three-region parity with a drawer and a sheet; D038 one schema module with two objects; D039 versioned settings and tolerant backups; D040 diagnostics; D041 OpenCode as a local-only provider; D042 streaming deferred; D043 a packaged desktop app is not scoped. D001 and D026 are superseded.
+- **Why:** the app cannot be tried, a phone visitor sees a guard, a malformed model response is a dead end, and stored data can be lost on upgrade.
+- **Sweep:** the desktop-only and local-only claims were rewritten in `SOURCE_OF_TRUTH.md`, `DESIGN.md`, `PLAN.md`, `manifest.md`, `README.md`, `KICKOFF.md` and this file. `RELEASE.md` is now in the documentation map. Checkpoints below this one describe v0.1.0 and are historical.
+- **Verification:** none run; this checkpoint changes documentation only.
+- **Next:** execute Stage 0 of the design (contracts, CI, documentation), then Stage 1 storage safety.
+
+## Session checkpoint – 2026-11-23 (security + hardening)
 
 - **Audit:** full source audit at `a917a00` (code unchanged at the time); `0` confirmed
   vulnerabilities, `0` needs-validation records, `40` hardening observations. Artifacts
@@ -997,40 +1007,9 @@ is still unapproved.
 
 ---
 
-## Decisions carried into implementation
+## Decisions
 
-- Desktop-only, 900px floor, guard below 900.
-- Bun package manager.
-- Vite 8 + Svelte 5 + TypeScript.
-- Plain CSS + tokens; no Tailwind.
-- Local-first; no backend/auth.
-- localStorage + IndexedDB (`idb-keyval`).
-- History = breakdown sessions, not chat threads.
-- One workspace; right sidebar is the full breakdown; no separate Breakdown page.
-- Flat highlight blocks; no fake brushstroke; no capsule controls.
-- Warm neutral light/dark; no olive/green cast in dark mode.
-- Fonts self-hosted via Fontsource.
-- Only history, center, and sidebar scroll.
-- No fullscreen/focus button.
-- No marketing/landing page in this phase.
-- AI/API is complete (Phase 7); PWA is Phase 8.
-- Tatoeba is an optional, read-only example layer. Direct browser fetch, no backend, no
-  key, local cache. Generated examples remain the fallback.
-- Tatoeba text and audio are attributed; empty-license audio is not reused.
-- 7.5C (Home sentence picker) is not approved.
-- Phase 8A uses prompt-based PWA updates; the service worker caches only static app assets,
-  never AI or Tatoeba API responses.
-- Phase 8B exports sessions as plain JSON and imports with merge/replace; backups exclude
-  API keys, preferences, and the Tatoeba cache.
-- Distribution is local-only; there is no hosted deployment or 8C share URL.
-- The repository is public and MIT licensed (copyright 2026 Gilbert Immanuel Hasiholan).
-- The production build injects a meta CSP; imports and AI/Tatoeba responses are bounded.
-- Phase 9 is complete; v0.1.0 is the first local desktop release.
-- Interactive controls use `--control-line`; decorative hairlines stay quieter.
-- Full-height surfaces use `100dvh`; dark depth comes from progressive surface lightness.
-- Desktop-only remains a known limitation; no mobile/reflow layout.
-
----
+The decision register is `docs/SOURCE_OF_TRUTH.md` section 8. Do not restate decisions here; supersession would then need two edits.
 
 ## Open questions
 
@@ -1085,7 +1064,7 @@ Before marking a phase complete:
 - [ ] Relevant tests pass.
 - [ ] No horizontal scroll or clipping at supported widths.
 - [ ] No new console errors.
-- [ ] No scope creep (no phone layout, auth, backend, marketing, chat threads).
+- [ ] No scope creep (no auth, backend, marketing, chat threads).
 - [ ] `HANDOFF.md` updated with status, files, tests, decisions, blockers, next.
 - [ ] If a decision changed, `SOURCE_OF_TRUTH.md` updated first.
 

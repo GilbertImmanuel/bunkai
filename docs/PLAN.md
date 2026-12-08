@@ -1,6 +1,6 @@
 # Bunkai — Implementation Plan
 
-**Status:** Execution plan. Last updated: 2026-11-23.
+**Status:** Execution plan. Last updated: 2026-12-08.
 
 **Companion:** Read `SOURCE_OF_TRUTH.md` and `DESIGN.md` before starting any part. `HANDOFF.md` is the live state.
 
@@ -11,13 +11,13 @@
 3. Do not start the next part until the current part's acceptance criteria pass.
 4. At the end of every part, update `HANDOFF.md` with status, files, tests, decisions, blockers, and next action.
 5. If a decision changes, update `SOURCE_OF_TRUTH.md` first, then this plan.
-6. Do not add phone layouts, auth, a backend, a marketing site, or a separate breakdown page.
+6. Do not add auth, a backend, a marketing site, or a separate breakdown page.
 
 **App root:** repository root. `docs/` and `research/tatoeba/` are subfolders; local-only design references, prototypes, and third-party research are not committed.
 
 **Package manager:** Bun 1.3.14.
 
-**Supported width:** 900px–1920px. Below 900px: desktop guard.
+**Supported width:** 360px–1920px. Below 900px: history drawer and breakdown sheet.
 
 ---
 
@@ -224,37 +224,38 @@ Update `HANDOFF.md`: persistence keys, DB shape, tests, limitations.
 
 ---
 
-# Part 5 — Desktop responsiveness
+# Part 5 – Responsive layout
 
-**Goal:** The 900px–1920px desktop layout, exactly. No phone layout.
+**Goal:** The layout works from 360px to 1920px. The three regions persist; below 900px, history is a drawer and the breakdown is a sheet.
 
 ### Tasks
 
-- [ ] Breakpoints:
-  - ≥1280: history 240, sidebar 300; ≥1440 sidebar 320.
-  - 1100–1279: history 56 rail, sidebar 300.
-  - 900–1099: history 56 rail, sidebar 44 rail; sidebar opens as right drawer.
-  - <900: hide app; show desktop guard.
+- [ ] Breakpoints live in `src/lib/layout.ts`; no component reads `matchMedia` for layout.
+  - ≥1280: history 240, breakdown 300; ≥1440 breakdown 320.
+  - 1100–1279: history 56 rail, breakdown 300.
+  - 900–1099: history 56 rail, breakdown 44 rail; opens as a sheet.
+  - <900: history drawer, breakdown sheet, fluid center.
 - [ ] History rail expands to 240 on demand at 900–1279; at ≥1280 it is a column.
-- [ ] Sidebar drawer at 900–1099: fixed right, top 52, width min(340px, 90vw), scrim, close, Esc, focus trap.
-- [ ] Guard below 900: centered message, same palette/type.
-- [ ] Key/map stack at ≤900; two-column/horizontal at 901+.
+- [ ] Breakdown sheet at 900–1099: fixed right, top 52, width min(340px, 90vw), scrim, close, Esc, focus trap. Below 900 it is a non-modal half sheet with no scrim and no focus trap.
+- [ ] History drawer below 900: overlay, Esc, focus trap only while open, closed on entry.
+- [ ] Key/map stack below 900; two-column/horizontal at 900 and above. The map uses the narrow form below 900.
 - [ ] No horizontal scroll; no clipped topbar/meta; no orphaned だけ.
 - [ ] Only three scroll areas.
 
 ### Acceptance criteria
 
-- 900, 1024, 1099, 1100, 1200, 1279, 1280, 1440 all render without horizontal clipping.
-- At 1024 the sidebar is a rail by default; center is comfortable.
+- 360, 390, 768, 900, 1024, 1099, 1100, 1200, 1279, 1280, 1440 and 1920 all render without horizontal clipping.
+- At 1024 the breakdown is a rail by default; center is comfortable.
 - At 1200 history is still a rail; center is not squeezed.
-- At 1280 history is a column and the sheet fits.
-- Below 900 the guard replaces the app.
-- Sidebar drawer never covers the history rail.
+- At 1280 history is a column and the reading sheet fits.
+- Below 900 the three regions remain reachable as drawer and sheet, and the keyboard never covers the input.
+- The sheet never covers the history rail at 900 and above.
 
 ### Tests
 
-- Playwright screenshots at all widths.
-- Manual: resize while the sidebar is open; open/close drawer; Esc; scrim.
+- Playwright screenshots at all widths, including the 390x844 project.
+- Manual: resize while the breakdown is open; open and close the drawer and the sheet; Esc; swipe.
+- Manual on a real iPhone and Android: focus the input and confirm it stays above the keyboard.
 - Check no sentence orphan and no horizontal scroll.
 
 ### Handoff checkpoint
@@ -410,10 +411,11 @@ blockers, and whether 7.5C is approved.
 # Part 8 — PWA / local distribution
 
 **Goal:** Installable static app, offline shell, export/import, and a source-only local
-install. No hosted deployment.
+install. No hosted service.
 
 **Status:** 8A (PWA/offline), 8B (export/import), and the security hardening pass are
-complete. Distribution is local-only. 8C (share URL) is not planned.
+complete. The app build is local. The preview build, a separate keyless artifact, is
+defined in Part 10 and replaces the idea of an 8C share URL.
 
 ### 8A — PWA / offline
 
@@ -430,15 +432,17 @@ complete. Distribution is local-only. 8C (share URL) is not planned.
 - [x] Exclude AI keys, preferences, and the Tatoeba cache from backups.
 - [x] Settings → Data UI.
 
-### 8C — Share URL
+### 8C – Share URL (superseded)
 
-- **Not planned.** A local-only app cannot share a `localhost` link with another person.
-- Backups are the sharing mechanism: export JSON and send the file.
+- **Not planned.** A local `localhost` link cannot be shared with another person.
+- Backups remain the sharing mechanism for sessions: export JSON and send the file.
+- The public preview in Part 10 is a separate artifact, not a share link to a local app.
 
 ### Delivery
 
 - [x] Static build (`dist/`) runs from a local server (`bun run preview`).
-- [x] No hosted deployment, no public origin, no share link.
+- [x] The app build has no hosted service and no public origin.
+- [ ] The preview build (`dist-preview`) is a static artifact at a separate origin with no AI module.
 - [x] No accounts.
 - [x] MIT license and a README security model.
 - [ ] Optional native desktop wrapper (Tauri/Electron) is a separate future phase.
@@ -505,10 +509,46 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 
 ---
 
+# Part 10 – Responsive layout, preview, and AI resilience (v0.2.0)
+
+**Goal:** Ship v0.2.0 as defined in `docs/designs/bunkai-v0.2.0.md`. Responsive layout from 360px, a keyless preview on a separate origin, a two-object validation boundary, one AI transport pipeline, diagnostics, versioned storage, and the OpenCode loopback bridge.
+
+**Status:** Design proposed 2026-12-08. No code written.
+
+### Tasks
+
+- [ ] Stage 0: `layout.ts`, the 390x844 Playwright project, e2e and PWA in CI, the documentation sweep.
+- [ ] Stage 1: versioned settings, tolerant backups, quarantine, loud history read.
+- [ ] Stage 2: phone surfaces, `viewport.ts`, touch targets, narrow map.
+- [ ] Stage 3: `main.preview.ts`, recorded runs, bundle assertion, Cloudflare Pages project.
+- [ ] Stage 4: schema module, `callModel`, token caps, repair retry, diagnostics.
+- [ ] Stage 5: OpenCode probe, bridge, error copy.
+- [ ] Stage 6: full suite, Lighthouse, release notes, tag v0.2.0.
+
+### Acceptance criteria
+
+- `docs/designs/bunkai-v0.2.0.md` Goals G1 to G10 pass.
+- The preview bundle contains no provider hostname.
+- A v0.1.0 settings object, session array and backup import unchanged.
+
+### Tests
+
+- `bun run check`, `bun run lint`, `bun run test`, `bun run test:e2e`, `bun run test:pwa`, `bun run build`, `bun run build:preview && node scripts/assert-preview-bundle.mjs`.
+- Manual: one iPhone and one Android for the keyboard and the sheet.
+
+### Handoff checkpoint
+
+Update `HANDOFF.md` with the stage, files, tests, decisions, blockers and next action.
+
+---
+
 ## Global test matrix
 
 | Width | Light | Dark |
 | ----- | ----- | ---- |
+| 360   | ✓     | ✓    |
+| 390   | ✓     | ✓    |
+| 768   | ✓     | ✓    |
 | 900   | ✓     | ✓    |
 | 1024  | ✓     | ✓    |
 | 1099  | ✓     | ✓    |
@@ -517,6 +557,7 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 | 1279  | ✓     | ✓    |
 | 1280  | ✓     | ✓    |
 | 1440  | ✓     | ✓    |
+| 1920  | ✓     | ✓    |
 
 Test states:
 
@@ -526,18 +567,20 @@ Test states:
 - Sidebar scrolled to examples
 - Sidebar with Tatoeba examples
 - Sidebar with generated fallback (Tatoeba empty/error)
-- Sidebar drawer (900–1099)
+- Breakdown sheet (900–1099)
+- Phone sheet, half state (390)
+- History drawer, open and closed (390)
 - PWA offline shell
 - Settings → Data
-- Guard at 899
+- Preview, no key input
 
 ## Global definition of done
 
 - The sentence is the hero.
 - The sidebar is the breakdown; no separate page.
 - Reclicking the selected chunk collapses the sidebar.
-- Only history, center, and sidebar scroll.
-- No marketing, login, backend, phone layout, or chat threads.
+- Only history, center, and the breakdown body scroll; the shell height follows the visual viewport.
+- No marketing, login, backend, or chat threads.
 - Bun + Vite + Svelte 5 + TypeScript.
 - Fonts self-hosted.
 - Dark mode is warm charcoal, not olive.

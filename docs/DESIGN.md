@@ -1,12 +1,12 @@
 # Bunkai — Design System
 
-**Status:** Authoritative design document. Last updated: 2026-11-17.
+**Status:** Authoritative design document. Last updated: 2026-12-08.
 
 **Companion:** `SOURCE_OF_TRUTH.md` wins on scope and stack. This file wins on visual/interaction questions.
 
 **Visual reference:** `design/02-11-2026/bunkaiver2.html` (local-only; not committed). Open it in a browser. It is a single-file prototype; use it for the look and behavior, not its code architecture. `docs/DESIGN.md` is the implementation design authority.
 
-**Target:** Desktop web app, supported from **900px** wide. Below 900px: a centered desktop guard. No phone layout.
+**Target:** Web app, supported from **360px** to **1920px**. The three regions persist at every width; below 900px, history becomes a drawer and the breakdown becomes a sheet.
 
 ---
 
@@ -290,7 +290,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Max 1040px. Padding is 40px top/bottom; left/right is 40/32 below 1440 and 56/40 at
   ≥1440. The extra left inset keeps content off the reading rule at wide sizes.
 - Left margin rule at 22px, 1px `--line-strong`; vertical "READING" label.
-- At ≤600px: hide the vertical label/rule, reduce padding. (Phone is not supported; this is a fallback only if the guard is bypassed.)
+- At ≤600px: hide the vertical label/rule, reduce padding.
 
 ### Sentence and chunks
 
@@ -397,7 +397,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Generated examples fallback: shown only when Tatoeba is empty, unavailable, or skipped.
   Label “Generated examples”; never show both lists at once.
 - No new colors. Use `--ink`, `--muted`, `--line`, `--line-strong`, and `--accent`.
-- The section lives in the sidebar body and scrolls with it. Desktop only.
+- The section lives in the sidebar body or sheet and scrolls with it.
 
 ### Toast
 
@@ -422,13 +422,17 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Do not runtime-cache AI or Tatoeba API responses. Sessions and preferences already live
   in IndexedDB/localStorage, so they work offline. AI/Tatoeba degrade to their existing
   errors and fallbacks.
-- Desktop-only; the PWA does not add a phone layout.
+- The app build registers the service worker. The preview build registers none.
 
-### Guard
+### Phone surfaces
 
-- Shown below 900px.
-- Centered warm-paper panel: “Bunkai is designed for desktop. Resize to at least 900px.”
-- Same type/palette; no app shell; no broken layout.
+- Below 900px the layout keeps all three regions and changes their presentation.
+- History becomes a drawer opened from the topbar. It traps focus only while open, closes with Escape, and starts closed on every entry.
+- The breakdown becomes a sheet. The half state is non-modal: no scrim, no `aria-modal`, no focus trap, and the sentence stays visible and scrollable above it. The full state is reached only by an explicit expand action and may use a scrim and a focus trap.
+- Dismissing the sheet by swipe or Escape keeps the selected chunk.
+- The pinned Prev/Next footer stays in both states.
+- Touch targets are at least 44 by 44 pixels below 900.
+- No bottom navigation. The topbar carries the three actions.
 
 ### Settings drawer
 
@@ -473,28 +477,28 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 | Settings gear                 | Open Settings on the AI tab                                                              |
 | Settings → Data               | Export or import sessions                                                                |
 
-At 900–1099, the sidebar is a drawer: selecting a chunk opens it over the center; the history rail remains visible.
+At 900–1099, the breakdown opens as a sheet over the center; the history rail remains visible. Below 900, the breakdown opens as a non-modal sheet with the sentence visible above, and history opens as a drawer.
 
 ---
 
-## 10. Responsive rules (desktop only)
+## 10. Responsive rules
 
-| Width         | History    | Sidebar                  | Center    | Key/map          |
-| ------------- | ---------- | ------------------------ | --------- | ---------------- |
-| **< 900**     | Guard      | Guard                    | Guard     | Guard            |
-| **900**       | 56 rail    | 44 rail; opens as drawer | 800px     | Stacked (≤900)   |
-| **901–1099**  | 56 rail    | 44 rail; opens as drawer | 801–999px | 2-col/horizontal |
-| **1100–1279** | 56 rail    | 300 column               | 744–923px | 2-col/horizontal |
-| **1280–1439** | 240 column | 300 column               | 740–899px | 2-col/horizontal |
-| **≥1440**     | 240 column | 320 column               | 1040px+   | 2-col/horizontal |
+| Width         | History      | Breakdown                  | Center    | Key/map          |
+| ------------- | ------------ | -------------------------- | --------- | ---------------- |
+| **< 900**     | Drawer       | Sheet                      | fluid     | stacked          |
+| **900–1099**  | 56 rail      | 44 rail; opens as sheet    | 801–999px | 2-col/horizontal |
+| **1100–1279** | 56 rail      | 300 column                 | 744–923px | 2-col/horizontal |
+| **1280–1439** | 240 column   | 300 column                 | 740–899px | 2-col/horizontal |
+| **≥1440**     | 240 column   | 320 column                 | 1040px+   | 2-col/horizontal |
 
 Rules:
 
-- History expands to 240px only at ≥1280px. Below 1280, it is a 56px rail.
-- Sidebar collapses to 44px at ≤1099px. At 900–1099 it opens as a right drawer; at ≥1100 it is a column.
-- Key/map stack at ≤900px. At 901+ they use the two-column/horizontal layout.
-- Below 900px, the app is replaced by the guard.
-- No phone layout. Do not add bottom navigation, bottom sheets, or mobile drawers.
+- `src/lib/layout.ts` owns every breakpoint. Components read `layoutFor(width)`; none reads `matchMedia` for layout.
+- History expands to 240px only at ≥1280px. Below 1280, it is a 56px rail. Below 900, it is a drawer.
+- The breakdown collapses to a 44px rail at ≤1099px. At 900–1099 it opens as a sheet; at ≥1100 it is a column. Below 900 it is a sheet in the half state.
+- Key/map stack below 900. At 900 and above they use the two-column/horizontal layout.
+- The shell height follows `visualViewport.height` through `--app-height`, so the keyboard cannot cover the input.
+- No bottom navigation.
 
 ---
 
@@ -518,16 +522,16 @@ Rules:
   or cross-fade when reduced motion is requested.
 - Dark-mode depth comes from progressively lighter surfaces (`bg → surface → surface-2`),
   not shadows. `tokens.test.ts` checks this ordering.
-- All viewport-height calculations use `100dvh`, never `100vh`.
+- The shell height uses `--app-height` with `100dvh` as the fallback, never `100vh`. The sheet's full state uses `100dvh`.
 - UI icon strokes stay at 1.7 so they sit consistently beside 500/600-weight text; do not
   mix thin and heavy icons in one toolbar.
 - No 8–9px labels.
 - Tatoeba audio buttons have descriptive `aria-label`s and `aria-pressed`; Tatoeba status
   messages use `role="status"`; source and search links open in a new tab with
   `rel="noreferrer"`.
-- **Desktop-only limitation:** below 900px the guard replaces the app, so full WCAG reflow
-  at 200%/400% zoom is intentionally unsupported. Japanese text remains readable at 200%
-  within supported desktop widths; fixed-height text containers are not used.
+- **Reflow:** the layout supports 200% and 400% zoom at 360px and above. The three
+  regions remain reachable, and the sheet and drawer carry the breakdown and history at
+  narrow widths. Fixed-height text containers are not used.
 
 ---
 
@@ -584,7 +588,7 @@ Rules:
 - Don't add chat bubbles or a chat thread.
 - Don't add a fullscreen/focus button.
 - Don't add a marketing hero, feature cards, footer, login, or onboarding.
-- Don't build a phone layout.
+- Don't add bottom navigation. Bottom sheets and history drawers are permitted below 900px.
 - Don't use 8–9px labels.
 - Don't make the dark mode olive/green.
 - Don't duplicate the sidebar's construction/examples/grammar in the center.
@@ -608,9 +612,9 @@ The local reference is a visual prototype. The implementation should:
 - Replace inline sample data with typed fixtures.
 - Replace inline JS/local state with Svelte state.
 - Add IndexedDB persistence for sessions.
-- Add scrim/focus trap to the 900–1099 sidebar drawer.
-- Add the desktop guard below 900.
+- Add scrim/focus trap to the 900–1099 sheet, and the non-modal half state below 900.
+- Remove the desktop guard; replace it with the phone surfaces above.
 - Keep the 1280/1100/900 breakpoint logic; do not regress to the old 1200/899 behavior.
 - Keep the flat highlight blocks; do not reintroduce the failed brushstroke.
 - Keep the warm neutral dark mode; do not reintroduce olive surfaces.
-- Add tests for 900, 1024, 1100, 1200, 1280, 1440.
+- Add tests at 360, 390, 768, 900, 1024, 1100, 1280, 1440.

@@ -1,6 +1,6 @@
 # Bunkai — Project Manifest
 
-**Status:** Implementation inventory and contract. Last updated: 2026-11-25.
+**Status:** Implementation inventory and contract. Last updated: 2026-12-08.
 
 This is the **project manifest**, not the PWA manifest. The generated PWA
 `manifest.webmanifest` is a separate build artifact.
@@ -15,7 +15,7 @@ This is the **project manifest**, not the PWA manifest. The generated PWA
 | --------------- | -------------------------------------------------------------------------- |
 | Project         | Bunkai                                                                     |
 | Version         | **0.1.0** (first local desktop release)                                    |
-| Product         | Desktop-first Japanese sentence breakdown app                              |
+| Product         | Local-first Japanese sentence breakdown app                                |
 | Repo root       | Repository root                                                            |
 | App root        | Repository root                                                            |
 | Package manager | **Bun 1.3.14**                                                             |
@@ -25,8 +25,8 @@ This is the **project manifest**, not the PWA manifest. The generated PWA
 | Persistence     | `localStorage` + IndexedDB via `idb-keyval`                                |
 | Backend         | None                                                                       |
 | Auth            | None                                                                       |
-| Deployment      | Local-only: static `dist/` served on the user's device; no hosted instance |
-| Supported width | **900–1920px**; guard below 900                                            |
+| Deployment      | Two static builds. The app build is served on the user's device. The preview build is published to a separate origin with no AI module. |
+| Supported width | **360px–1920px**; history drawer and breakdown sheet below 900                                            |
 | Reference       | Local-only `design/02-11-2026/bunkaiver2.html` (not committed)             |
 
 ---
@@ -170,7 +170,7 @@ src/
 │  │  ├─ TatoebaExamples.svelte
 │  │  ├─ GrammarNote.svelte
 │  │  ├─ Toast.svelte
-│  │  ├─ DesktopGuard.svelte
+│  │  ├─ DesktopGuard.svelte  # removed in v0.2.0
 │  │  └─ SettingsDrawer.svelte        # Phase 7
 │  ├─ data/
 │  │  ├─ types.ts
@@ -337,16 +337,15 @@ No Google Fonts CDN in production. No icon library.
 
 ## 10. Layout and breakpoints
 
-| Width     | History    | Sidebar        | Center  | Key/map          |
+| Width     | History    | Breakdown      | Center  | Key/map          |
 | --------- | ---------- | -------------- | ------- | ---------------- |
-| <900      | Guard      | Guard          | Guard   | Guard            |
-| 900       | 56 rail    | 44 rail/drawer | 800     | stacked          |
-| 901–1099  | 56 rail    | 44 rail/drawer | 801–999 | 2-col/horizontal |
+| <900      | Drawer     | Sheet          | fluid   | stacked          |
+| 900–1099  | 56 rail    | 44 rail/sheet  | 801–999 | 2-col/horizontal |
 | 1100–1279 | 56 rail    | 300 column     | 744–923 | 2-col/horizontal |
 | 1280–1439 | 240 column | 300 column     | 740–899 | 2-col/horizontal |
-| ≥1440     | 240 column | 320 column     | 880+    | 2-col/horizontal |
+| ≥1440     | 240 column | 320 column     | 1040+   | 2-col/horizontal |
 
-Only three scroll areas: history list, center, sidebar body. No page scroll. Auto-hide scrollbars.
+Only three scroll areas: history list, center, breakdown body. No page scroll. The shell height follows `visualViewport.height` through `--app-height`. Auto-hide scrollbars.
 
 ---
 
@@ -359,12 +358,13 @@ Only three scroll areas: history list, center, sidebar body. No page scroll. Aut
 | 2 Reader     | Sentence, kana, translation toggle, map, key, note                                                                               |
 | 3 Sidebar    | Full breakdown, reclick collapse, no separate page                                                                               |
 | 4 History    | IndexedDB sessions, save/undo, search, reload persistence                                                                        |
-| 5 Responsive | 900/1024/1100/1200/1280/1440; guard <900                                                                                         |
+| 5 Responsive | 360/390/768/900/1024/1100/1280/1440/1920; drawer and sheet below 900                                                                |
 | 6 Dark mode  | Warm charcoal, contrast, no olive cast                                                                                           |
 | 7 AI/API     | BYO key optional; sample mode default; no backend                                                                                |
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
-| 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; local-only, 8C not planned |
+| 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
+| 10 v0.2.0    | Design proposed 2026-12-08: responsive layout, keyless preview, AI resilience; no code written                                    |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -381,6 +381,8 @@ bun run test
 bun run test:e2e
 bun run test:pwa
 bun run build
+bun run build:preview
+node scripts/assert-preview-bundle.mjs
 ```
 
 Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests, and
@@ -400,9 +402,9 @@ Accessibility checks:
 
 Manual checks:
 
-- [ ] 900, 1024, 1099, 1100, 1200, 1279, 1280, 1440.
+- [ ] 360, 390, 768, 900, 1024, 1099, 1100, 1200, 1279, 1280, 1440, 1920.
 - [ ] Light/dark on each.
-- [ ] Home, reader with sidebar open/collapsed, sidebar drawer, guard.
+- [ ] Home, reader with breakdown open/collapsed, breakdown sheet, history drawer.
 - [ ] No horizontal scroll or clipped topbar/meta.
 - [ ] No 9px labels.
 - [ ] Inset radii use outer radius minus padding; control borders use `--control-line`.
@@ -464,12 +466,15 @@ Backup checks:
 
 ## 14. Security and privacy
 
-- No backend, no accounts, no analytics, no hosted instance.
+- No backend, no accounts, no analytics, no hosted service.
+- The preview build contains no AI module and its origin sends a `connect-src` header that
+  blocks provider hosts.
 - Core data stays in the browser on the user's device.
 - The API key is optional and stored locally; browser storage is not a vault. Removing it
   deletes the local copy but does not revoke it at the provider.
 - Direct provider calls are allowed only if the provider supports browser CORS; OpenCode
-  uses a user-supplied proxy restricted to HTTPS or loopback HTTP.
+  uses a loopback bridge or a user-supplied proxy. The bridge binds to loopback, fixes its
+  upstream host, and logs neither the key nor the sentence.
 - Do not log keys or send them to any Bunkai server.
 - The production build injects a meta CSP: `script-src 'self'`, restricted
   `connect-src`/`media-src`, `object-src 'none'`, `base-uri 'none'`.
@@ -499,15 +504,16 @@ Backup checks:
 - Stores: `name.svelte.ts`.
 - CSS: kebab-case classes; tokens `--kebab-case`.
 - Data: camelCase fields; chunk colors `c1`–`c6`.
-- Files: `SOURCE_OF_TRUTH.md`, `DESIGN.md`, `PLAN.md`, `manifest.md`, `HANDOFF.md`, `KICKOFF.md`.
+- Files: `SOURCE_OF_TRUTH.md`, `DESIGN.md`, `PLAN.md`, `manifest.md`, `HANDOFF.md`, `KICKOFF.md`, `RELEASE.md`, `designs/*.md`.
 
 ---
 
 ## 16. Open decisions
 
 - Phase 7.5C (Home “Find a sentence” picker) is not approved.
-- Phase 8C (read-only share link) is not planned. Distribution is local-only; a
-  `localhost` share URL would not work for another person.
+- Phase 8C (read-only share link) is superseded. A `localhost` share URL cannot work for
+  another person; the keyless preview in `docs/designs/bunkai-v0.2.0.md` is a separate
+  static artifact, not a share link.
 - A native desktop wrapper (Tauri/Electron) is a possible later phase, not part of the
   current scope.
 - A Tatoeba opt-out preference is deferred. Automatic fetching for the selected chunk is

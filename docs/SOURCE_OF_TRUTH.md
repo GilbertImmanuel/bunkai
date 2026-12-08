@@ -1,14 +1,16 @@
 # Bunkai — Source of Truth
 
-**Status:** Canonical. Last updated: 2026-11-25.
+**Status:** Canonical. Last updated: 2026-12-08.
 
 **Rule:** If any document, prototype, comment, or task conflicts with this file, this file wins. Update this file first, then update the dependent docs.
+
+**Decision status values:** `Accepted`, or `Superseded by Dxxx`. A superseded row stays in the table as history and points at its replacement. A superseded row is not a live rule.
 
 ---
 
 ## 1. What Bunkai is
 
-Bunkai is a **desktop-first web app for reading Japanese sentences in pieces**.
+Bunkai is a **local-first web app for reading Japanese sentences in pieces**, usable from a phone to a desktop.
 
 - **User:** an intermediate Japanese learner reading native Japanese.
 - **Job:** open or paste a sentence → see it chunked → inspect a chunk → read the literal gloss, construction, examples, and grammar note → save the breakdown.
@@ -28,24 +30,25 @@ The first usable version includes:
 3. **Breakdown sidebar** — the selected chunk's role, construction, examples, and grammar note. It is a sidebar, not a separate page.
 4. **History** — local breakdown sessions, save/undo, search, grouped by date.
 5. **Light and dark mode** — warm neutral light mode and warm charcoal dark mode.
-6. **Desktop responsiveness** — supported from 900px wide; a guard below 900px.
+6. **Responsiveness** — supported from 360px wide to 1920px. The three regions (history, reading page, breakdown) exist at every width. Below 900px, history opens as a drawer and the breakdown as a sheet.
 7. **Sample/manual content** — the app works with sample sentences and does not require an API key.
 8. **Static, local-first** — no backend, no login, no cloud sync; users serve the static
    build on their own device.
 9. **Optional Tatoeba examples** — real Japanese example sentences with approved English
    translations and licensed audio, fetched directly from `api.tatoeba.org` and cached
    locally. Tatoeba is a read-only content layer; the app works without it.
+10. **Keyless preview** — a separate static build with no AI module and no service worker,
+    published at its own origin. It shows recorded breakdowns only and accepts no key.
 
 ## 3. Non-goals (for now)
 
-- Phone/mobile layout. The app is desktop-only; below 900px it shows a guard.
 - A marketing site. Marketing is a later, separate concern.
 - Accounts, login, cloud sync, or a database.
 - Chat threads or chat bubbles. History is a list of **breakdown sessions**.
 - A separate Reader/Breakdown page switch. The sidebar is the breakdown.
-- AI/API integration before Phase 7.
 - PWA/installability before Phase 8.
-- A hosted deployment, public demo, or share link. Distribution is local-only.
+- **A hosted service.** No server of ours receives, stores or proxies a sentence or a key. The keyless preview is a static artifact with no AI module.
+- **AI in the preview.** The preview shows recorded runs and never calls a provider.
 - Fake highlighter brushstrokes. Flat tinted highlights are the chosen style.
 - Paper textures, grain, glassmorphism, color blobs, or multiple background colors.
 - Fake editorial metadata ("FIELDWORK 04", "ENTRY 06").
@@ -56,7 +59,7 @@ The first usable version includes:
 
 1. **Home:** the user sees a sample sentence card and a paste input. The sample opens a workspace; the input accepts a sentence.
 2. **Workspace:** the sentence is the hero. Chunks are highlight blocks. The reading page shows kana, translation, sentence map, literal key, and sentence note.
-3. **Select a chunk:** clicking a chunk (or pressing `1–6`) opens/updates the right sidebar with that chunk's breakdown.
+3. **Select a chunk:** clicking or tapping a chunk (or pressing `1–6`) opens or updates the breakdown: a column on desktop, a sheet on a phone.
 4. **Reclick the selected chunk:** collapses the sidebar. `Esc` also collapses it. The chunk stays selected.
 5. **Translation:** the Natural/Raw toggle switches between the adapted English and the literal chunk-order gloss.
 6. **History:** the left panel lists sessions. Clicking one loads it. Save shows an inline toast with undo.
@@ -79,9 +82,10 @@ The first usable version includes:
 | Icons           | Inline SVG components                                                                                 |
 | Tests           | Vitest + Playwright                                                                                   |
 | Lint/format     | ESLint + Prettier, TypeScript strict                                                                  |
-| Deployment      | **Local-only**: static `dist/`, served on the user's device (`bun run preview`); no hosted instance   |
-| PWA             | Phase 8A complete: `vite-plugin-pwa` 2.0.0, installable from localhost, offline shell, prompt updates |
-| AI/API          | Phase 7 complete: BYO key, sample mode default, no backend                                            |
+| Deployment      | Two static builds. The app build is served on the user's device (`bun run preview`). The preview build is published to a separate Cloudflare Pages origin with no AI module and no service worker. |
+| PWA             | App build only: `vite-plugin-pwa` 2.0.0, installable from localhost, offline shell, prompt updates |
+| AI/API          | BYO key, sample mode default, no backend. OpenCode uses an optional loopback bridge.                  |
+| Preview         | `preview.html` and `src/main.preview.ts`; no AI module, no service worker, strict `connect-src` response header |
 | Example corpus  | Tatoeba API v1: optional, read-only, direct browser fetch, no backend                                 |
 
 **App root:** the repository root. `docs/` and `research/tatoeba/` are subfolders. Local-only design references, prototypes, and third-party research are ignored and are not part of the repository.
@@ -115,6 +119,8 @@ The first usable version includes:
 | `docs/manifest.md`                  | Project inventory, commands, data contracts                       | 4                                |
 | `docs/HANDOFF.md`                   | Living status log, updated after each phase                       | 5 — current state, not authority |
 | `docs/KICKOFF.md`                   | Prompt for a fresh chat to start Phase 0                          | —                                |
+| `docs/RELEASE.md`                   | Release notes and upgrade instructions                            | —                                |
+| `docs/designs/`                     | Formal design records, one per scoped change                      | —                                |
 | `design/02-11-2026/bunkaiver2.html` | Visual reference prototype (local-only; not committed)            | —                                |
 | `research/`                         | Japanese grammar/content research                                 | —                                |
 | `research/tatoeba/`                 | Verified Tatoeba API, corpus, licensing, and integration research | —                                |
@@ -127,7 +133,7 @@ If a phase discovers a conflict, stop and update `SOURCE_OF_TRUTH.md` first. The
 
 | ID   | Decision                                                                                                                                                                                                                                                                                  | Status   |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| D001 | Desktop-only. Supported floor: **900px**; guard below 900. No phone layout.                                                                                                                                                                                                               | Accepted |
+| D001 | Desktop-only. Supported floor: **900px**; guard below 900. No phone layout.                                                                                                                                                                                                               | Superseded by D037 |
 | D002 | Package manager: **Bun**.                                                                                                                                                                                                                                                                 | Accepted |
 | D003 | Build: **Vite + Svelte 5 + TypeScript**.                                                                                                                                                                                                                                                  | Accepted |
 | D004 | Styling: **plain CSS + tokens**. No Tailwind.                                                                                                                                                                                                                                             | Accepted |
@@ -152,7 +158,7 @@ If a phase discovers a conflict, stop and update `SOURCE_OF_TRUTH.md` first. The
 | D023 | No colored left-border accents on notes, cards, active rows, or diagram boxes. Structure comes from tint, spacing, hairlines, dots, and type; panel edges and the neutral reading rule remain.                                                                                            | Accepted |
 | D024 | Phase 8A PWA: installable standalone app, offline app shell and fonts, prompt-based updates. The service worker caches only the app shell, never AI or Tatoeba API responses.                                                                                                             | Accepted |
 | D025 | Phase 8B backup: versioned local JSON export/import of sessions. Merge or replace; backups never include AI keys, app preferences, or the Tatoeba cache.                                                                                                                                  | Accepted |
-| D026 | Distribution is **local-only**. No hosted deployment, public demo, or share URL. Users run the static build on their own device; keys and history stay origin-scoped. 8C is not planned.                                                                                                  | Accepted |
+| D026 | Distribution is **local-only**. No hosted deployment, public demo, or share URL. Users run the static build on their own device; keys and history stay origin-scoped. 8C is not planned.                                                                                                  | Superseded by D036 |
 | D027 | The project is **MIT licensed**, copyright 2026 Gilbert Immanuel Hasiholan. The repository is public.                                                                                                                                                                                     | Accepted |
 | D028 | Local security posture: production build injects a restrictive meta CSP; imports are strictly bounded and validated; AI/Tatoeba responses are byte- and field-capped; API keys remain in browser storage and are sent only to the selected provider/proxy.                                | Accepted |
 | D029 | v0.1.0 is the first local desktop release, tagged 2026-11-24. It is source-only; no installer, hosted deployment, or share link. Phase 9 accessibility and visual QA are complete.                                                                                                        | Accepted |
@@ -162,35 +168,27 @@ If a phase discovers a conflict, stop and update `SOURCE_OF_TRUTH.md` first. The
 | D033 | Tree modifiers use a consistent 10px vertical rhythm at every level; embedded questions are clause targets, so their objects nest beneath them. Long literal-key roles wrap inside the 96px meta column.                                                                                  | Accepted |
 | D034 | The history 3-color strip is the query-options trigger at the bottom right. Its menu deletes a query with an Undo toast; the active workspace stays open and becomes saveable again.                                                                                                      | Accepted |
 | D035 | New Japanese input and AI breakdowns are validated deterministically before save: Japanese script, kana-only readings, present roles, and chunks that rebuild the sentence. Failures show a toast and are not saved. This is not a semantic fluency check.                                | Accepted |
+| D036 | Distribution: a keyless preview on a separate Cloudflare Pages origin, built from a second entry that never imports the AI module, plus a response header that blocks provider hosts. Supersedes D026. | Accepted |
+| D037 | Layout: three-region parity at every width. Below 900, history is a drawer and the breakdown is a sheet with a non-modal half state. The shell height follows `visualViewport.height` through `--app-height`; D015 stays in force. Supersedes D001. | Accepted |
+| D038 | Validation: one schema module with two objects. `AiBreakdown` is strict at the AI boundary; `StoredSession` is tolerant at storage and backup and is the type source. A field-parity test guards the pair. | Accepted |
+| D039 | Settings and backups are versioned and forward-tolerant. `bunkai.ai` carries `schema: 1` and merges unknown provider ids on read; backups accept any version at or below the maximum. Amends D025. | Accepted |
+| D040 | Diagnostics: a last-failure record in memory with a copy button. No server, no analytics, no sentence text and no key in the record. Amends D028. | Accepted |
+| D041 | OpenCode is a local-only provider. It requires a loopback bridge started by the user; the app never proxies through a server of its own. | Accepted |
+| D042 | Streaming is deferred. Promote it when the median breakdown on the default model exceeds four seconds. | Accepted |
+| D043 | A packaged desktop application is a future direction, not scoped. It would reverse D005 and needs its own decision. | Accepted |
 
 ---
 
 ## 9. Current state
 
-- **Docs:** complete (`SOURCE_OF_TRUTH.md`, `PLAN.md`, `DESIGN.md`, `manifest.md`, `HANDOFF.md`, `KICKOFF.md`).
-- **App:** scaffolded at the repository root with Vite 8, Svelte 5, and TypeScript.
-- **Phase:** Phase 7 complete (AI/API). Phase 7.5 (Tatoeba examples) A/B complete:
-  real examples in the breakdown sidebar, local cache, attribution, generated fallback.
-  7.5C (Home sentence picker) is not approved. Phase 8A (PWA/offline), 8B
-  (export/import), and the security hardening pass are complete. Phase 9 (polish and
-  release) is complete; v0.1.0 is the first local desktop release. Distribution is
-  local-only; 8C (share URL) is not planned and there is no hosted deployment.
-- **Repository:** app at the root; `docs/` and `research/tatoeba/` are subfolders. Local
-  design references, prototypes, and third-party research are ignored. Public GitHub
-  remote; MIT license in the repository. Current release: v0.1.0, tagged 2026-11-24.
-- **Visual cleanup:** colored left-border accents were removed from the sentence note, AI
-  warning/error blocks, active history rows, and sentence-map tree boxes. Neutral panel
-  edges and the reading-sheet rule remain. The shape language is now 3px marks, 4px
-  controls, 6px cards, and 8px sheets; the active History row is 3px, icon/action buttons
-  are 4px squares, and only map dots and the spinner stay full-round. The sentence-map Tree is
-  a Cure Dolly train plus branch rail: one coupled A-car/B-engine, with nested modifiers under
-  the node they modify and the target named once per branch. Tree levels share a 10px vertical
-  rhythm, embedded questions own their objects, and long literal-key roles wrap instead of
-  overflowing. The history color strip opens a query menu with delete and undo. New Japanese
-  input and AI breakdowns are checked for script, kana, roles, and chunk reconstruction; errors
-  show a toast and are not saved.
-- **Reference:** the local-only `design/02-11-2026/bunkaiver2.html` exists and is the visual
-  target; it is not committed.
+- **Docs:** complete (`SOURCE_OF_TRUTH.md`, `DESIGN.md`, `PLAN.md`, `manifest.md`, `HANDOFF.md`, `KICKOFF.md`, `RELEASE.md`, `designs/`).
+- **App:** v0.1.0 at the repository root with Vite 8, Svelte 5, and TypeScript. The shipped layout is desktop-only with a 900px guard; the responsive layout is designed and not built.
+- **Release:** v0.1.0, tagged 2026-11-24. Source-only; no installer.
+- **v0.2.0 design:** proposed in `docs/designs/bunkai-v0.2.0.md`. It covers three-region parity from 360px, the keyless preview on a separate origin, the two-object validation boundary, the `callModel` pipeline, diagnostics, versioned settings and backups, and the OpenCode loopback bridge. No v0.2.0 code is written yet.
+- **Superseded decisions:** D001 (desktop-only) and D026 (local-only distribution) are superseded by D037 and D036. Any remaining prose that restates either rule is a defect.
+- **Distribution:** the app build is served locally. The preview build is designed and not yet deployed.
+- **Verification:** at v0.1.0, `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests and the build passed. Continuous integration runs check, lint, unit and build; e2e and PWA are not yet in CI.
+- **Reference:** the local-only `design/02-11-2026/bunkaiver2.html` exists and is the visual target; it is not committed.
 - **Environment:** Node 24.21.0, Bun 1.3.14, npm 9.7.1 (not used), Chrome 156, Edge 156.
 
 For the live state, read `docs/HANDOFF.md`.
@@ -219,12 +217,15 @@ The app's sample content may reuse the sample sentence and breakdown data from t
 
 ## 11. Change protocol
 
-1. Change the decision in this file first.
-2. Update `DESIGN.md` if the change affects visuals, components, or interaction.
-3. Update `PLAN.md` if the change affects phases or acceptance criteria.
-4. Update `manifest.md` if the change affects stack, commands, structure, or data.
-5. Update `HANDOFF.md` at the end of the phase.
-6. Never silently change the scope in code.
+0. Search the repository for the claim being replaced before writing the new decision: `rg -n "<old rule>" docs README.md`. Every hit is part of the same change.
+1. Change the decision in this file first. Mark a replaced decision `Superseded by Dxxx`; do not delete the row.
+2. Rewrite every prose section in this file that restates the old rule. Section 3 is a prohibition list, not history.
+3. Update `DESIGN.md` if the change affects visuals, components, or interaction.
+4. Update `PLAN.md` if the change affects phases, acceptance criteria, or the test matrix.
+5. Update `manifest.md` if the change affects stack, commands, structure, or data.
+6. Update `README.md`, `KICKOFF.md` and `RELEASE.md` if they restate the old rule.
+7. Update `HANDOFF.md` at the end of the phase.
+8. Never silently change the scope in code.
 
 ---
 
@@ -249,4 +250,6 @@ The app's sample content may reuse the sample sentence and breakdown data from t
   breakdowns only; never AI keys, preferences, or the Tatoeba cache.
 - **Merge / Replace:** import modes. Merge adds sessions with new ids; Replace restores the
   file exactly after confirmation.
-- **Guard:** the "designed for desktop" message shown below 900px.
+- **Preview:** the keyless static build at a separate origin. No AI module, no service worker, no writable history.
+- **Sheet:** the breakdown panel below 900px. Non-modal in the half state; a dialog only in the explicit full state.
+- **Drawer:** the history panel below 900px, opened from the topbar and closed on entry.

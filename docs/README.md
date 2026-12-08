@@ -10,20 +10,21 @@ wins over every other document.
 | [Plan](./PLAN.md)                                 | Phased execution order and acceptance criteria |
 | [Manifest](./manifest.md)                         | Project inventory, commands, data contracts    |
 | [Handoff](./HANDOFF.md)                           | Living status log and current state            |
-| [Release notes](./RELEASE.md)                     | v0.1.0 local desktop release notes             |
+| [Release notes](./RELEASE.md)                     | Release notes and upgrade instructions         |
+| [Design records](./designs/README.md)             | Formal design records, one per scoped change   |
 | [Kickoff](./KICKOFF.md)                           | Prompt for a fresh chat to start the project   |
 | [Tatoeba research](../research/tatoeba/README.md) | Verified API, licensing, and integration notes |
 
 ## Current shape
 
 - App source lives at the repository root: `src/`, `tests/`, `public/`.
-- The app is desktop-first and local-first: no backend, login, or cloud sync.
+- The app is local-first: no backend, login, or cloud sync. The responsive layout is designed for v0.2.0 and not built.
 - Sample and manual modes work without an API key.
 - Phase 7.5A/B (Tatoeba examples) is complete; Phase 7.5C is not approved.
 - Phase 8A (PWA/offline), 8B (export/import), and the security hardening pass are complete.
 - Phase 9 (polish and release) is complete. v0.1.0 is the first local desktop release.
-- Distribution is local-only: no hosted deployment and no 8C share link. Users run the
-  static build on their own device.
+- v0.2.0 is in design: `designs/bunkai-v0.2.0.md`. No code is written.
+- The app build has no hosted service; users run the static build on their own device. The keyless preview is designed at a separate origin and is not deployed.
 - MIT licensed. The repository is public.
 
 ## Local-only material
