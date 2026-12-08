@@ -195,7 +195,21 @@
     >
       <span class="sample-card-top">
         <span class="sample-label">Sample</span>
-        <span class="sample-link">Open sample <span aria-hidden="true">→</span></span>
+        <span class="sample-link">
+          <span class="sample-link-text">Open sample</span>
+          <svg
+            class="sample-arrow"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14M13 7l5 5-5 5" />
+          </svg>
+        </span>
       </span>
       <span class="sample-sentence" lang="ja"
         >{#each sampleSession.chunks as chunk (chunk.n)}<span class="chunk is-static c{chunk.color}"
@@ -290,6 +304,7 @@
   }
 
   .sample-link {
+    position: relative;
     display: grid;
     width: 34px;
     height: 34px;
@@ -298,12 +313,20 @@
     border-radius: 9px;
     background: var(--accent-soft);
     color: var(--accent);
-    font-size: 0;
+  }
+
+  .sample-link-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 
-  .sample-link span[aria-hidden='true'] {
-    font-size: 16px;
+  .sample-arrow {
+    width: 16px;
+    height: 16px;
   }
 
   .sample-sentence {
