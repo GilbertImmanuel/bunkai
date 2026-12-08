@@ -280,7 +280,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Title: "Read a Japanese sentence, chunk by chunk."
 - Subline: "Paste one sentence. Each chunk shows its role, literal gloss, and grammar note."
 - Sample-mode line sits under the subline; the input follows it; the sample card sits below the input.
-- Sample card: clickable, 12px radius, shows the sample sentence with non-interactive highlight spans.
+- Sample card: clickable, 12px radius, tinted panel with no border, an arrow in a rounded square, and the sentence with non-interactive highlight spans.
 - Combo input: one 56px field with a 12px radius, input + square send button; focus ring; Enter sends; send disabled until text.
 - On send, the arrow becomes a spinner. Manual mode shows “Preparing workspace…”; AI mode shows the active provider while the request runs.
 - Input must contain Japanese. Non-Japanese, mostly-English, punctuation-only, or repeated-noise input shows a toast and remains in the field.

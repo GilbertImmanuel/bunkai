@@ -252,20 +252,18 @@
     display: flex;
     width: 100%;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     margin-top: 18px;
-    padding: 18px 20px;
-    border: 1px solid var(--line);
+    padding: 20px;
+    border: 0;
     border-radius: 12px;
-    background: var(--surface);
+    background: var(--surface-2);
     text-align: left;
-    transition:
-      background 0.15s ease,
-      border-color 0.15s ease;
+    transition: background 0.15s ease;
   }
 
   .sample-card:hover {
-    border-color: var(--accent);
+    background: color-mix(in srgb, var(--surface-2) 84%, var(--accent-soft));
   }
 
   .sample-card:disabled {
@@ -274,7 +272,7 @@
   }
 
   .sample-card:disabled:hover {
-    border-color: var(--line);
+    background: var(--surface-2);
   }
 
   .sample-card-top {
@@ -285,20 +283,27 @@
   }
 
   .sample-label {
-    color: var(--muted);
-    font-size: var(--fs-label);
-    letter-spacing: 0.06em;
-    line-height: var(--lh-label);
-    text-transform: uppercase;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
   }
 
   .sample-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--accent-soft);
     color: var(--accent);
-    font-size: 13px;
+    font-size: 0;
     white-space: nowrap;
+  }
+
+  .sample-link span[aria-hidden='true'] {
+    font-size: 16px;
   }
 
   .sample-sentence {
