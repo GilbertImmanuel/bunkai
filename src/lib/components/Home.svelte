@@ -446,4 +446,11 @@
       transform: rotate(360deg);
     }
   }
+  @media (max-width: 899px) {
+    .home {
+      align-items: flex-start;
+      overflow-y: auto;
+      padding: 28px 16px;
+    }
+  }
 </style>

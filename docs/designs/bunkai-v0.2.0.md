@@ -920,15 +920,15 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 
 **Stage 2: mobile foundation.** First visible change.
 
-- [ ] `src/lib/viewport.ts` and the `--app-height` variable on `#app`.
-- [ ] Home pane scrolls below 900 when the height is constrained.
-- [ ] Delete `DesktopGuard.svelte`.
-- [ ] `HistoryPanel.svelte` drawer mode.
-- [ ] `BreakdownSidebar.svelte` half and full states.
-- [ ] `TopBar.svelte` phone layout and 44px targets.
-- [ ] `SentenceMap.svelte` and `LiteralKey.svelte` narrow forms.
-- [ ] `ReadingSheet.svelte` padding and measure.
-- [ ] `fonts.css` drops the 600 mincho and adds the system fallback.
+- [x] `src/lib/viewport.ts` and the `--app-height` variable on `#app`.
+- [x] Home pane scrolls below 900 when the height is constrained.
+- [x] Delete `DesktopGuard.svelte`.
+- [x] `HistoryPanel.svelte` drawer mode.
+- [ ] `BreakdownSidebar.svelte` half and full states (half done; full state pending).
+- [x] `TopBar.svelte` phone layout and 44px targets.
+- [x] `SentenceMap.svelte` and `LiteralKey.svelte` narrow forms.
+- [x] `ReadingSheet.svelte` padding and measure.
+- [x] `fonts.css` drops the 600 mincho and adds the system fallback.
 - [ ] Screenshot review at eight widths in both themes.
 
 **Stage 3: preview.** First public artifact.

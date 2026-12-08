@@ -2,17 +2,17 @@
   import { onMount } from 'svelte'
   import AiSettingsDrawer from './lib/components/AiSettingsDrawer.svelte'
   import BreakdownSidebar from './lib/components/BreakdownSidebar.svelte'
-  import DesktopGuard from './lib/components/DesktopGuard.svelte'
   import HistoryPanel from './lib/components/HistoryPanel.svelte'
   import Home from './lib/components/Home.svelte'
   import PwaUpdate from './lib/components/PwaUpdate.svelte'
   import ReadingSheet from './lib/components/ReadingSheet.svelte'
   import Toast from './lib/components/Toast.svelte'
   import TopBar from './lib/components/TopBar.svelte'
-  import { appState } from './lib/stores/app.svelte'
+  import { appState, toggleHistory } from './lib/stores/app.svelte'
   import { aiState } from './lib/stores/ai.svelte'
   import { initializeHistory } from './lib/stores/history.svelte'
   import { historyColumnWidth, layoutFor, noteColumnWidth } from './lib/layout'
+  import { installViewportHeight } from './lib/viewport'
   import { writeLayout } from './lib/utils/persistence'
 
   let centerScrollEl: HTMLElement | undefined = $state()
@@ -23,6 +23,7 @@
 
   onMount(() => {
     void initializeHistory()
+    const removeViewport = installViewportHeight()
 
     let lastWidth = window.innerWidth
     const handleResize = () => {
@@ -46,7 +47,23 @@
     }
 
     window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    return () => {
+      removeViewport()
+      window.removeEventListener('resize', handleResize)
+    }
+  })
+
+  $effect(() => {
+    if (layout.history !== 'drawer' || !appState.historyOpen) return
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      toggleHistory()
+    }
+
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
   })
 
   $effect(() => {
@@ -80,6 +97,15 @@
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <TopBar />
+
+  {#if layout.history === 'drawer' && appState.historyOpen}
+    <button
+      class="history-scrim"
+      type="button"
+      aria-label="Close history"
+      onclick={toggleHistory}
+    ></button>
+  {/if}
 
   <div
     class="shell"
@@ -127,7 +153,13 @@
     {/if}
 
     {#if appState.view === 'workspace'}
-      <BreakdownSidebar noteMode={layout.note} />
+      <BreakdownSidebar
+        noteSurface={layout.note === 'column'
+          ? 'column'
+          : layout.kind === 'phone'
+            ? 'sheet'
+            : 'dialog'}
+      />
     {/if}
   </div>
 
@@ -138,7 +170,6 @@
 {#if aiState.settingsOpen}
   <AiSettingsDrawer />
 {/if}
-<DesktopGuard />
 
 <style>
   .skip-link {
@@ -168,7 +199,7 @@
 
   .app {
     display: flex;
-    height: 100dvh;
+    height: var(--app-height, 100dvh);
     flex-direction: column;
     overflow: hidden;
     background-color: var(--bg);
@@ -242,9 +273,36 @@
     padding: 32px 10px 44px;
   }
 
+  .history-scrim {
+    position: fixed;
+    inset: 52px 0 0 0;
+    z-index: 29;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  :global(:root[data-theme='dark']) .history-scrim {
+    background: rgba(0, 0, 0, 0.5);
+  }
+
   @media (max-width: 899px) {
-    .app {
-      display: none;
+    .shell,
+    .shell[data-view='home'] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .center-scroll {
+      padding: 18px 14px 32px;
+    }
+
+    .home-center {
+      overflow-y: auto;
+    }
+
+    .center-head {
+      min-height: 36px;
+      padding: 7px 14px;
     }
   }
 </style>

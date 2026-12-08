@@ -344,6 +344,13 @@ svg {
   display: block;
 }
 
+@media (max-width: 899px) {
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

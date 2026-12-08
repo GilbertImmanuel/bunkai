@@ -1,6 +1,6 @@
 <script lang="ts">
   import { referencesForChunk } from '../data/references'
-  import type { NoteMode } from '../layout'
+  import type { NoteSurface } from '../layout'
   import { appState, closeNote, openNote, selectChunk } from '../stores/app.svelte'
   import { lookupForChunk } from '../tatoeba/lookup'
   import { animateScrim, animateSidebarPanel, animateSidebarRail } from '../utils/motion'
@@ -8,8 +8,11 @@
   import GrammarNote from './GrammarNote.svelte'
   import TatoebaExamples from './TatoebaExamples.svelte'
 
-  let { noteMode = 'column' }: { noteMode?: NoteMode } = $props()
-  const isDrawer = $derived(noteMode === 'sheet')
+  let { noteSurface = 'column' }: { noteSurface?: NoteSurface } = $props()
+  const isDialog = $derived(noteSurface === 'dialog')
+  const isSheet = $derived(noteSurface === 'sheet')
+  const isOverlay = $derived(noteSurface !== 'column')
+  const modal = $derived(isDialog && appState.noteOpen)
   let panelEl: HTMLElement | undefined = $state()
   let bodyEl: HTMLElement | undefined = $state()
   let returnFocus: HTMLElement | null = null
@@ -35,7 +38,7 @@
   })
 
   $effect(() => {
-    const open = isDrawer && appState.noteOpen
+    const open = isOverlay && appState.noteOpen
     if (open === drawerWasOpen) return
     drawerWasOpen = open
 
@@ -55,7 +58,7 @@
   })
 
   $effect(() => {
-    if (!isDrawer || !appState.noteOpen) return
+    if (!isDialog || !appState.noteOpen) return
 
     const panel = panelEl
     if (!panel) return
@@ -106,8 +109,9 @@
   data-testid="breakdown-sidebar"
   aria-label="Chunk breakdown"
   data-open={appState.noteOpen ? 'true' : 'false'}
+  data-surface={noteSurface}
 >
-  {#if isDrawer}
+  {#if isDialog}
     <button
       class="drawer-scrim"
       type="button"
@@ -124,10 +128,11 @@
   <div
     class="sidebar-panel"
     data-testid="sidebar-panel"
+    data-surface={noteSurface}
     bind:this={panelEl}
-    use:animateSidebarPanel={{ open: appState.noteOpen, drawer: isDrawer }}
-    role={isDrawer && appState.noteOpen ? 'dialog' : undefined}
-    aria-modal={isDrawer && appState.noteOpen ? 'true' : undefined}
+    use:animateSidebarPanel={{ open: appState.noteOpen, mode: noteSurface }}
+    role={modal ? 'dialog' : isSheet ? 'region' : undefined}
+    aria-modal={modal ? 'true' : undefined}
     aria-hidden={appState.noteOpen ? undefined : 'true'}
     inert={!appState.noteOpen}
     aria-label="Chunk breakdown"
@@ -575,6 +580,60 @@
       z-index: 0;
       width: 44px;
       height: auto;
+    }
+  }
+  @media (max-width: 899px) {
+    .sidebar {
+      display: contents;
+    }
+
+    .sidebar-rail {
+      display: none;
+    }
+
+    .sidebar-panel {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 25;
+      width: auto;
+      max-height: 55dvh;
+      height: auto;
+      border-top: 1px solid var(--line);
+      border-left: 0;
+      border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+      box-shadow: 0 -8px 32px rgba(60, 45, 25, 0.18);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .sidebar-panel::before {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      width: 36px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--line-strong);
+      content: '';
+      transform: translateX(-50%);
+    }
+
+    .sidebar-panel .sidebar-head {
+      padding-top: 18px;
+    }
+
+    .sidebar-panel .close-btn svg {
+      transform: rotate(90deg);
+    }
+
+    .sidebar-panel .close-btn {
+      width: 44px;
+      height: 44px;
+    }
+
+    :global(:root[data-theme='dark']) .sidebar-panel {
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.32);
     }
   }
 </style>

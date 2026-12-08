@@ -2,9 +2,11 @@ import { animate } from 'motion'
 
 type MotionControls = ReturnType<typeof animate>
 
+export type SidebarPanelMode = 'column' | 'dialog' | 'sheet'
+
 export interface SidebarPanelParams {
   open: boolean
-  drawer: boolean
+  mode: SidebarPanelMode
 }
 
 const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1]
@@ -22,11 +24,19 @@ interface PanelTarget {
   pointerEvents: 'auto' | 'none'
 }
 
-function panelTarget(open: boolean, drawer: boolean): PanelTarget {
-  if (drawer) {
+function panelTarget(open: boolean, mode: SidebarPanelMode): PanelTarget {
+  if (mode === 'dialog') {
     return {
       opacity: 1,
       transform: open ? 'translateX(0px)' : 'translateX(360px)',
+      pointerEvents: open ? 'auto' : 'none',
+    }
+  }
+
+  if (mode === 'sheet') {
+    return {
+      opacity: 1,
+      transform: open ? 'translateY(0px)' : 'translateY(100%)',
       pointerEvents: open ? 'auto' : 'none',
     }
   }
@@ -48,31 +58,31 @@ export function animateSidebarPanel(node: HTMLElement, params: SidebarPanelParam
   let controls: MotionControls | undefined
   let previous = { ...params }
 
-  setPanelTarget(node, panelTarget(params.open, params.drawer))
+  setPanelTarget(node, panelTarget(params.open, params.mode))
 
   return {
     update(next: SidebarPanelParams) {
-      if (next.open === previous.open && next.drawer === previous.drawer) return
+      if (next.open === previous.open && next.mode === previous.mode) return
 
       controls?.stop()
 
-      const target = panelTarget(next.open, next.drawer)
-      const drawerChanged = next.drawer !== previous.drawer
+      const target = panelTarget(next.open, next.mode)
+      const modeChanged = next.mode !== previous.mode
       previous = { ...next }
 
       node.style.pointerEvents = target.pointerEvents
 
-      if (drawerChanged || reduceMotion()) {
+      if (modeChanged || reduceMotion()) {
         setPanelTarget(node, target)
         return
       }
 
-      if (next.drawer) {
+      if (next.mode === 'dialog' || next.mode === 'sheet') {
         node.style.opacity = '1'
         controls = animate(
           node,
           { transform: target.transform },
-          { type: 'tween', duration: next.open ? 0.32 : 0.22, ease: EASE_DRAWER },
+          { type: 'tween', duration: next.open ? 0.3 : 0.2, ease: EASE_DRAWER },
         )
         return
       }

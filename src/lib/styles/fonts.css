@@ -1,6 +1,5 @@
 /* Self-hosted Fontsource families. No Google Fonts requests. */
 @import '@fontsource/shippori-mincho/japanese-400.css';
-@import '@fontsource/shippori-mincho/japanese-600.css';
 @import '@fontsource/vollkorn/latin-400.css';
 @import '@fontsource/vollkorn/latin-400-italic.css';
 @import '@fontsource/vollkorn/latin-600.css';
@@ -8,3 +7,11 @@
 @import '@fontsource/ia-writer-quattro/400.css';
 @import '@fontsource/ia-writer-quattro/700.css';
 @import '@fontsource/ia-writer-mono/400.css';
+
+/* On a phone the 1.4 MB mincho face is the largest asset on the reading path.
+   The system serif is already installed, so use it for Japanese below 700px. */
+@media (max-width: 700px) {
+  :root {
+    --font-jp: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  }
+}

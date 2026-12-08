@@ -17,6 +17,8 @@ export type LayoutKind = 'phone' | 'tablet' | 'compact' | 'desktop' | 'wide'
 
 export type HistoryMode = 'rail' | 'drawer'
 export type NoteMode = 'column' | 'sheet'
+/** How the breakdown is presented in the current layout. */
+export type NoteSurface = 'column' | 'dialog' | 'sheet'
 
 export interface PanelPreference {
   history: PanelState

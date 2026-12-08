@@ -412,4 +412,28 @@
     line-height: 1.4;
     text-wrap: pretty;
   }
+  @media (max-width: 899px) {
+    .topbar {
+      gap: 6px;
+      padding: 0 8px;
+    }
+
+    .topbar-left,
+    .topbar-right {
+      gap: 2px;
+    }
+
+    .brand {
+      padding: 0 2px;
+    }
+
+    .brand-name {
+      display: none;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 0 12px;
+    }
+  }
 </style>

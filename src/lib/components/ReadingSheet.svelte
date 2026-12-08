@@ -309,4 +309,21 @@
   .enrich-error {
     color: var(--accent);
   }
+  @media (max-width: 899px) {
+    .reading-sheet {
+      min-height: 0;
+      padding: 24px 20px 28px 40px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .reading-sheet {
+      padding-left: 20px;
+    }
+
+    .reading-sheet::before,
+    .sheet-label {
+      display: none;
+    }
+  }
 </style>

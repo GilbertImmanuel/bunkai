@@ -271,8 +271,8 @@ test('home shell renders at 1280x800', async ({ page }) => {
   await expect(page.locator('[data-history-id]')).toHaveCount(3)
 
   await page.setViewportSize({ width: 899, height: 800 })
-  await expect(page.getByTestId('desktop-guard')).toBeVisible()
-  await expect(page.getByTestId('app-shell')).toBeHidden()
+  await expect(page.getByTestId('app-shell')).toBeVisible()
+  await expect(page.getByTestId('home-view')).toBeVisible()
 
   expect(consoleErrors).toEqual([])
 })

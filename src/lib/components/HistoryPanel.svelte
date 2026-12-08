@@ -120,7 +120,7 @@
   onresize={() => closeMenu()}
 />
 
-<aside class="history" id="history-panel" data-testid="history-panel" aria-label="History">
+<aside class="history" id="history-panel" data-testid="history-panel" data-open={appState.historyOpen} aria-label="History">
   {#if appState.historyOpen}
     <div class="history-inner">
       <header class="history-head">
@@ -616,5 +616,33 @@
     text-orientation: mixed;
     text-transform: uppercase;
     writing-mode: vertical-rl;
+  }
+  @media (max-width: 899px) {
+    .history {
+      position: fixed;
+      inset: 52px auto 0 0;
+      z-index: 30;
+      width: min(320px, 86vw);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .history[data-open='true'] {
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .history-inner {
+      animation: history-in 220ms var(--ease-out);
+    }
+
+    @keyframes history-in {
+      from {
+        transform: translateX(-100%);
+      }
+      to {
+        transform: translateX(0);
+      }
+    }
   }
 </style>

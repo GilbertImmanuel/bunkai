@@ -10,8 +10,8 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 1 (complete)**                        |
-| Phase status    | Stages 0 and 1 done 2026-12-08; Stage 2 next                   |
+| Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
+| Phase status    | Viewport, phone shell, drawer, sheet and fonts done 2026-12-08                   |
 | Last updated    | 2026-12-08                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
@@ -20,7 +20,7 @@
 | Source          | `main`; `v0.1.0` tag on the release-notes commit                   |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 2 mobile foundation |
+| Next action     | Stage 2 polish: full sheet, map, 8-width review |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,17 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-08 (v0.2.0 Stage 2, first slice)
+
+- **Stage:** 2 in progress. The app renders from 360 to 899 with no guard.
+- **Viewport:** `src/lib/viewport.ts` writes `visualViewport.height` to `--app-height`; `#app` follows it. The unit test covers the write, the update and the teardown.
+- **Shell:** one grid column at phone width. `DesktopGuard.svelte` is deleted. History is a left drawer with a scrim, Escape to close, and `visibility: hidden` when closed. The breakdown is a bottom sheet with a 3px drag handle, `max-height: 55dvh`, no scrim, `role="region"` and no `aria-modal`. The tablet dialog keeps its scrim and focus trap.
+- **Topbar:** brand name hidden, 44px icon targets, compact gaps. Save stays.
+- **Type:** the unused 600 Shippori weight is no longer imported, and Japanese falls back to a system mincho below 700px.
+- **Tests:** four phone tests run and pass: reading page, non-modal sheet, history drawer with Escape, and 44px chrome targets. The 899px guard assertion in the smoke suite now asserts the app renders.
+- **Verification:** `check`, `lint`, 169 unit, 61 e2e, and the build. PWA rerun before merge.
+- **Next:** the full-height sheet state, the map's narrow form, and a screenshot pass at 360/390/768/900/1024/1100/1280/1440/1920.
 
 ## Session checkpoint – 2026-12-08 (v0.2.0 Stage 1)
 

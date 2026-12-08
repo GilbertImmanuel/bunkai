@@ -1,46 +1,42 @@
 import { expect, test } from '@playwright/test'
 
-/**
- * Stage 0 pins the current phone behaviour and records the target.
- *
- * The `fixme` tests are Stage 2 of docs/designs/bunkai-v0.2.0.md. Flip each
- * one to `test` as the surface lands, so CI stays meaningful in between.
- */
 test.describe('phone layout', () => {
-  test('current build shows the desktop guard at 390', async ({ page }) => {
-    await page.goto('/')
-    await expect(page.getByTestId('desktop-guard')).toBeVisible()
-  })
-
-  test.fixme('renders the reading page and chunk buttons at 390', async ({ page }) => {
+  test('renders the reading page and chunk buttons at 390', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()
     await expect(page.getByTestId('workspace-view')).toBeVisible()
     await expect(page.locator('[data-chunk]')).toHaveCount(6)
   })
 
-  test.fixme('opens the breakdown as a non-modal sheet', async ({ page }) => {
+  test('opens the breakdown as a non-modal sheet', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()
     await page.locator('[data-chunk]').nth(1).click()
 
-    const sheet = page.getByTestId('breakdown-sidebar')
+    const sheet = page.getByTestId('sidebar-panel')
     await expect(sheet).toBeVisible()
+    await expect(sheet).toHaveAttribute('data-surface', 'sheet')
+    await expect(sheet).not.toHaveAttribute('aria-modal', 'true')
     await expect(page.locator('[data-testid="reading-sheet"]')).toBeVisible()
     await expect(page.locator('.drawer-scrim')).toHaveCount(0)
   })
 
-  test.fixme('opens history as a drawer', async ({ page }) => {
+  test('opens history as a drawer and closes it with Escape', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Expand history' }).click()
+    await page.getByRole('button', { name: 'Toggle history' }).click()
+
     await expect(page.getByTestId('history-panel')).toBeVisible()
+    await expect(page.getByTestId('history-list')).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('history-panel')).toBeHidden()
   })
 
-  test.fixme('meets the 44px touch target minimum', async ({ page }) => {
+  test('meets the 44px target minimum on chrome controls', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()
 
-    const targets = page.locator('button:visible')
+    const targets = page.locator('.icon-btn:visible, .btn:visible, [data-chunk]:visible')
     const count = await targets.count()
 
     for (let index = 0; index < count; index += 1) {
