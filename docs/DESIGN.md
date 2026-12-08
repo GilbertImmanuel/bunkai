@@ -204,7 +204,7 @@ No paper texture, grain, noise, glass, blobs, or multiple background colors.
 - `height: 100dvh`, no page scroll.
 - Topbar: 52px.
 - History: 240px column; 56px rail.
-- Center: `minmax(0, 1fr)`; reading sheet and Home column max 1040px.
+- Center: `minmax(0, 1fr)`; reading sheet max 1040px; Home column max 720px.
 - Sidebar: 300px column; 320px at ≥1440; 44px rail when collapsed.
 - Gaps/padding: 20–24px.
 - The center is the only place the sentence lives. The sidebar is the chunk breakdown.
@@ -212,7 +212,7 @@ No paper texture, grain, noise, glass, blobs, or multiple background colors.
 ### Home
 
 - Center only; no note column.
-- Title + subline, sample card, combined input + send arrow.
+- Centered title, subline, and sample-mode line; then the combined input + send arrow; then the sample card.
 - History rail on the left.
 - No marketing hero, no login, no onboarding, no footer.
 - The home state does not scroll.
@@ -263,7 +263,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 ### History panel
 
 - Width 240px; 56px rail when collapsed.
-- Header: "History", `+` new breakdown, search.
+- Header: 文 home mark, search, then the left-aligned new-breakdown row. No "History" label.
 - Groups: Today / Yesterday / Earlier.
 - Item: two-line Japanese preview, time, chunk count, 3-color strip.
 - The 3-color strip is the bottom-right query-options trigger. It opens a menu with
@@ -274,10 +274,11 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 
 ### Home
 
-- Title: "Read a sentence, see its pieces." (or the reference's current copy).
-- Subline: one sentence.
+- Title: "Read a Japanese sentence, chunk by chunk."
+- Subline: "Paste one sentence. Each chunk shows its role, literal gloss, and grammar note."
+- Sample-mode line sits under the subline; the input follows it; the sample card sits below the input.
 - Sample card: clickable, shows the sample sentence with non-interactive highlight spans.
-- Combo input: one rounded field with input + square send button; focus ring; Enter sends; send disabled until text.
+- Combo input: one 56px field with a 12px radius, input + square send button; focus ring; Enter sends; send disabled until text.
 - On send, the arrow becomes a spinner. Manual mode shows “Preparing workspace…”; AI mode shows the active provider while the request runs.
 - Input must contain Japanese. Non-Japanese, mostly-English, punctuation-only, or repeated-noise input shows a toast and remains in the field.
 - AI output is checked before save: chunks must contain Japanese, kana readings must be kana-only, roles must be present, and chunks must rebuild the sentence. Failures show a toast and are not saved.

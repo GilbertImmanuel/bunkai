@@ -104,26 +104,19 @@
 
 <section class="home" aria-labelledby="home-title" data-testid="home-view">
   <div class="home-col">
-    <h1 class="home-title" id="home-title">Read a sentence, see its pieces.</h1>
-    <p class="home-sub">Paste a sentence or open the sample to read it in colored chunks.</p>
+    <div class="home-head">
+      <h1 class="home-title" id="home-title">Read a Japanese sentence, chunk by chunk.</h1>
+      <p class="home-sub">
+        Paste one sentence. Each chunk shows its role, literal gloss, and grammar note.
+      </p>
 
-    <button
-      class="sample-card"
-      type="button"
-      data-testid="sample-card"
-      disabled={submitting}
-      onclick={openSample}
-    >
-      <span class="sample-card-top">
-        <span class="sample-label">Sample</span>
-        <span class="sample-link">Open sample <span aria-hidden="true">→</span></span>
-      </span>
-      <span class="sample-sentence" lang="ja"
-        >{#each sampleSession.chunks as chunk (chunk.n)}<span class="chunk is-static c{chunk.color}"
-            >{chunk.jp}</span
-          >{/each}</span
-      >
-    </button>
+      {#if !aiError && !submitting && !aiReady && !missingProxy}
+        <p class="ai-meta home-status" data-testid="ai-status">
+          Sample mode.
+          <button class="text-link" type="button" onclick={openAiSettings}>Add an AI key</button>
+        </p>
+      {/if}
+    </div>
 
     <form class="combo-input" aria-busy={submitting} onsubmit={submitSentence}>
       <input
@@ -191,12 +184,25 @@
         OpenCode proxy required for AI.
         <button class="text-link" type="button" onclick={openAiSettings}>AI settings</button>
       </p>
-    {:else}
-      <p class="ai-meta" data-testid="ai-status">
-        Sample mode.
-        <button class="text-link" type="button" onclick={openAiSettings}>Add an AI key</button>
-      </p>
     {/if}
+
+    <button
+      class="sample-card"
+      type="button"
+      data-testid="sample-card"
+      disabled={submitting}
+      onclick={openSample}
+    >
+      <span class="sample-card-top">
+        <span class="sample-label">Sample</span>
+        <span class="sample-link">Open sample <span aria-hidden="true">→</span></span>
+      </span>
+      <span class="sample-sentence" lang="ja"
+        >{#each sampleSession.chunks as chunk (chunk.n)}<span class="chunk is-static c{chunk.color}"
+            >{chunk.jp}</span
+          >{/each}</span
+      >
+    </button>
   </div>
 </section>
 
@@ -213,23 +219,34 @@
 
   .home-col {
     width: 100%;
-    max-width: 1040px;
+    max-width: 720px;
+  }
+
+  .home-head {
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .home-status {
+    justify-content: center;
+    margin-top: 14px;
   }
 
   .home-title {
     color: var(--ink);
     font-family: var(--font-ui);
-    font-size: 22px;
+    font-size: 28px;
     font-weight: 500;
-    line-height: 1.3;
+    line-height: 1.2;
     text-wrap: balance;
   }
 
   .home-sub {
-    margin-top: 10px;
+    margin-top: 12px;
     color: var(--muted);
-    font-size: 14px;
-    line-height: 1.5;
+    font-size: 15px;
+    line-height: 1.55;
   }
 
   .sample-card {
@@ -237,7 +254,7 @@
     width: 100%;
     flex-direction: column;
     gap: 14px;
-    margin-top: 26px;
+    margin-top: 18px;
     padding: 18px 20px;
     border: 1px solid var(--line);
     border-radius: var(--r-sheet);
@@ -299,10 +316,10 @@
     height: 56px;
     align-items: center;
     gap: 10px;
-    margin-top: 14px;
+    margin-top: 20px;
     padding: 0 8px 0 18px;
     border: 1px solid var(--control-line);
-    border-radius: var(--r-note);
+    border-radius: 12px;
     background: var(--surface);
     transition:
       border-color 0.15s ease,
@@ -451,6 +468,10 @@
       align-items: flex-start;
       overflow-y: auto;
       padding: 28px 16px;
+    }
+
+    .home-title {
+      font-size: 24px;
     }
   }
 </style>

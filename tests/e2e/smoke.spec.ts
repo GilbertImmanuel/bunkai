@@ -240,7 +240,7 @@ test('home shell renders at 1280x800', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Toggle note' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Furigana:/ })).toHaveCount(0)
   await expect(
-    page.getByRole('heading', { name: 'Read a sentence, see its pieces.' }),
+    page.getByRole('heading', { name: 'Read a Japanese sentence, chunk by chunk.' }),
   ).toBeVisible()
   await expect(page.locator('[data-history-id]')).toHaveCount(3)
   await expect(page.locator('.sample-card .chunk')).toHaveCount(6)

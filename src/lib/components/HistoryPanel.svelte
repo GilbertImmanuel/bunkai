@@ -204,7 +204,6 @@
           >
             <span class="brand-mark" aria-hidden="true">文</span>
           </button>
-          <span class="panel-label">History</span>
           <button
             class="icon-btn"
             type="button"
@@ -431,7 +430,7 @@
     height: 32px;
     align-items: center;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 22px;
     padding: 0 10px;
     border: 1px solid var(--control-line);
     border-radius: var(--r-btn);
@@ -471,15 +470,16 @@
   .new-breakdown {
     display: flex;
     width: 100%;
-    min-height: 32px;
+    min-height: 40px;
     align-items: center;
-    justify-content: center;
-    gap: 7px;
-    margin-top: 10px;
-    border: 1px dashed var(--control-line);
-    border-radius: var(--r-btn);
-    background: transparent;
-    color: var(--muted);
+    justify-content: flex-start;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
     font-size: 13px;
     font-weight: 500;
     transition:
@@ -490,7 +490,7 @@
 
   .new-breakdown:hover {
     border-color: var(--accent);
-    background: var(--surface);
+    background: var(--surface-2);
     color: var(--accent);
   }
 
@@ -739,6 +739,21 @@
 
     .history-title-row .icon-btn {
       display: none;
+    }
+
+    .history-brand {
+      width: 44px;
+      height: 44px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .new-breakdown {
+      min-height: 44px;
+    }
+
+    .search {
+      height: 44px;
     }
 
     .history-head {
