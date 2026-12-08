@@ -2,18 +2,30 @@ export type AiProviderId = 'openrouter' | 'opencode' | 'openai' | 'claude'
 
 export type AiApiStyle = 'openai' | 'anthropic'
 
-export interface AiProvider {
+interface AiProviderBase {
   id: AiProviderId
   label: string
   defaultModel: string
   apiStyle: AiApiStyle
-  endpoint: string
-  requiresProxy: boolean
-  proxyPlaceholder?: string
   keyPlaceholder: string
   keyUrl: string
   note?: string
 }
+
+/** A provider the browser calls directly. The endpoint is required. */
+export interface DirectAiProvider extends AiProviderBase {
+  requiresProxy: false
+  endpoint: string
+}
+
+/** A provider reached through a loopback bridge. `endpoint` is never used. */
+export interface ProxiedAiProvider extends AiProviderBase {
+  requiresProxy: true
+  endpoint: ''
+  proxyPlaceholder: string
+}
+
+export type AiProvider = DirectAiProvider | ProxiedAiProvider
 
 export const AI_PROVIDERS: AiProvider[] = [
   {

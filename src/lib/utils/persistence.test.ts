@@ -13,6 +13,7 @@ import {
   writeFurigana,
   writeLastSessionId,
   writeLayout,
+  writeSessionQuarantine,
   writeSessions,
   writeTheme,
   writeTranslationMode,
@@ -99,6 +100,17 @@ describe('preference persistence', () => {
 
     localStorage.setItem(STORAGE_KEYS.furigana, 'all')
     expect(readFurigana()).toEqual({ name: true, word: true })
+  })
+})
+
+describe('session quarantine', () => {
+  it('stores rejected records and ignores an empty list', () => {
+    expect(writeSessionQuarantine([])).toBe(false)
+    expect(writeSessionQuarantine([{ id: 'broken' }])).toBe(true)
+
+    const raw = localStorage.getItem(STORAGE_KEYS.sessionsQuarantine)
+    expect(raw).toBeTruthy()
+    expect((JSON.parse(raw ?? '{}') as { values: unknown[] }).values).toEqual([{ id: 'broken' }])
   })
 })
 

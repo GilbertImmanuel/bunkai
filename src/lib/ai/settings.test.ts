@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   AI_SETTINGS_KEY,
+  AI_SETTINGS_SCHEMA,
   defaultAiSettings,
   isProviderConfigured,
   readAiSettings,
@@ -80,11 +81,38 @@ describe('AI settings', () => {
 
     const settings = readAiSettings()
     expect(settings.provider).toBe('openrouter')
-    expect(settings.keys).toEqual({ opencode: 'opencode-test' })
+    expect(settings.keys).toEqual({ opencode: 'opencode-test', unknown: 'ignored' })
     expect(settings.models).toEqual({ opencode: 'custom-model' })
     expect(isProviderConfigured(settings, 'opencode')).toBe(false)
 
     settings.proxies.opencode = 'http://127.0.0.1:8787/v1/chat/completions'
     expect(isProviderConfigured(settings, 'opencode')).toBe(true)
+  })
+
+  it('migrates an unversioned v0.1.0 record and keeps retired provider ids', () => {
+    localStorage.setItem(
+      AI_SETTINGS_KEY,
+      JSON.stringify({
+        provider: 'opencode',
+        keys: { opencode: 'opencode-test', retired: 'retired-key' },
+        models: { retired: 'old-model' },
+        proxies: { opencode: 'http://127.0.0.1:8787/v1/chat/completions' },
+      }),
+    )
+
+    const settings = readAiSettings()
+
+    expect(settings.schema).toBe(AI_SETTINGS_SCHEMA)
+    expect(settings.keys.retired).toBe('retired-key')
+    expect(settings.models.retired).toBe('old-model')
+  })
+
+  it('writes the schema version', () => {
+    writeAiSettings({ ...defaultAiSettings(), keys: { openrouter: 'sk-test' } })
+
+    const stored = JSON.parse(localStorage.getItem(AI_SETTINGS_KEY) ?? '{}') as {
+      schema?: number
+    }
+    expect(stored.schema).toBe(AI_SETTINGS_SCHEMA)
   })
 })

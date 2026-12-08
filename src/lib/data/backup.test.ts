@@ -57,10 +57,25 @@ describe('backup parsing', () => {
     expect(() => parseBackup('{')).toThrowError(BackupError)
   })
 
-  it('rejects a different version', () => {
+  it('rejects a version above the supported maximum', () => {
+    const file = { ...createBackup([sampleSession], now), version: 3 }
+
+    expect(() => parseBackup(JSON.stringify(file))).toThrowError(/unsupported version/)
+  })
+
+  it('rejects a version below the minimum', () => {
+    const file = { ...createBackup([sampleSession], now), version: 0 }
+
+    expect(() => parseBackup(JSON.stringify(file))).toThrowError(/unsupported version/)
+  })
+
+  it('imports a version 2 backup', () => {
     const file = { ...createBackup([sampleSession], now), version: 2 }
 
-    expect(() => parseBackup(JSON.stringify(file))).toThrowError(/different or newer version/)
+    const parsed = parseBackup(JSON.stringify(file))
+
+    expect(parsed.version).toBe(BACKUP_VERSION)
+    expect(parsed.sessions).toHaveLength(1)
   })
 
   it('rejects a different app', () => {

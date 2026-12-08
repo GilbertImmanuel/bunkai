@@ -8,7 +8,14 @@ import type {
 } from './types'
 import { isBackupSession } from './sessionValidation'
 
+/**
+ * The version this build writes. It stays at 1 while the session shape is
+ * unchanged, so a v0.2.0 backup still imports into v0.1.0.
+ */
 export const BACKUP_VERSION = 1
+/** The highest version this build can read. Version 2 is additive-only. */
+export const MAX_BACKUP_VERSION = 2
+export const MIN_BACKUP_VERSION = 1
 export const BACKUP_APP = 'bunkai'
 export const MAX_BACKUP_BYTES = 10 * 1024 * 1024
 export const MAX_BACKUP_SESSIONS = 10_000
@@ -136,10 +143,16 @@ export function parseBackup(text: string): BackupFile {
     throw new BackupError('format', 'This file is not a Bunkai backup.')
   }
 
-  if (parsed.version !== BACKUP_VERSION) {
+  const version = parsed.version
+  if (
+    typeof version !== 'number' ||
+    !Number.isInteger(version) ||
+    version < MIN_BACKUP_VERSION ||
+    version > MAX_BACKUP_VERSION
+  ) {
     throw new BackupError(
       'version',
-      'This backup was created by a different or newer version of the app.',
+      'This backup was created by an unsupported version of the app.',
     )
   }
 

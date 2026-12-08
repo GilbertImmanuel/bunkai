@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
   furigana: 'bunkai.furigana',
   lastSession: 'bunkai.lastSession',
   sessions: 'bunkai.sessions',
+  sessionsQuarantine: 'bunkai.sessions.quarantine',
 } as const
 
 export interface LayoutPreference {
@@ -134,4 +135,22 @@ export async function readSessions(): Promise<Session[] | undefined> {
 
 export async function writeSessions(sessions: Session[]): Promise<void> {
   await set(STORAGE_KEYS.sessions, sessions)
+}
+
+/**
+ * Keep records that failed validation so a later build or a manual export can
+ * recover them. Best effort: the record is already unreadable to this build.
+ */
+export function writeSessionQuarantine(values: unknown[]): boolean {
+  if (!values.length || !hasLocalStorage()) return false
+
+  try {
+    localStorage.setItem(
+      STORAGE_KEYS.sessionsQuarantine,
+      JSON.stringify({ at: new Date().toISOString(), values }),
+    )
+    return true
+  } catch {
+    return false
+  }
 }

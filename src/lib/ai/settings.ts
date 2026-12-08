@@ -1,16 +1,29 @@
-import { AI_PROVIDERS, getAiProvider, isAiProviderId, type AiProviderId } from './providers'
+import { getAiProvider, isAiProviderId, type AiProviderId } from './providers'
 
 export const AI_SETTINGS_KEY = 'bunkai.ai'
 
+/** The settings record schema. Unversioned v0.1.0 records migrate to 1 on read. */
+export const AI_SETTINGS_SCHEMA = 1
+
+/**
+ * Per-provider maps are keyed by provider id but open on purpose: a key for a
+ * provider this build no longer knows about must survive a read and the next
+ * write. Pruning unknown ids on read is how v0.1.0 lost keys when a provider
+ * was renamed.
+ */
+export type AiSettingsMap = Record<string, string>
+
 export interface AiSettings {
+  schema: typeof AI_SETTINGS_SCHEMA
   provider: AiProviderId
-  keys: Partial<Record<AiProviderId, string>>
-  models: Partial<Record<AiProviderId, string>>
-  proxies: Partial<Record<AiProviderId, string>>
+  keys: AiSettingsMap
+  models: AiSettingsMap
+  proxies: AiSettingsMap
 }
 
 export function defaultAiSettings(): AiSettings {
   return {
+    schema: AI_SETTINGS_SCHEMA,
     provider: 'openrouter',
     keys: {},
     models: {},
@@ -18,22 +31,29 @@ export function defaultAiSettings(): AiSettings {
   }
 }
 
-function stringMap(value: unknown): Partial<Record<AiProviderId, string>> {
+const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function stringMap(value: unknown): AiSettingsMap {
   if (!value || typeof value !== 'object') return {}
 
-  const result: Partial<Record<AiProviderId, string>> = {}
-  for (const provider of AI_PROVIDERS) {
-    const entry = (value as Record<string, unknown>)[provider.id]
-    if (typeof entry === 'string' && entry.trim()) result[provider.id] = entry.trim()
+  const result: AiSettingsMap = {}
+  for (const [id, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (RESERVED_KEYS.has(id)) continue
+    if (typeof entry === 'string' && entry.trim()) result[id] = entry.trim()
   }
   return result
 }
 
-function normalizeSettings(value: unknown): AiSettings {
+/**
+ * Normalise anything read from storage into the current schema.
+ * Unknown provider ids in the three maps are kept on purpose.
+ */
+export function migrateSettings(value: unknown): AiSettings {
   if (!value || typeof value !== 'object') return defaultAiSettings()
 
   const raw = value as Partial<AiSettings>
   return {
+    schema: AI_SETTINGS_SCHEMA,
     provider: isAiProviderId(raw.provider) ? raw.provider : 'openrouter',
     keys: stringMap(raw.keys),
     models: stringMap(raw.models),
@@ -47,7 +67,7 @@ export function readAiSettings(): AiSettings {
   try {
     const raw = localStorage.getItem(AI_SETTINGS_KEY)
     if (!raw) return defaultAiSettings()
-    return normalizeSettings(JSON.parse(raw))
+    return migrateSettings(JSON.parse(raw))
   } catch {
     return defaultAiSettings()
   }
@@ -57,7 +77,7 @@ export function writeAiSettings(settings: AiSettings): boolean {
   if (typeof localStorage === 'undefined') return false
 
   try {
-    localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(settings))
+    localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify({ ...settings, schema: AI_SETTINGS_SCHEMA }))
     return true
   } catch {
     // AI settings are best-effort. The app still works in sample mode.

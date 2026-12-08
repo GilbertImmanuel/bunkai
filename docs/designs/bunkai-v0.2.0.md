@@ -260,15 +260,15 @@ function migrateSettings(raw: unknown): AiSettingsV1
 
 The provider record becomes a discriminated union. `requiresProxy: false` requires a non-empty `endpoint`; `requiresProxy: true` requires a proxy URL at call time. This closes the current path where a missing endpoint becomes `fetch('')`, posts to the app's own origin, and returns `index.html` with a 200.
 
-**Backups.** `BACKUP_VERSION` moves to 2, and the reader accepts anything at or below it.
+**Backups.** The writer stays at version 1 while the session shape is unchanged, so a v0.2.0 backup still imports into v0.1.0. The reader accepts versions 1 and 2.
 
 ```ts
-const BACKUP_VERSION = 2
-// read: parsed.version <= BACKUP_VERSION, dispatch by version
-// write: version 2, additive fields only
+const BACKUP_VERSION = 1      // written
+const MAX_BACKUP_VERSION = 2  // read
+// read: MIN_BACKUP_VERSION <= parsed.version <= MAX_BACKUP_VERSION
 ```
 
-Version 1 files import unchanged. A version 2 file that only adds optional fields imports into v0.1.0. The test that currently asserts "version 2 throws" becomes "versions above the maximum throw".
+Version 1 files import unchanged. Version 2 is additive-only, so this build can read a file a later build writes. The test that asserted "version 2 throws" becomes "versions outside 1 to 2 throw".
 
 **Quarantine.** `history.svelte.ts` stops filtering silently. Rejected records are counted, reported as "N saved sessions could not be read", and copied to `bunkai.sessions.quarantine` so a backup can still recover them.
 
@@ -680,7 +680,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 #### `src/lib/data/backup.ts` (Modify)
 
 * **Type / Scope**: TypeScript module.
-* **Proposed Changes**: Move `BACKUP_VERSION` to 2 and accept any version at or below it, dispatching by version. Keep the allow-list and the key exclusion.
+* **Proposed Changes**: Keep the writer at `BACKUP_VERSION = 1` so v0.1.0 can still import, add `MAX_BACKUP_VERSION = 2` for the reader, and reject versions outside 1 to 2. Keep the allow-list and the key exclusion.
 
 #### `src/lib/data/backup.test.ts` (Modify)
 
@@ -914,7 +914,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 **Stage 1: storage safety.** No user-visible change.
 
 - [ ] `schema: 1` on `bunkai.ai` with migration and merge-on-read.
-- [ ] Backup version 2 with a tolerant reader.
+- [ ] Backup writer at 1, reader accepting 1 to 2.
 - [ ] Add the v0.1.0 fixtures to `settings.test.ts` and `backup.test.ts`.
 - [ ] Loud history read and the quarantine key.
 

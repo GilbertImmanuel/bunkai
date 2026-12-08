@@ -10,6 +10,7 @@ import {
   readLayout,
   readSessions,
   writeLastSessionId,
+  writeSessionQuarantine,
   writeSessions,
 } from '../utils/persistence'
 
@@ -17,6 +18,7 @@ export interface HistoryState {
   sessions: Session[]
   loaded: boolean
   storageWarning: string | null
+  rejectedCount: number
 }
 
 export interface SaveSessionResult {
@@ -28,6 +30,7 @@ export const historyState = $state<HistoryState>({
   sessions: [],
   loaded: false,
   storageWarning: null,
+  rejectedCount: 0,
 })
 
 let initialized = false
@@ -102,22 +105,42 @@ export async function initializeHistory(): Promise<void> {
 
   try {
     const stored = await readSessions()
+    let warning: string | null = null
+    let rejectedCount = 0
 
     if (stored === undefined) {
       const seeded = createSeedSessions()
       historyState.sessions = seeded
       await writeSessions(seeded)
     } else if (Array.isArray(stored)) {
-      historyState.sessions = sortSessions(stored.filter(isSession).map(withSeedEnhancements))
+      const valid: Session[] = []
+      const rejected: unknown[] = []
+
+      for (const item of stored) {
+        if (isSession(item)) valid.push(withSeedEnhancements(item))
+        else rejected.push(item)
+      }
+
+      historyState.sessions = sortSessions(valid)
+      rejectedCount = rejected.length
+
+      if (rejected.length > 0) {
+        writeSessionQuarantine(rejected)
+        warning = `${rejected.length} saved ${
+          rejected.length === 1 ? 'session' : 'sessions'
+        } could not be read.`
+      }
     } else {
       const seeded = createSeedSessions()
       historyState.sessions = seeded
       await writeSessions(seeded)
     }
 
-    historyState.storageWarning = null
+    historyState.rejectedCount = rejectedCount
+    historyState.storageWarning = warning
   } catch {
     historyState.sessions = createSeedSessions()
+    historyState.rejectedCount = 0
     historyState.storageWarning =
       'History is available for this tab only. IndexedDB could not be opened.'
   } finally {

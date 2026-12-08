@@ -10,8 +10,8 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 0 (complete)**                        |
-| Phase status    | Contracts, CI and docs done 2026-12-08; Stage 1 next                   |
+| Current phase   | **v0.2.0 Stage 1 (complete)**                        |
+| Phase status    | Stages 0 and 1 done 2026-12-08; Stage 2 next                   |
 | Last updated    | 2026-12-08                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
@@ -20,7 +20,7 @@
 | Source          | `main`; `v0.1.0` tag on the release-notes commit                   |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 1 storage safety |
+| Next action     | Stage 2 mobile foundation |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,17 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-08 (v0.2.0 Stage 1)
+
+- **Stage:** 1 of `docs/designs/bunkai-v0.2.0.md`, complete.
+- **Settings:** `bunkai.ai` carries `schema: 1`. `migrateSettings` accepts an unversioned v0.1.0 record, keeps unknown provider ids, and skips prototype keys. `writeAiSettings` always writes the version.
+- **Providers:** the record is a discriminated union. A direct provider requires a non-empty endpoint; a proxied provider cannot carry one. Flipping `requiresProxy` without an endpoint is now a type error instead of a request to the app's own origin.
+- **Backups:** the writer stays at version 1 so v0.1.0 can still import. The reader accepts 1 and 2 and rejects anything outside that range.
+- **History:** unreadable records are counted, surfaced as "N saved sessions could not be read.", and copied to `bunkai.sessions.quarantine` instead of being filtered out silently.
+- **Verification:** `check`, `lint`, 167 unit tests, 58 e2e passed with 4 skipped, 2 PWA passed.
+- **Deviation:** the design said the writer moves to version 2. It stays at 1 because v0.1.0 rejects any other version, which would close the rollback channel. The reader's 1-to-2 range is the forward tolerance.
+- **Next:** Stage 2 mobile foundation.
 
 ## Session checkpoint – 2026-12-08 (v0.2.0 Stage 0)
 

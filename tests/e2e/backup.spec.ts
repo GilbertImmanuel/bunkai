@@ -366,3 +366,49 @@ test('nests embedded questions and wraps long literal-key roles', async ({ page 
     path: 'test-results/literal-key-overlap-1280x800.png',
   })
 })
+
+test('quarantines unreadable sessions instead of dropping them silently', async ({ page }) => {
+  await page.goto('/')
+
+  // Wait for the app to finish seeding IndexedDB before overwriting it.
+  await page.waitForFunction(async () => {
+    return new Promise<boolean>((resolve) => {
+      const request = indexedDB.open('keyval-store')
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('keyval', 'readonly')
+        const get = tx.objectStore('keyval').get('bunkai.sessions')
+        get.onsuccess = () => resolve(Array.isArray(get.result) && get.result.length === 3)
+        get.onerror = () => resolve(false)
+      }
+      request.onerror = () => resolve(false)
+    })
+  })
+
+  await page.evaluate(async (sessions) => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open('keyval-store')
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('keyval', 'readwrite')
+        tx.objectStore('keyval').put(sessions, 'bunkai.sessions')
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+      }
+      request.onerror = () => reject(request.error)
+    })
+  }, [importedSession, { id: 'broken-record' }])
+
+  await page.reload()
+
+  await expect(page.getByText('1 saved session could not be read.')).toBeVisible()
+  await expect(page.locator('[data-history-id="imported-session"]')).toBeVisible()
+
+  const quarantine = await page.evaluate(() =>
+    localStorage.getItem('bunkai.sessions.quarantine'),
+  )
+  expect(quarantine).toBeTruthy()
+  expect((JSON.parse(quarantine ?? '{}') as { values: unknown[] }).values).toEqual([
+    { id: 'broken-record' },
+  ])
+})
