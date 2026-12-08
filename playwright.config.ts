@@ -21,10 +21,22 @@ export default defineConfig({
   projects: [
     {
       name: 'chrome',
+      testIgnore: /mobile\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chrome',
         viewport: { width: 1280, height: 800 },
+      },
+    },
+    {
+      name: 'mobile',
+      testMatch: /mobile\.spec\.ts/,
+      use: {
+        channel: 'chrome',
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 3,
       },
     },
   ],

@@ -1075,8 +1075,8 @@ test('desktop breakpoints render without clipping', async ({ page }) => {
     expect(metrics.sheetFits, `sheet fits at ${width}`).toBe(true)
     expect(metrics.topbarFits, `topbar fits at ${width}`).toBe(true)
     expect(metrics.metaFits, `meta fits at ${width}`).toBe(true)
-    expect(metrics.keyColumns, `key columns at ${width}`).toBe(width <= 900 ? 1 : 2)
-    expect(metrics.mapColumns, `map columns at ${width}`).toBe(width <= 900 ? 1 : 6)
+    expect(metrics.keyColumns, `key columns at ${width}`).toBe(width < 900 ? 1 : 2)
+    expect(metrics.mapColumns, `map columns at ${width}`).toBe(width < 900 ? 1 : 6)
     expect(metrics.orphanedLast, `orphaned last chunk at ${width}`).toBe(false)
     expect(metrics.sidebarOpen, `sidebar open state at ${width}`).toBe(width >= 1100)
 

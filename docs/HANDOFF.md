@@ -10,8 +10,8 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 design (proposed); no code**                        |
-| Phase status    | Design complete 2026-12-08; implementation not started                   |
+| Current phase   | **v0.2.0 Stage 0 (complete)**                        |
+| Phase status    | Contracts, CI and docs done 2026-12-08; Stage 1 next                   |
 | Last updated    | 2026-12-08                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
@@ -20,7 +20,7 @@
 | Source          | `main`; `v0.1.0` tag on the release-notes commit                   |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Execute Stage 0 of `docs/designs/bunkai-v0.2.0.md` |
+| Next action     | Stage 1 storage safety |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,16 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-08 (v0.2.0 Stage 0)
+
+- **Stage:** 0 of `docs/designs/bunkai-v0.2.0.md`, complete.
+- **Layout contract:** `src/lib/layout.ts` exports `layoutFor`, `resolveLayout`, `historyColumnWidth` and `noteColumnWidth`. `src/lib/layout.test.ts` covers the boundaries and the stored-preference clamp (29 cases). `App.svelte`, `BreakdownSidebar.svelte`, `LiteralKey.svelte` and `SentenceMap.svelte` read the contract. The JS `matchMedia` in the sidebar and the per-component breakpoint media queries in the key and map are gone.
+- **Boundary fix:** key and map now stack below 900, not at 900, matching the design table. `tests/e2e/smoke.spec.ts` was updated.
+- **Phone tests:** a 390x844 Playwright project and `tests/e2e/mobile.spec.ts`. The current guard is pinned as a passing test; four Stage 2 targets are `test.fixme` so CI stays meaningful until the surfaces land.
+- **CI:** `test:e2e` and `test:pwa` now run on push, with `playwright install chrome`.
+- **Verification:** `check`, `lint`, 162 unit tests, 57 e2e passed with 4 skipped, 2 PWA passed.
+- **Next:** Stage 1 storage safety.
 
 ## Session checkpoint – 2026-12-08 (v0.2.0 design)
 

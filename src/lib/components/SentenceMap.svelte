@@ -1,8 +1,11 @@
 <script lang="ts">
   import { buildModifierTree, buildSentenceMap, type ModifierBranch } from '../data/sentenceMap'
   import type { Chunk, Session } from '../data/types'
+  import { layoutFor } from '../layout'
 
   let { session }: { session: Session } = $props()
+  let viewportWidth = $state(typeof window === 'undefined' ? 1280 : window.innerWidth)
+  const stacked = $derived(layoutFor(viewportWidth).kind === 'phone')
 
   let mode = $state<'row' | 'tree'>('row')
   const map = $derived(buildSentenceMap(session))
@@ -76,6 +79,8 @@
   })
 </script>
 
+<svelte:window bind:innerWidth={viewportWidth} />
+
 {#snippet treeNode(node: ModifierBranch)}
   <li class="map-modifier tree-node c{node.modifier.chunk.color}">
     <span class="map-dot" aria-hidden="true"></span>
@@ -131,7 +136,7 @@
         </div>
       {/if}
 
-      <div class="map-core" data-testid="map-core" style="--n:{session.chunks.length}">
+      <div class="map-core" class:stacked data-testid="map-core" style="--n:{session.chunks.length}">
         {#each rowNodes as node (node.chunk.n)}
           <div
             class="map-node c{node.chunk.color}"
@@ -532,26 +537,23 @@
     text-wrap: pretty;
   }
 
-  @media (max-width: 900px) {
-    .map-core {
-      grid-template-columns: 1fr;
-      row-gap: 12px;
-    }
-
-    .map-core::before {
-      display: none;
-    }
-
-    .map-node {
-      flex-direction: row;
-      align-items: center;
-      justify-content: flex-start;
-      gap: 10px;
-      text-align: left;
-    }
-
-    .map-node .map-dot {
-      box-shadow: none;
-    }
+  .map-core.stacked {
+    grid-template-columns: 1fr;
+    row-gap: 12px;
   }
-</style>
+
+  .map-core.stacked::before {
+    display: none;
+  }
+
+  .map-core.stacked .map-node {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    text-align: left;
+  }
+
+  .map-core.stacked .map-node .map-dot {
+    box-shadow: none;
+  }</style>

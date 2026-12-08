@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
   import { referencesForChunk } from '../data/references'
+  import type { NoteMode } from '../layout'
   import { appState, closeNote, openNote, selectChunk } from '../stores/app.svelte'
   import { lookupForChunk } from '../tatoeba/lookup'
   import { animateScrim, animateSidebarPanel, animateSidebarRail } from '../utils/motion'
@@ -8,7 +8,8 @@
   import GrammarNote from './GrammarNote.svelte'
   import TatoebaExamples from './TatoebaExamples.svelte'
 
-  let isDrawer = $state(false)
+  let { noteMode = 'column' }: { noteMode?: NoteMode } = $props()
+  const isDrawer = $derived(noteMode === 'sheet')
   let panelEl: HTMLElement | undefined = $state()
   let bodyEl: HTMLElement | undefined = $state()
   let returnFocus: HTMLElement | null = null
@@ -26,18 +27,6 @@
   const showExamples = $derived(aiExamples.length > 0 || Boolean(tatoebaLookup.query))
   const isFirst = $derived(selectedChunk.n === 1)
   const isLast = $derived(selectedChunk.n === session.chunks.length)
-
-  onMount(() => {
-    const query = window.matchMedia('(min-width: 900px) and (max-width: 1099px)')
-    const sync = () => {
-      isDrawer = query.matches
-    }
-
-    sync()
-    query.addEventListener('change', sync)
-
-    return () => query.removeEventListener('change', sync)
-  })
 
   $effect(() => {
     const sessionId = appState.currentSession.id

@@ -38,3 +38,12 @@ jobs:
 
       - name: Build
         run: bun run build
+
+      - name: Install Chrome for Playwright
+        run: bunx playwright install --with-deps chrome
+
+      - name: End-to-end tests
+        run: bun run test:e2e
+
+      - name: PWA tests
+        run: bun run test:pwa

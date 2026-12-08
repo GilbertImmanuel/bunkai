@@ -12,9 +12,14 @@
   import { appState } from './lib/stores/app.svelte'
   import { aiState } from './lib/stores/ai.svelte'
   import { initializeHistory } from './lib/stores/history.svelte'
+  import { historyColumnWidth, layoutFor, noteColumnWidth } from './lib/layout'
   import { writeLayout } from './lib/utils/persistence'
 
   let centerScrollEl: HTMLElement | undefined = $state()
+  let viewportWidth = $state(typeof window === 'undefined' ? 1280 : window.innerWidth)
+  const layout = $derived(layoutFor(viewportWidth))
+  const historyWidth = $derived(historyColumnWidth(layout, appState.historyOpen))
+  const noteWidth = $derived(noteColumnWidth(layout, appState.noteOpen))
 
   onMount(() => {
     void initializeHistory()
@@ -22,16 +27,22 @@
     let lastWidth = window.innerWidth
     const handleResize = () => {
       const width = window.innerWidth
+      const before = layoutFor(lastWidth)
+      const after = layoutFor(width)
 
-      if (lastWidth >= 1280 && width < 1280) {
+      if (
+        !after.canExpandHistory ||
+        (before.historyOpenByDefault && !after.historyOpenByDefault)
+      ) {
         appState.historyOpen = false
       }
 
-      if (lastWidth >= 1100 && width < 1100) {
+      if (after.kind === 'phone' || (before.noteIsColumn && !after.noteIsColumn)) {
         appState.noteOpen = false
       }
 
       lastWidth = width
+      viewportWidth = width
     }
 
     window.addEventListener('resize', handleResize)
@@ -70,7 +81,14 @@
 
   <TopBar />
 
-  <div class="shell" data-view={appState.view} data-note={appState.noteOpen ? 'open' : 'collapsed'}>
+  <div
+    class="shell"
+    data-view={appState.view}
+    data-note={appState.noteOpen ? 'open' : 'collapsed'}
+    style:--history-w="{historyWidth}px"
+    style:--sidebar-w="{noteWidth}px"
+    style:--sidebar-open-w="{layout.noteWidth}px"
+  >
     <HistoryPanel />
 
     {#if appState.view === 'workspace'}
@@ -109,7 +127,7 @@
     {/if}
 
     {#if appState.view === 'workspace'}
-      <BreakdownSidebar />
+      <BreakdownSidebar noteMode={layout.note} />
     {/if}
   </div>
 
@@ -173,22 +191,8 @@
     transition: grid-template-columns 220ms var(--ease-out);
   }
 
-  .app[data-history='collapsed'] .shell {
-    --history-w: 56px;
-  }
-
   .shell[data-view='home'] {
     grid-template-columns: var(--history-w) minmax(0, 1fr);
-  }
-
-  .shell[data-note='collapsed'] {
-    --sidebar-w: 44px;
-  }
-
-  @media (min-width: 900px) and (max-width: 1099px) {
-    .shell[data-view='workspace'] {
-      --sidebar-w: 44px;
-    }
   }
 
   .center {
@@ -236,12 +240,6 @@
     min-height: 0;
     flex: 1 1 auto;
     padding: 32px 10px 44px;
-  }
-
-  @media (min-width: 1440px) {
-    .shell {
-      --sidebar-open-w: 320px;
-    }
   }
 
   @media (max-width: 899px) {

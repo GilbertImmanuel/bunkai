@@ -1,5 +1,6 @@
 import type { FuriganaSettings, Session, Theme, TranslationMode, View } from '../data/types'
 import { sampleSession } from '../data/sample'
+import { layoutFor, resolveLayout } from '../layout'
 import {
   type LayoutPreference,
   readFurigana,
@@ -23,18 +24,16 @@ export interface AppState {
   furigana: FuriganaSettings
 }
 
-const storedLayout = readLayout()
-const defaultHistoryOpen = storedLayout
-  ? storedLayout.history === 'open'
-  : typeof window === 'undefined' || window.innerWidth >= 1280
+const initialWidth = typeof window === 'undefined' ? 1280 : window.innerWidth
+const initialLayout = resolveLayout(initialWidth, readLayout())
 
 export const appState = $state<AppState>({
   view: 'home',
   theme: readTheme() ?? 'light',
   currentSession: sampleSession,
   selectedChunk: 5,
-  noteOpen: storedLayout ? storedLayout.note === 'open' : true,
-  historyOpen: defaultHistoryOpen,
+  noteOpen: initialLayout.noteOpen,
+  historyOpen: initialLayout.historyOpen,
   translationMode: readTranslationMode() ?? 'raw',
   furigana: readFurigana() ?? { name: true, word: true },
 })
@@ -51,7 +50,9 @@ export function openSession(session: Session, chunk?: number): void {
   appState.currentSession = session
   appState.selectedChunk = chunk ?? Math.max(1, session.chunks.length - 1)
   appState.view = 'workspace'
-  appState.noteOpen = typeof window === 'undefined' || window.innerWidth >= 1100
+  appState.noteOpen = layoutFor(
+    typeof window === 'undefined' ? 1280 : window.innerWidth,
+  ).noteIsColumn
   writeLastSessionId(session.id)
 }
 
