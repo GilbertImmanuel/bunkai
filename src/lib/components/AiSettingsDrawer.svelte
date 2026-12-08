@@ -681,7 +681,53 @@
 
   @media (max-width: 899px) {
     .settings-layer {
-      display: none;
+      display: block;
+    }
+
+    .settings-scrim {
+      top: 0;
+    }
+
+    .settings-panel {
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: auto;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      border-left: 0;
+      border-radius: 0;
+      box-shadow: none;
+      animation: settings-scrim-in 160ms ease-out;
+    }
+
+    .settings-head {
+      padding: 16px 16px 12px;
+    }
+
+    .settings-tabs {
+      padding: 0 16px 10px;
+    }
+
+    .settings-tab {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+
+    .settings-body {
+      padding: 16px 16px 24px;
+    }
+
+    .field input,
+    .field select {
+      height: 44px;
+    }
+
+    .button {
+      min-height: 44px;
+      padding: 0 16px;
     }
   }
 </style>

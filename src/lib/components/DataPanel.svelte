@@ -448,4 +448,15 @@
     font-size: 11px;
     line-height: 1.4;
   }
+  @media (max-width: 899px) {
+    .button {
+      min-height: 44px;
+      padding: 0 16px;
+    }
+
+    .mode-btn {
+      min-height: 44px;
+      padding: 0 8px;
+    }
+  }
 </style>

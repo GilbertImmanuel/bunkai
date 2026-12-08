@@ -58,6 +58,22 @@ test.describe('phone layout', () => {
     await expect(page.getByTestId('history-panel')).toBeHidden()
   })
 
+  test('opens settings full screen and reaches the data tab', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('settings-toggle').click()
+
+    const settings = page.getByTestId('ai-settings')
+    await expect(settings).toBeVisible()
+    await expect(settings).toContainText('AI breakdowns')
+
+    await page.getByTestId('settings-tab-data').click()
+    await expect(settings).toContainText('Local data')
+    await expect(page.getByRole('button', { name: 'Export sessions' })).toBeVisible()
+
+    await settings.getByRole('button', { name: 'Close settings' }).click()
+    await expect(settings).toHaveCount(0)
+  })
+
   test('meets the 44px target minimum on chrome controls', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()

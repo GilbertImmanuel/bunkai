@@ -433,6 +433,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Below 900px the layout keeps all three regions and changes their presentation.
 - History becomes a drawer opened from the two-line burger in the topbar. It covers the full screen height, including the topbar, and closes by swiping left, tapping the scrim, or pressing Escape. It starts closed on every entry.
 - The topbar's left control is a two-line burger. The 文 mark lives in the history drawer header, not in the topbar.
+- Settings and Data open as a full-screen layer below 900, with the same focus trap, Escape close, and focus return as the desktop drawer.
 - The breakdown becomes a sheet. The half state is non-modal: no scrim, no `aria-modal`, no focus trap, and the sentence stays visible and scrollable above it. The full state is reached only by an explicit expand action and may use a scrim and a focus trap.
 - Dismissing the sheet by swipe or Escape keeps the selected chunk.
 - The pinned Prev/Next footer stays in both states.
