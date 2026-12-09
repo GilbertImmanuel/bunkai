@@ -774,7 +774,6 @@
     }
 
     .sidebar-panel[data-expanded='true'] {
-      top: 0;
       max-height: none;
       height: 100dvh;
       padding-top: env(safe-area-inset-top);

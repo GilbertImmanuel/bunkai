@@ -175,6 +175,32 @@ test.describe('phone layout', () => {
     await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  test('keeps the sheet anchored to the bottom while dragging down', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await page.locator('[data-chunk]').nth(1).click()
+
+    const sheet = page.getByTestId('sidebar-panel')
+    await page.getByRole('button', { name: 'Expand breakdown' }).click()
+    await expect(sheet).toHaveAttribute('data-expanded', 'true')
+
+    const box = (await page.locator('.sheet-grip').boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + 300, { steps: 12 })
+
+    const viewport = page.viewportSize()!
+    const mid = (await sheet.boundingBox())!
+    expect(mid.y).toBeGreaterThan(0)
+    expect(Math.abs(mid.y + mid.height - viewport.height)).toBeLessThanOrEqual(1)
+
+    await page.mouse.up()
+    await expect(sheet).toHaveAttribute('data-expanded', 'false')
+  })
+
   test('meets the 44px target minimum on chrome controls', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()
