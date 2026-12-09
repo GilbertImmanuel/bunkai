@@ -21,6 +21,10 @@
   let gripEl: HTMLButtonElement | undefined = $state()
   let returnFocus: HTMLElement | null = null
   let drawerWasOpen = false
+  let dragActive = false
+  let dragStartY = 0
+  let dragStartHeight = 0
+  let dragMoved = false
 
   const session = $derived(appState.currentSession)
   const selectedChunk = $derived(
@@ -126,11 +130,105 @@
   }
 
   function toggleSheet(): void {
+    if (dragMoved) {
+      dragMoved = false
+      return
+    }
+
     if (sheetExpanded) {
       void collapseSheet()
       return
     }
     sheetExpanded = true
+  }
+
+  function clearDragStyles(): void {
+    const panel = panelEl
+    if (!panel) return
+    panel.style.height = ''
+    panel.style.maxHeight = ''
+  }
+
+  function onGripPointerDown(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+
+    const panel = panelEl
+    if (!panel) return
+
+    dragStartY = event.clientY
+    dragStartHeight = panel.getBoundingClientRect().height
+    dragMoved = false
+    dragActive = true
+
+    try {
+      ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+    } catch {
+      // Synthetic events in tests have no capturable pointer.
+    }
+
+    panel.style.height = `${dragStartHeight}px`
+    panel.style.maxHeight = 'none'
+  }
+
+  function onGripPointerMove(event: PointerEvent): void {
+    if (!dragActive) return
+
+    const panel = panelEl
+    if (!panel) return
+
+    const dy = event.clientY - dragStartY
+    if (Math.abs(dy) > 6) dragMoved = true
+
+    const viewport = window.innerHeight
+    const next = Math.max(64, Math.min(viewport, dragStartHeight - dy))
+    panel.style.height = `${next}px`
+  }
+
+  async function onGripPointerUp(): Promise<void> {
+    if (!dragActive) return
+    dragActive = false
+
+    const panel = panelEl
+    if (!panel) return
+
+    const height = panel.getBoundingClientRect().height
+    const viewport = window.innerHeight
+    const fullEnough = height >= viewport * 0.72
+
+    if (sheetExpanded) {
+      if (fullEnough) {
+        clearDragStyles()
+        return
+      }
+
+      sheetExpanded = false
+      await tick()
+      clearDragStyles()
+      gripEl?.focus()
+      return
+    }
+
+    if (fullEnough) {
+      sheetExpanded = true
+      await tick()
+      clearDragStyles()
+      return
+    }
+
+    if (dragMoved && height < dragStartHeight - 72) {
+      closeNote()
+      await tick()
+      clearDragStyles()
+      return
+    }
+
+    clearDragStyles()
+  }
+
+  function onGripPointerCancel(): void {
+    if (!dragActive) return
+    dragActive = false
+    clearDragStyles()
   }
 
   function getFocusable(root: HTMLElement): HTMLElement[] {
@@ -189,9 +287,13 @@
         type="button"
         aria-label={sheetExpanded ? 'Collapse breakdown' : 'Expand breakdown'}
         aria-expanded={sheetExpanded}
-        title={sheetExpanded ? 'Collapse breakdown' : 'Expand breakdown'}
+        title={sheetExpanded ? 'Drag down or tap to collapse' : 'Drag up or tap to expand'}
         bind:this={gripEl}
         onclick={toggleSheet}
+        onpointerdown={onGripPointerDown}
+        onpointermove={onGripPointerMove}
+        onpointerup={onGripPointerUp}
+        onpointercancel={onGripPointerCancel}
       >
         <span class="grip-pill" aria-hidden="true"></span>
       </button>
@@ -690,7 +792,13 @@
       padding: 0;
       border: 0;
       background: transparent;
-      cursor: pointer;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .sheet-grip:active {
+      cursor: grabbing;
     }
 
     .sheet-grip:focus-visible {

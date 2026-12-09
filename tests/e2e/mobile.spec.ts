@@ -139,6 +139,42 @@ test.describe('phone layout', () => {
     await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  test('drags the sheet up to full, down to half, then dismisses it', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await page.locator('[data-chunk]').nth(1).click()
+
+    const sheet = page.getByTestId('sidebar-panel')
+    const sidebar = page.getByTestId('breakdown-sidebar')
+    const grip = page.locator('.sheet-grip')
+
+    await expect(sidebar).toHaveAttribute('data-open', 'true')
+    await page.waitForTimeout(450)
+
+    const dragBy = async (deltaY: number) => {
+      const box = (await grip.boundingBox())!
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x, y + deltaY, { steps: 12 })
+      await page.mouse.up()
+    }
+
+    await dragBy(-220)
+    await expect(sheet).toHaveAttribute('data-expanded', 'true')
+    await expect(sheet).toHaveAttribute('role', 'dialog')
+
+    await dragBy(320)
+    await expect(sheet).toHaveAttribute('data-expanded', 'false')
+    await expect(sheet).toHaveAttribute('role', 'region')
+    await expect(sidebar).toHaveAttribute('data-open', 'true')
+
+    await dragBy(140)
+    await expect(sidebar).toHaveAttribute('data-open', 'false')
+    await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('meets the 44px target minimum on chrome controls', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()
