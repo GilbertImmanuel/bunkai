@@ -11,13 +11,13 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
-| Phase status    | Phone shell, settings, Data, tree and full sheet done 2026-12-09; drawer focus, targets and matrix left |
+| Phase status    | Phone shell, settings, Data, tree, full sheet and AI tab done 2026-12-09; drawer focus, targets and matrix left |
 | Last updated    | 2026-12-09                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `fe1667a`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `bced50e`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 2 finish: drawer focus, 44px audit, screenshot matrix |
@@ -49,6 +49,16 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-09 (v0.2.0 Stage 2, AI settings tab)
+
+- **Branch:** `stage-2-mobile`, latest `bced50e`, pushed. `main` stays at `3c01b00`.
+- **Header and tabs:** the settings title is UI sans at 24px. AI and Data are a full-width segmented control inside a 3px inset track, with the active segment on `surface` and a hairline border. No colored underline.
+- **AI tab:** a short lede, then two 12px `surface` cards. **Connection** holds provider, optional proxy fields, model and the default helper. **Access** holds the API key, saved-key state, key link and the security note behind a dashed rule. Field labels are sentence case at 12px; fields are 44px with 10px radii.
+- **Actions:** **Save**, **Test connection** and **Remove key** sit in a pinned footer outside the scrolling body, so they stay reachable on short phones. Save is full width; the other two share a row. Status messages appear above them in the footer.
+- **Data tab:** keeps its two cards and gains the shared header and segmented control.
+- **Tests:** 169 unit, 67 e2e (10 phone), 2 PWA. `check` and `lint` pass. The mobile settings test checks the Connection and Access headings, three 44px actions, and that all three sit inside the viewport.
+- **Remaining:** history drawer focus trap and initial focus; 44px on the color-strip trigger, Natural/Raw, Row/Tree, sheet pager and furigana switches; screenshot matrix at 360/390/768/900/1024/1100/1280/1440/1920 in both themes; real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
 
 ## Session checkpoint – 2026-12-09 (v0.2.0 Stage 2, full sheet)
 

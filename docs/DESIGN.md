@@ -446,10 +446,18 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 ### Settings drawer
 
 - Right drawer, 380px; header kicker “Settings”; title changes with the active tab:
-  “AI breakdowns” or “Local data”.
-- Segmented **AI / Data** tabs directly under the header. The active tab uses a quiet
-  full border and surface; no colored underline or left accent.
-- AI tab: provider, model, API key, security note, Save / Test connection / Remove key.
+  “AI breakdowns” or “Local data”. The title is UI sans at 24px, not the reading serif.
+- Segmented **AI / Data** tabs directly under the header, full width inside a 3px inset
+  track. The active segment uses `--surface` with a hairline border and no colored
+  underline or left accent. Tabs are 44px tall at phone width.
+- AI tab:
+  - A short lede: “Optional. Sample and manual mode work without a key.”
+  - Two 12px `--surface` cards. **Connection**: provider, optional proxy fields, model, and
+    the default-model helper. **Access**: API key, saved-key state, key link, and the
+    security note separated by a dashed rule.
+  - A pinned footer outside the scroll area keeps the actions visible: full-width 44px
+    **Save**, then **Test connection** and **Remove key** in a two-column row. Status
+    messages appear above the actions in the same footer.
 - Data tab:
   - **Export**: saved-session count, short explanation, and "Export sessions". Downloads a
     JSON file containing session text only.
