@@ -556,4 +556,34 @@
 
   .map-core.stacked .map-node .map-dot {
     box-shadow: none;
-  }</style>
+  }  @media (max-width: 899px) {
+    .tree-node {
+      grid-template-columns: 9px minmax(0, 1fr);
+      grid-template-areas:
+        'dot role'
+        'dot jp';
+      align-items: start;
+      gap: 2px 8px;
+    }
+
+    .tree-node .map-dot {
+      grid-area: dot;
+      margin-top: 6px;
+    }
+
+    .tree-role {
+      grid-area: role;
+      font-size: 10px;
+      letter-spacing: 0.03em;
+    }
+
+    .tree-node .map-jp {
+      grid-area: jp;
+      font-size: 15px;
+    }
+
+    .tree-children {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

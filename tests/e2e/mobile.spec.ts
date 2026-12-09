@@ -74,6 +74,29 @@ test.describe('phone layout', () => {
     await expect(settings).toHaveCount(0)
   })
 
+  test('renders the tree with the role above the Japanese at 390', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await page.getByTestId('workspace-view').waitFor()
+
+    const map = page.getByTestId('sentence-map')
+    await map.getByRole('button', { name: 'Tree', exact: true }).click()
+    await expect(map.getByTestId('map-tree-core')).toBeVisible()
+
+    const node = map.locator('.tree-node').first()
+    const roleBox = await node.locator('.tree-role').boundingBox()
+    const jpBox = await node.locator('.map-jp').boundingBox()
+
+    expect(roleBox).toBeTruthy()
+    expect(jpBox).toBeTruthy()
+    expect(jpBox!.y).toBeGreaterThan(roleBox!.y + roleBox!.height - 2)
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    )
+    expect(overflow).toBe(false)
+  })
+
   test('meets the 44px target minimum on chrome controls', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()
