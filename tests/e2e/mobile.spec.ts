@@ -92,7 +92,10 @@ test.describe('phone layout', () => {
     expect(jpBox).toBeTruthy()
     expect(dotBox).toBeTruthy()
     expect(jpBox!.y).toBeGreaterThan(roleBox!.y + roleBox!.height - 2)
-    expect(Math.abs(dotBox!.y + dotBox!.height - (roleBox!.y + roleBox!.height))).toBeLessThanOrEqual(1)
+    // The role text is nudged down 3px optically, so its ink bottom sits on the dot bottom.
+    expect(
+      Math.abs(dotBox!.y + dotBox!.height - (roleBox!.y + roleBox!.height - 3)),
+    ).toBeLessThanOrEqual(1)
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,

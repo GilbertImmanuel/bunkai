@@ -572,6 +572,8 @@
     }
 
     .tree-role {
+      position: relative;
+      top: 3px;
       grid-area: role;
       font-size: 10px;
       letter-spacing: 0.03em;
