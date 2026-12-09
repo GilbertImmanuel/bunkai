@@ -286,20 +286,24 @@
     padding-top: 2px;
   }
 
+  .data-section {
+    padding: 18px;
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
   .data-section + .data-section {
-    margin-top: 20px;
+    margin-top: 12px;
     padding-top: 18px;
-    border-top: 1px solid var(--line);
+    border-top: 0;
   }
 
   .data-label {
-    margin-bottom: 6px;
-    color: var(--muted);
-    font-size: var(--fs-label);
+    margin-bottom: 8px;
+    color: var(--ink);
+    font-size: 13px;
     font-weight: 500;
-    letter-spacing: 0.06em;
-    line-height: var(--lh-label);
-    text-transform: uppercase;
+    line-height: 1.4;
   }
 
   .data-count {
@@ -321,7 +325,20 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 10px;
-    margin-top: 10px;
+    margin-top: 18px;
+  }
+
+  .data-actions .button {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 9px;
+  }
+
+  .data-section > .button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 18px;
+    border-radius: 9px;
   }
 
   .file-input {
@@ -425,7 +442,9 @@
 
   .import-button {
     width: 100%;
+    min-height: 44px;
     margin-top: 12px;
+    border-radius: 9px;
   }
 
   .data-error {

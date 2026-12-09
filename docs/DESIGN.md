@@ -450,8 +450,10 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
   full border and surface; no colored underline or left accent.
 - AI tab: provider, model, API key, security note, Save / Test connection / Remove key.
 - Data tab:
-  - **Export**: saved-session count, short explanation, and “Export sessions”. Downloads a
+  - **Export**: saved-session count, short explanation, and "Export sessions". Downloads a
     JSON file containing session text only.
+  - Each action sits in a 12px `--surface` card with a full-width 44px button. The button has
+    18px above and below it.
   - **Import**: choose a backup file, preview its session count and export date, then
     choose **Merge** (default) or **Replace**. Replace requires a confirmation checkbox.
     The import button is full-width and primary.
