@@ -924,7 +924,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] Home pane scrolls below 900 when the height is constrained.
 - [x] Delete `DesktopGuard.svelte`.
 - [x] `HistoryPanel.svelte` drawer mode.
-- [x] `BreakdownSidebar.svelte` half and full states (grip expands to `100dvh`, dialog role, scrim, focus trap; Escape collapses to half).
+- [x] `BreakdownSidebar.svelte` half and full states (grip drags up to `100dvh` or taps; drag down collapses or dismisses; dialog role, scrim, focus trap; Escape collapses to half).
 - [x] `TopBar.svelte` phone layout and 44px targets.
 - [x] `SentenceMap.svelte` and `LiteralKey.svelte` narrow forms.
 - [x] `ReadingSheet.svelte` padding and measure.
