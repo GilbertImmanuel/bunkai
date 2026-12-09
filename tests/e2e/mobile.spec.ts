@@ -65,6 +65,19 @@ test.describe('phone layout', () => {
     const settings = page.getByTestId('ai-settings')
     await expect(settings).toBeVisible()
     await expect(settings).toContainText('AI breakdowns')
+    await expect(settings.getByRole('heading', { name: 'Connection' })).toBeVisible()
+    await expect(settings.getByRole('heading', { name: 'Access' })).toBeVisible()
+
+    const actions = settings.locator('.actions .button:visible')
+    await expect(actions).toHaveCount(3)
+    const viewport = page.viewportSize()!
+    for (let index = 0; index < 3; index += 1) {
+      const box = await actions.nth(index).boundingBox()
+      expect(box!.height, `action ${index}`).toBeGreaterThanOrEqual(44)
+      expect(box!.y + box!.height, `action ${index} in view`).toBeLessThanOrEqual(
+        viewport.height + 1,
+      )
+    }
 
     await page.getByTestId('settings-tab-data').click()
     await expect(settings).toContainText('Local data')

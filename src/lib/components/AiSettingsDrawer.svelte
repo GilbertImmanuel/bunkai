@@ -276,117 +276,129 @@
     >
       {#if tab === 'ai'}
         <p class="settings-lede">
-          Optional. Bunkai always works in sample and manual mode without a key.
+          Optional. Sample and manual mode work without a key.
         </p>
 
-        <form class="settings-form" onsubmit={handleSave}>
-          <label class="field">
-            <span class="field-label">Provider</span>
-            <select value={providerId} onchange={selectProvider}>
-              {#each AI_PROVIDERS as option (option.id)}
-                <option value={option.id}>{option.label}</option>
-              {/each}
-            </select>
-          </label>
+        <form class="settings-form" id="ai-settings-form" onsubmit={handleSave}>
+          <section class="settings-card">
+            <h3 class="card-title">Connection</h3>
 
-          {#if provider.note}
-            <p class="provider-note">{provider.note}</p>
-          {/if}
-
-          {#if provider.requiresProxy}
             <label class="field">
-              <span class="field-label">Proxy base URL</span>
+              <span class="field-label">Provider</span>
+              <select value={providerId} onchange={selectProvider}>
+                {#each AI_PROVIDERS as option (option.id)}
+                  <option value={option.id}>{option.label}</option>
+                {/each}
+              </select>
+            </label>
+
+            {#if provider.note}
+              <p class="provider-note">{provider.note}</p>
+            {/if}
+
+            {#if provider.requiresProxy}
+              <label class="field">
+                <span class="field-label">Proxy base URL</span>
+                <input
+                  type="url"
+                  placeholder={provider.proxyPlaceholder}
+                  autocomplete="off"
+                  spellcheck="false"
+                  bind:value={proxy}
+                />
+              </label>
+              <p class="field-help">
+                Paste the proxy base URL or the full chat-completions URL. Bunkai adds
+                /chat/completions when needed. The proxy must allow browser CORS and can see the API
+                key.
+              </p>
+            {/if}
+
+            <label class="field">
+              <span class="field-label">Model</span>
               <input
-                type="url"
-                placeholder={provider.proxyPlaceholder}
+                type="text"
+                placeholder={provider.defaultModel}
                 autocomplete="off"
                 spellcheck="false"
-                bind:value={proxy}
+                bind:value={model}
+              />
+            </label>
+            <p class="field-help">Default: {provider.defaultModel}</p>
+          </section>
+
+          <section class="settings-card">
+            <h3 class="card-title">Access</h3>
+
+            <label class="field">
+              <span class="field-label">API key</span>
+              <input
+                type="password"
+                placeholder={keySaved
+                  ? 'Key saved — enter a new key to replace'
+                  : provider.keyPlaceholder}
+                autocomplete="off"
+                spellcheck="false"
+                bind:value={key}
               />
             </label>
             <p class="field-help">
-              Paste the proxy base URL or the full chat-completions URL. Bunkai adds
-              /chat/completions when needed. The proxy must allow browser CORS and can see the API
-              key.
+              {keySaved
+                ? 'A key is saved for this provider. It is never shown again.'
+                : 'Stored only in this browser.'}
             </p>
-          {/if}
 
-          <label class="field">
-            <span class="field-label">Model</span>
-            <input
-              type="text"
-              placeholder={provider.defaultModel}
-              autocomplete="off"
-              spellcheck="false"
-              bind:value={model}
-            />
-          </label>
-          <p class="field-help">Default: {provider.defaultModel}</p>
+            <a class="key-link" href={provider.keyUrl} target="_blank" rel="noreferrer">
+              Get your {provider.label} key ↗
+            </a>
 
-          <label class="field">
-            <span class="field-label">API key</span>
-            <input
-              type="password"
-              placeholder={keySaved
-                ? 'Key saved — enter a new key to replace'
-                : provider.keyPlaceholder}
-              autocomplete="off"
-              spellcheck="false"
-              bind:value={key}
-            />
-          </label>
-          <p class="field-help">
-            {keySaved
-              ? 'A key is saved for this provider. It is never shown again.'
-              : 'Stored only in this browser.'}
-          </p>
-
-          <p class="security-note">
-            Browser storage is not a vault. Use a scoped key and do not share this device. Requests
-            go directly from this browser to {provider.label}; there is no Bunkai server. AI output
-            can be wrong — verify it before saving.
-          </p>
-
-          <a class="key-link" href={provider.keyUrl} target="_blank" rel="noreferrer">
-            Get a {provider.label} key ↗
-          </a>
-
-          <div class="actions">
-            <button class="button button-primary" type="submit">Save</button>
-            <button
-              class="button button-secondary"
-              type="button"
-              disabled={!canTest}
-              onclick={handleTest}
-            >
-              {testing ? 'Testing…' : 'Test connection'}
-            </button>
-            <button
-              class="button button-ghost"
-              type="button"
-              disabled={!keySaved}
-              onclick={handleRemove}
-            >
-              Remove key
-            </button>
-          </div>
-
-          {#if status.message}
-            <p
-              class="status"
-              class:is-error={status.kind === 'error'}
-              class:is-success={status.kind === 'success'}
-              role="status"
-              aria-live="polite"
-            >
-              {status.message}
+            <p class="security-note">
+              Browser storage is not a vault. Use a scoped key and do not share this device. Requests
+              go directly from this browser to {provider.label}; there is no Bunkai server. AI output
+              can be wrong — verify it before saving.
             </p>
-          {/if}
+          </section>
         </form>
       {:else}
         <DataPanel />
       {/if}
     </div>
+
+    {#if tab === 'ai'}
+      <footer class="settings-actions">
+        {#if status.message}
+          <p
+            class="status"
+            class:is-error={status.kind === 'error'}
+            class:is-success={status.kind === 'success'}
+            role="status"
+            aria-live="polite"
+          >
+            {status.message}
+          </p>
+        {/if}
+
+        <div class="actions">
+          <button class="button button-primary" type="submit" form="ai-settings-form">Save</button>
+          <button
+            class="button button-secondary"
+            type="button"
+            disabled={!canTest}
+            onclick={handleTest}
+          >
+            {testing ? 'Testing…' : 'Test connection'}
+          </button>
+          <button
+            class="button button-ghost"
+            type="button"
+            disabled={!keySaved}
+            onclick={handleRemove}
+          >
+            Remove key
+          </button>
+        </div>
+      </footer>
+    {/if}
   </div>
 </div>
 
@@ -434,89 +446,125 @@
   .settings-head {
     display: flex;
     flex: 0 0 auto;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 16px 18px 14px;
+    padding: 18px 18px 12px;
   }
 
   .settings-tabs {
     display: flex;
     flex: 0 0 auto;
-    gap: 4px;
-    padding: 0 18px 10px;
-    border-bottom: 1px solid var(--line);
+    gap: 2px;
+    margin: 0 18px 14px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
   }
 
   .settings-tab {
-    min-height: 30px;
+    flex: 1 1 0;
+    min-height: 36px;
     padding: 0 12px;
     border: 1px solid transparent;
-    border-radius: var(--r-btn);
+    border-radius: 8px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .settings-tab:hover {
+    color: var(--ink);
+  }
+
+  .settings-tab:focus-visible {
+    outline-offset: -2px;
   }
 
   .settings-tab.is-active {
-    border-color: var(--control-line);
+    border-color: var(--line);
     background: var(--surface);
     color: var(--ink);
+    box-shadow: 0 1px 2px rgba(60, 45, 25, 0.06);
   }
 
   .settings-title {
-    margin-top: 4px;
+    margin-top: 2px;
     color: var(--ink);
-    font-family: var(--font-reading);
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1.2;
+    font-family: var(--font-ui);
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
   }
 
   .settings-body {
     min-height: 0;
     flex: 1 1 auto;
-    padding: 16px 18px 24px;
+    padding: 14px 18px 24px;
   }
 
   .settings-lede {
     max-width: 46ch;
     color: var(--muted);
-    font-size: 13px;
-    line-height: 1.45;
+    font-size: 12.5px;
+    line-height: 1.5;
     text-wrap: pretty;
   }
 
   .settings-form {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-top: 16px;
+    gap: 0;
+    margin-top: 12px;
+  }
+
+  .settings-card {
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .settings-card + .settings-card {
+    margin-top: 10px;
+  }
+
+  .card-title {
+    margin: 0 0 14px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
   }
 
   .field {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-top: 8px;
+    margin-top: 14px;
+  }
+
+  .card-title + .field {
+    margin-top: 0;
   }
 
   .field-label {
     color: var(--muted);
-    font-size: var(--fs-label);
+    font-size: 12px;
     font-weight: 500;
-    letter-spacing: 0.06em;
-    line-height: var(--lh-label);
-    text-transform: uppercase;
+    letter-spacing: 0;
+    line-height: 1.4;
+    text-transform: none;
   }
 
   .field input,
   .field select {
     width: 100%;
-    height: 38px;
-    padding: 0 10px;
-    border: 1px solid var(--control-line);
-    border-radius: var(--r-btn);
-    background: var(--surface);
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
     color: var(--ink);
     font-family: var(--font-ui);
     font-size: 14px;
@@ -539,29 +587,28 @@
 
   .field-help,
   .provider-note {
+    margin-top: 6px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11.5px;
     line-height: 1.45;
     text-wrap: pretty;
   }
 
-  .provider-note {
-    margin-top: 2px;
-  }
-
   .security-note {
-    margin-top: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-note);
+    margin-top: 14px;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px dashed var(--line);
+    border-radius: 0;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11.5px;
     line-height: 1.5;
     text-wrap: pretty;
   }
 
   .key-link {
-    align-self: flex-start;
+    display: inline-block;
+    margin-top: 12px;
     color: var(--accent);
     font-size: 12px;
     text-decoration: none;
@@ -571,26 +618,42 @@
     text-decoration: underline;
   }
 
+  .settings-actions {
+    flex: 0 0 auto;
+    padding: 12px 18px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+  }
+
+  .settings-actions .actions {
+    margin-top: 0;
+  }
+
+  .settings-actions .status {
+    margin: 0 0 10px;
+  }
+
   .actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-top: 14px;
   }
 
   .button {
     display: inline-flex;
-    min-height: 34px;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
     padding: 0 14px;
     border: 1px solid transparent;
-    border-radius: var(--r-btn);
+    border-radius: 10px;
     font-size: 13px;
     font-weight: 500;
   }
 
   .button-primary {
+    grid-column: 1 / -1;
     background: var(--accent);
     color: var(--accent-fg);
   }
@@ -600,17 +663,18 @@
   }
 
   .button-secondary {
-    border-color: var(--control-line);
-    background: transparent;
+    border-color: var(--line);
+    background: var(--surface);
     color: var(--ink);
   }
 
   .button-secondary:hover:not(:disabled) {
     border-color: var(--line-strong);
-    background: var(--surface);
   }
 
   .button-ghost {
+    border-color: transparent;
+    background: transparent;
     color: var(--muted);
   }
 
@@ -625,10 +689,10 @@
   }
 
   .status {
-    margin-top: 12px;
-    padding: 9px 11px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-note);
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 10px;
     background: var(--surface);
     color: var(--ink);
     font-size: 12px;
@@ -637,11 +701,11 @@
   }
 
   .status.is-success {
-    border-color: var(--line-strong);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 
   .status.is-error {
-    border-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--ink);
   }
 
   :global(:root[data-theme='dark']) .settings-panel {
@@ -703,30 +767,32 @@
     }
 
     .settings-head {
-      padding: 16px 16px 12px;
+      padding: 16px 16px 10px;
+    }
+
+    .settings-head .icon-btn {
+      width: 44px;
+      height: 44px;
     }
 
     .settings-tabs {
-      padding: 0 16px 10px;
+      margin: 0 16px 14px;
     }
 
     .settings-tab {
       min-height: 44px;
-      padding: 0 14px;
       font-size: 13px;
     }
 
     .settings-body {
-      padding: 16px 16px 24px;
+      padding: 14px 16px 24px;
     }
 
-    .field input,
-    .field select {
-      height: 44px;
+    .settings-actions {
+      padding: 12px 16px 16px;
     }
 
     .button {
-      min-height: 44px;
       padding: 0 16px;
     }
   }
