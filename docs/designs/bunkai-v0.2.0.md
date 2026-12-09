@@ -1,7 +1,7 @@
 # Bunkai v0.2.0: responsive app, keyless preview, resilient AI layer
 
 * **Author:** GilbertImmanuel
-* **Status:** Proposed
+* **Status:** Approved
 * **Date:** 2026-12-08
 
 ---

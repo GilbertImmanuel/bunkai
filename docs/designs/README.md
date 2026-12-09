@@ -4,7 +4,7 @@ Formal design records for Bunkai. Each entry states what changed, why, and how i
 
 | Document | Date | Status | Components |
 |---|---|---|---|
-| [Bunkai v0.2.0: responsive app, keyless preview, resilient AI layer](./bunkai-v0.2.0.md) | 2026-12-08 | Proposed | layout contract, phone sheet and drawer, preview entry, validation boundary, AI pipeline, diagnostics, OpenCode bridge |
+| [Bunkai v0.2.0: responsive app, keyless preview, resilient AI layer](./bunkai-v0.2.0.md) | 2026-12-08 | Approved | layout contract, phone sheet and drawer, preview entry, validation boundary, AI pipeline, diagnostics, OpenCode bridge |
 
 ## Precedence
 

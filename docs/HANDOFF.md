@@ -11,16 +11,16 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
-| Phase status    | Viewport, phone shell, drawer, sheet and fonts done 2026-12-08                   |
-| Last updated    | 2026-12-08                                                         |
+| Phase status    | Phone shell, settings, Data and tree done 2026-12-09; full sheet, focus, targets and matrix left |
+| Last updated    | 2026-12-09                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `main`; `v0.1.0` tag on the release-notes commit                   |
+| Source          | `stage-2-mobile`; latest `1668eaf`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 2 polish: full sheet, map, 8-width review |
+| Next action     | Stage 2 finish: full sheet, drawer focus, 44px audit, matrix |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,18 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-09 (v0.2.0 Stage 2, phone surfaces and settings)
+
+- **Branch:** `stage-2-mobile`, latest `1668eaf`, pushed. `main` stays at `3c01b00`. CI runs on every branch push since `109de25`.
+- **Topbar:** two-line burger on the left; the 文 mark moved into the history drawer. The bar stays attached to the top, spans the full width, and rounds only its bottom corners at 24px, with safe-area padding. The phone sheet and drawer no longer carry close chevrons; the sheet closes from the selected chunk or Escape, the drawer by swipe, scrim or Escape.
+- **History:** the drawer covers the header. A left swipe past 72px closes it, and vertical drags still scroll. The header carries 文 plus a Bunkai wordmark in Vollkorn, then search and the left-aligned new-breakdown row. Pins live in `bunkai.pins`, separate from sessions; a Pinned section sits above the date groups and the color-strip menu offers Pin to top or Unpin above Delete query.
+- **Home:** the hero centers with `margin: auto`; the sample-mode line sits above the input; the input radius is 12px; the sample card is the tinted `surface-2` panel at 12px with a 34px rounded-square SVG arrow. The title and subline were rewritten in plain language.
+- **Settings and Data:** the settings layer was `display: none` below 900, which left the topbar settings button dead and backup export unreachable. It now opens full screen with 44px tabs, fields and buttons. Data uses two `surface` cards with full-width 44px buttons and 18px above and below each button.
+- **Tree:** below 900 each node stacks the role above the Japanese at `9px minmax(0, 1fr)`; the dot and rail stay. The dot offset is 2px so its centre matches the role ink centre.
+- **Tests:** 169 unit, 64 e2e (7 phone tests: reading, sheet, drawer, swipe, settings/Data, tree, 44px chrome), 2 PWA. `check` and `lint` pass.
+- **Remaining:** full-height sheet state; history drawer focus trap and initial focus; 44px on the color-strip trigger, Natural/Raw, Row/Tree, sheet pager and furigana switches; screenshot matrix at 360/390/768/900/1024/1100/1280/1440/1920 in both themes; sheet swipe-to-dismiss; real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
+- **Dev server:** stopped. The last shell on 5173 errored after the T3 restart; start `bun run dev -- --host 127.0.0.1 --port 5173 --strictPort` when needed.
 
 ## Session checkpoint – 2026-12-08 (v0.2.0 Stage 2, first slice)
 

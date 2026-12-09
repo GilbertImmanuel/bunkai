@@ -182,12 +182,12 @@ If a phase discovers a conflict, stop and update `SOURCE_OF_TRUTH.md` first. The
 ## 9. Current state
 
 - **Docs:** complete (`SOURCE_OF_TRUTH.md`, `DESIGN.md`, `PLAN.md`, `manifest.md`, `HANDOFF.md`, `KICKOFF.md`, `RELEASE.md`, `designs/`).
-- **App:** v0.1.0 at the repository root with Vite 8, Svelte 5, and TypeScript. The shipped layout is desktop-only with a 900px guard; the responsive layout is designed and not built.
+- **App:** v0.1.0 at the repository root with Vite 8, Svelte 5, and TypeScript. The released v0.1.0 is desktop-only. The `stage-2-mobile` branch has the phone shell; it is not merged.
 - **Release:** v0.1.0, tagged 2026-11-24. Source-only; no installer.
-- **v0.2.0 design:** proposed in `docs/designs/bunkai-v0.2.0.md`. It covers three-region parity from 360px, the keyless preview on a separate origin, the two-object validation boundary, the `callModel` pipeline, diagnostics, versioned settings and backups, and the OpenCode loopback bridge. No v0.2.0 code is written yet.
+- **v0.2.0 design:** approved in `docs/designs/bunkai-v0.2.0.md`. Stages 0 and 1 are complete. Stage 2 is in progress on `stage-2-mobile` (latest `1668eaf`); the phone shell, settings/Data full-screen layer, Data cards and tree narrow form are built. The full sheet, drawer focus trap, 44px audit, screenshot matrix and real-device checks remain.
 - **Superseded decisions:** D001 (desktop-only) and D026 (local-only distribution) are superseded by D037 and D036. Any remaining prose that restates either rule is a defect.
 - **Distribution:** the app build is served locally. The preview build is designed and not yet deployed.
-- **Verification:** at v0.1.0, `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests and the build passed. Continuous integration runs check, lint, unit and build; e2e and PWA are not yet in CI.
+- **Verification:** at v0.1.0, `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests and the build passed. On `stage-2-mobile`: 169 unit, 64 e2e, 2 PWA, `check` and `lint`. CI runs check, lint, unit, build, e2e and PWA on every branch push since `109de25`.
 - **Reference:** the local-only `design/02-11-2026/bunkaiver2.html` exists and is the visual target; it is not committed.
 - **Environment:** Node 24.21.0, Bun 1.3.14, npm 9.7.1 (not used), Chrome 156, Edge 156.
 
