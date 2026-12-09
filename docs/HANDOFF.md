@@ -17,7 +17,7 @@
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `67fdf0b`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `fe1667a`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 2 finish: drawer focus, 44px audit, screenshot matrix |
@@ -52,10 +52,10 @@ is still unapproved.
 
 ## Session checkpoint – 2026-12-09 (v0.2.0 Stage 2, full sheet)
 
-- **Branch:** `stage-2-mobile`, latest `67fdf0b`, pushed. `main` stays at `3c01b00`.
-- **Sheet:** the 3px handle is now a 44px grip button. Dragging it up or tapping it expands the panel to `100dvh`, adds the scrim, switches the panel to `role="dialog"` with `aria-modal`, and traps focus. The panel follows the pointer height while dragging. Dragging down collapses to half; dragging down past 72px from half dismisses the sheet and keeps the selected chunk. The half state remains non-modal with `role="region"`, no scrim and no trap.
+- **Branch:** `stage-2-mobile`, latest `fe1667a`, pushed. `main` stays at `3c01b00`.
+- **Sheet:** the 3px handle is now a 44px grip button. Dragging it up or tapping it expands the panel to `100dvh`, adds the scrim, switches the panel to `role="dialog"` with `aria-modal`, and traps focus. The panel follows the pointer height while dragging and stays anchored to the bottom edge, so the top edge moves rather than the footer. Dragging down collapses to half; dragging down past 72px from half dismisses the sheet and keeps the selected chunk. The half state remains non-modal with `role="region"`, no scrim and no trap.
 - **Focus:** expanding focuses the panel; Tab and Shift+Tab stay inside. Escape collapses to half and returns focus to the grip; a second Escape closes the note and keeps the selected chunk. Tap still toggles, so the grip stays keyboard-operable.
-- **Tests:** 169 unit, 66 e2e (9 phone tests: reading, half sheet, full sheet, drag, drawer, swipe, settings/Data, tree, 44px chrome), 2 PWA. `check` and `lint` pass.
+- **Tests:** 169 unit, 67 e2e (10 phone tests: reading, half sheet, full sheet, drag, anchored drag, drawer, swipe, settings/Data, tree, 44px chrome), 2 PWA. `check` and `lint` pass.
 - **Remaining:** history drawer focus trap and initial focus; 44px on the color-strip trigger, Natural/Raw, Row/Tree, sheet pager and furigana switches; screenshot matrix at 360/390/768/900/1024/1100/1280/1440/1920 in both themes; real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
 - **Dev server:** running at `127.0.0.1:5173` at checkpoint time; stop it before the next session or restart after CSS edits.
 
