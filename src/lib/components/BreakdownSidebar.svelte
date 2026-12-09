@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { referencesForChunk } from '../data/references'
   import type { NoteSurface } from '../layout'
   import { appState, closeNote, openNote, selectChunk } from '../stores/app.svelte'
@@ -12,9 +13,12 @@
   const isDialog = $derived(noteSurface === 'dialog')
   const isSheet = $derived(noteSurface === 'sheet')
   const isOverlay = $derived(noteSurface !== 'column')
-  const modal = $derived(isDialog && appState.noteOpen)
+  let sheetExpanded = $state(false)
+  const isFullSheet = $derived(isSheet && sheetExpanded && appState.noteOpen)
+  const modal = $derived((isDialog || isFullSheet) && appState.noteOpen)
   let panelEl: HTMLElement | undefined = $state()
   let bodyEl: HTMLElement | undefined = $state()
+  let gripEl: HTMLButtonElement | undefined = $state()
   let returnFocus: HTMLElement | null = null
   let drawerWasOpen = false
 
@@ -58,13 +62,23 @@
   })
 
   $effect(() => {
-    if (!isDialog || !appState.noteOpen) return
+    if (!appState.noteOpen || !isSheet) sheetExpanded = false
+  })
+
+  $effect(() => {
+    if (!modal) return
 
     const panel = panelEl
     if (!panel) return
     const root: HTMLElement = panel
 
-    const focusFirst = () => getFocusable(root)[0]?.focus()
+    const focusFirst = () => {
+      if (isFullSheet) {
+        panel.focus()
+        return
+      }
+      getFocusable(root)[0]?.focus()
+    }
     focusFirst()
 
     function handleTab(event: KeyboardEvent): void {
@@ -75,13 +89,14 @@
 
       const first = items[0]
       const last = items[items.length - 1]
+      const active = document.activeElement
 
       if (event.shiftKey) {
-        if (document.activeElement === first || !root.contains(document.activeElement)) {
+        if (active === first || active === root || !root.contains(active)) {
           event.preventDefault()
           last.focus()
         }
-      } else if (document.activeElement === last || !root.contains(document.activeElement)) {
+      } else if (active === last || active === root || !root.contains(active)) {
         event.preventDefault()
         first.focus()
       }
@@ -90,6 +105,33 @@
     document.addEventListener('keydown', handleTab)
     return () => document.removeEventListener('keydown', handleTab)
   })
+
+  $effect(() => {
+    if (!isFullSheet) return
+
+    function handleEscape(event: KeyboardEvent): void {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      void collapseSheet()
+    }
+
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  })
+
+  async function collapseSheet(): Promise<void> {
+    sheetExpanded = false
+    await tick()
+    gripEl?.focus()
+  }
+
+  function toggleSheet(): void {
+    if (sheetExpanded) {
+      void collapseSheet()
+      return
+    }
+    sheetExpanded = true
+  }
 
   function getFocusable(root: HTMLElement): HTMLElement[] {
     return Array.from(
@@ -111,7 +153,7 @@
   data-open={appState.noteOpen ? 'true' : 'false'}
   data-surface={noteSurface}
 >
-  {#if isDialog}
+  {#if isDialog || isFullSheet}
     <button
       class="drawer-scrim"
       type="button"
@@ -120,15 +162,18 @@
       aria-hidden={appState.noteOpen ? undefined : 'true'}
       inert={!appState.noteOpen}
       data-testid="drawer-scrim"
+      data-surface={noteSurface}
       use:animateScrim={appState.noteOpen}
       onclick={closeNote}
     ></button>
   {/if}
 
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     class="sidebar-panel"
     data-testid="sidebar-panel"
     data-surface={noteSurface}
+    data-expanded={isFullSheet ? 'true' : 'false'}
     bind:this={panelEl}
     use:animateSidebarPanel={{ open: appState.noteOpen, mode: noteSurface }}
     role={modal ? 'dialog' : isSheet ? 'region' : undefined}
@@ -136,7 +181,22 @@
     aria-hidden={appState.noteOpen ? undefined : 'true'}
     inert={!appState.noteOpen}
     aria-label="Chunk breakdown"
+    tabindex={isFullSheet ? -1 : undefined}
   >
+    {#if isSheet}
+      <button
+        class="sheet-grip"
+        type="button"
+        aria-label={sheetExpanded ? 'Collapse breakdown' : 'Expand breakdown'}
+        aria-expanded={sheetExpanded}
+        title={sheetExpanded ? 'Collapse breakdown' : 'Expand breakdown'}
+        bind:this={gripEl}
+        onclick={toggleSheet}
+      >
+        <span class="grip-pill" aria-hidden="true"></span>
+      </button>
+    {/if}
+
     <header class="sidebar-head">
       <div class="kicker">
         <span class="swatch c{selectedChunk.color}" aria-hidden="true"></span>
@@ -534,6 +594,10 @@
     cursor: pointer;
   }
 
+  .sheet-grip {
+    display: none;
+  }
+
   :global(:root[data-theme='dark']) .drawer-scrim {
     background: rgba(0, 0, 0, 0.52);
   }
@@ -607,24 +671,47 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    .sidebar-panel::before {
-      position: absolute;
-      top: 6px;
-      left: 50%;
+    .sidebar-panel[data-expanded='true'] {
+      top: 0;
+      max-height: none;
+      height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      border: 0;
+      border-radius: 0;
+    }
+
+    .sheet-grip {
+      display: flex;
+      width: 100%;
+      height: 44px;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .sheet-grip:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -4px;
+    }
+
+    .grip-pill {
       width: 36px;
       height: 3px;
       border-radius: 2px;
       background: var(--line-strong);
-      content: '';
-      transform: translateX(-50%);
+    }
+
+    .drawer-scrim {
+      inset: 0;
+      z-index: 24;
     }
 
     .sidebar-panel .sidebar-head {
-      padding-top: 18px;
-    }
-
-    .sidebar-panel .close-btn svg {
-      transform: rotate(90deg);
+      padding-top: 4px;
     }
 
     .sidebar-panel .close-btn {

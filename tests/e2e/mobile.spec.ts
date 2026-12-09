@@ -103,11 +103,49 @@ test.describe('phone layout', () => {
     expect(overflow).toBe(false)
   })
 
+  test('expands the sheet to a modal full screen and collapses with Escape', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await page.locator('[data-chunk]').nth(1).click()
+
+    const sheet = page.getByTestId('sidebar-panel')
+    const grip = page.getByRole('button', { name: 'Expand breakdown' })
+    await expect(grip).toBeVisible()
+    await grip.click()
+
+    await expect(sheet).toHaveAttribute('data-expanded', 'true')
+    await expect(sheet).toHaveAttribute('role', 'dialog')
+    await expect(sheet).toHaveAttribute('aria-modal', 'true')
+    await expect(page.getByTestId('drawer-scrim')).toBeVisible()
+
+    const viewport = page.viewportSize()!
+    const box = await sheet.boundingBox()
+    expect(box!.height).toBeGreaterThanOrEqual(viewport.height - 1)
+    expect(await sheet.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+
+    await page.keyboard.press('Shift+Tab')
+    expect(await sheet.evaluate((element) => element.contains(document.activeElement))).toBe(true)
+
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveAttribute('data-expanded', 'false')
+    await expect(sheet).toHaveAttribute('role', 'region')
+    await expect(sheet).not.toHaveAttribute('aria-modal', 'true')
+    await expect(page.getByTestId('drawer-scrim')).toHaveCount(0)
+    await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-pressed', 'true')
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('breakdown-sidebar')).toHaveAttribute('data-open', 'false')
+    await expect(sheet).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('meets the 44px target minimum on chrome controls', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()
 
-    const targets = page.locator('.icon-btn:visible, .btn:visible, [data-chunk]:visible')
+    const targets = page.locator(
+      '.icon-btn:visible, .btn:visible, .sheet-grip:visible, [data-chunk]:visible',
+    )
     const count = await targets.count()
 
     for (let index = 0; index < count; index += 1) {
