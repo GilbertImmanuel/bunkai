@@ -11,16 +11,16 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
-| Phase status    | Phone shell, settings, Data and tree done 2026-12-09; full sheet, focus, targets and matrix left |
+| Phase status    | Phone shell, settings, Data, tree and full sheet done 2026-12-09; drawer focus, targets and matrix left |
 | Last updated    | 2026-12-09                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `1668eaf`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `2d3ce9b`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 2 finish: full sheet, drawer focus, 44px audit, matrix |
+| Next action     | Stage 2 finish: drawer focus, 44px audit, screenshot matrix |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,15 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-09 (v0.2.0 Stage 2, full sheet)
+
+- **Branch:** `stage-2-mobile`, latest `2d3ce9b`, pushed. `main` stays at `3c01b00`.
+- **Sheet:** the 3px handle is now a 44px grip button. Tapping it expands the panel to `100dvh`, adds the scrim, switches the panel to `role="dialog"` with `aria-modal`, and traps focus. The half state remains non-modal with `role="region"`, no scrim and no trap.
+- **Focus:** expanding focuses the panel; Tab and Shift+Tab stay inside. Escape collapses to half and returns focus to the grip; a second Escape closes the note and keeps the selected chunk. The grip collapses back by tap.
+- **Tests:** 169 unit, 65 e2e (8 phone tests: reading, half sheet, full sheet, drawer, swipe, settings/Data, tree, 44px chrome), 2 PWA. `check` and `lint` pass.
+- **Remaining:** history drawer focus trap and initial focus; 44px on the color-strip trigger, Natural/Raw, Row/Tree, sheet pager and furigana switches; screenshot matrix at 360/390/768/900/1024/1100/1280/1440/1920 in both themes; sheet swipe-to-dismiss; real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
+- **Dev server:** running at `127.0.0.1:5173` at checkpoint time; stop it before the next session or restart after CSS edits.
 
 ## Session checkpoint – 2026-12-09 (v0.2.0 Stage 2, phone surfaces and settings)
 

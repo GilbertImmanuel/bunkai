@@ -435,13 +435,13 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - The topbar's left control is a two-line burger. The 文 mark lives in the history drawer header, not in the topbar.
 - Settings and Data open as a full-screen layer below 900, with the same focus trap, Escape close, and focus return as the desktop drawer.
 - The sentence map Tree stacks each node's role above the Japanese at `9px minmax(0, 1fr)` below 900. The dot and connector rail stay, and nesting keeps its indent.
-- The breakdown becomes a sheet. The half state is non-modal: no scrim, no `aria-modal`, no focus trap, and the sentence stays visible and scrollable above it. The full state is reached only by an explicit expand action and may use a scrim and a focus trap.
+- The breakdown becomes a sheet. The half state is non-modal: no scrim, no `aria-modal`, no focus trap, and the sentence stays visible and scrollable above it. The full state is reached only by tapping the 44px grip at the top of the sheet. It covers `100dvh`, adds the scrim, switches to `role="dialog"` with `aria-modal`, and traps focus. Escape collapses to the half state and focuses the grip; a second Escape closes the note. The grip collapses back to half.
 - Dismissing the sheet by swipe or Escape keeps the selected chunk.
 - The pinned Prev/Next footer stays in both states.
 - Touch targets are at least 44 by 44 pixels below 900.
 - No bottom navigation. The topbar carries the three actions.
 - The topbar stays attached to the top edge and rounds only its bottom corners at 24px, with a soft shadow and no bottom rule. This is a deliberate departure from the 3/4/6/8 scale for this one element.
-- The sheet carries no close chevron at phone width. It closes by tapping the selected chunk again or with Escape. The history drawer carries the 文 mark in its header and closes by swipe, scrim, or Escape.
+- The sheet carries no close chevron at phone width. It closes by tapping the selected chunk again or with Escape. The grip is an expand/collapse control, not a close control. The history drawer carries the 文 mark in its header and closes by swipe, scrim, or Escape.
 
 ### Settings drawer
 
@@ -524,8 +524,9 @@ Rules:
   `tabindex="0"` and labeled.
 - Settings uses a `tablist` with roving `tabindex` and Left/Right/Home/End keys; the Data
   import mode is a `radiogroup` with arrow-key selection.
-- Dialogs and the 900–1099 sidebar drawer trap focus, close with Esc, and return focus to
-  the element that opened them. The rail button returns focus after a scrim close.
+- Dialogs, the 900–1099 sidebar drawer and the phone full sheet trap focus, close with Esc,
+  and return focus to the element that opened them. The rail button returns focus after a
+  scrim close. Escape in the phone full sheet collapses to half first.
 - `aria-pressed` for toggles; `aria-current` for the active history item; `aria-expanded`
   for the settings and popover triggers; `aria-label` for icon buttons.
 - Color is never the only signal: chunk numbers, role labels, selected border.
