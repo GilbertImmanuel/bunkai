@@ -568,7 +568,7 @@
 
     .tree-node .map-dot {
       grid-area: dot;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     .tree-role {

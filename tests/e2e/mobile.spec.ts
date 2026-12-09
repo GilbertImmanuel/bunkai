@@ -86,10 +86,13 @@ test.describe('phone layout', () => {
     const node = map.locator('.tree-node').first()
     const roleBox = await node.locator('.tree-role').boundingBox()
     const jpBox = await node.locator('.map-jp').boundingBox()
+    const dotBox = await node.locator('.map-dot').boundingBox()
 
     expect(roleBox).toBeTruthy()
     expect(jpBox).toBeTruthy()
+    expect(dotBox).toBeTruthy()
     expect(jpBox!.y).toBeGreaterThan(roleBox!.y + roleBox!.height - 2)
+    expect(Math.abs(dotBox!.y + dotBox!.height - (roleBox!.y + roleBox!.height))).toBeLessThanOrEqual(1)
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 1,
