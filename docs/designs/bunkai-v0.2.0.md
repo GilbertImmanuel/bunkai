@@ -974,7 +974,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 * **Preview assertion**: `bun run build:preview && node scripts/assert-preview-bundle.mjs`. Zero hits for the three provider hosts, the session header and the storage key.
 * **Network verification**: the preview e2e test records requests and asserts no provider host appears in the log.
 * **Data safety**: the v0.1.0 settings and backup fixtures import, save and reload unchanged. A v0.2.0 backup with optional fields imports into v0.1.0.
-* **Manual**: one real iPhone and one Android phone for the keyboard: focus the paste input, confirm it stays above the keyboard, then open the sheet and confirm the sentence is still visible. One real phone at 390 width for the sheet gesture. One incognito visit to the preview for install prompt and key input absence. One Lighthouse run at 390 and 1440.
+* **Manual**: device-dependent checks — one real iPhone and one Android phone for the keyboard and safe area, one real phone at 390 width for the sheet gesture, and the standalone PWA — are deferred to a later verification phase by owner decision on 2026-12-10. Browser landscape and zoom are covered by the 40-state pass at 844x390, 1024x768, 1280x720, 1920x1080, 320x800 and 360x800.
 * **Coverage**: no numeric target. The rule is that every new branch in the retry matrix has a test, and every new schema has a rejection fixture.
 
 ---

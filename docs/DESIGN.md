@@ -446,6 +446,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Dismissing the sheet by swipe or Escape keeps the selected chunk.
 - The pinned Prev/Next footer stays in both states.
 - Secondary controls are at least 36 by 36 pixels below 900: segmented toggles, the sheet pager, the history menu trigger and its items, the furigana switches, Tatoeba audio and the Data confirmation row. Primary chrome, settings fields/actions and the history search stay at 44, with a 40px input inside the 44px search field. Inline text links are the only exception. 36 is above the 24px WCAG minimum and below the 44px Apple guideline; 44 visible felt too bulky at 390.
+- Below 900 and at 520px tall or less, the sheet header becomes one inline row — kicker, Japanese, gloss; kana hidden — so the pinned pager stays visible. The settings Save/Test/Remove actions share one row in the same short landscape.
 - No bottom navigation. The topbar carries the three actions.
 - The topbar stays attached to the top edge and rounds only its bottom corners at 24px, with a soft shadow and no bottom rule. This is a deliberate departure from the 3/4/6/8 scale for this one element.
 - The sheet carries no close chevron at phone width. It closes by tapping the selected chunk again or with Escape. The grip is an expand/collapse control, not a close control. The history drawer carries the 文 mark in its header and closes by swipe, scrim, or Escape.

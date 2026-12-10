@@ -11,16 +11,16 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
-| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab, history focus, 36px controls, screenshot matrix and sentence loader done 2026-12-10; device, landscape and pin checks left |
+| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab, history focus, 36px controls, screenshot matrix, sentence loader, landscape/zoom done 2026-12-10; pins, breakpoint and home affordance left; device checks deferred |
 | Last updated    | 2026-12-10                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `9f5767b`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `70f3aa5`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 2 finish: real-device, landscape/zoom, pins, breakpoint, Android font, 900-1279 home affordance |
+| Next action     | Stage 2 finish: pins, breakpoint cleanup, 900-1279 home affordance |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,17 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, landscape and zoom)
+
+- **Branch:** `stage-2-mobile`, latest `70f3aa5`, pushed. `main` stays at `3c01b00`.
+- **Pass:** 844×390 light/dark, 1024×768, 1280×720, 1920×1080, 320×800 light/dark and 360×800. Each covered Home, reader open/collapsed, history, and settings at the phone sizes; 844×390 and 320×800 also covered the full sheet. 40 states.
+- **Checks:** no horizontal overflow; topbar, center head, sheet, history and settings stayed in the viewport; 0 problems.
+- **Fixes:** at 844×390 the half sheet header was 123px and pushed the pager 47px below the viewport. Below 520px tall the header is now one inline row (kicker, Japanese, gloss; kana hidden), 37px, so the pager stays pinned. The settings Save/Test/Remove share one row in short landscape, and the 320px buttons get tighter padding so “Test connection” stays on one line.
+- **Test:** a dedicated 844×390 Playwright context checks the compact sheet header, the pinned pager and the one-row settings actions. It waits for the sheet open animation, not just visibility.
+- **Tests:** 169 unit, 74 e2e (17 phone, including landscape), 2 PWA. `check` and `lint` pass.
+- **Deferred:** real-device keyboard/safe area, PWA standalone on a phone, Android font fallback and the real-phone sheet gesture are saved for a later verification phase by owner decision. They are not removed or failed.
+- **Remaining:** pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; home affordance when the history rail is collapsed at 900–1279.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, sentence loader)
 
