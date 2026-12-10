@@ -94,6 +94,7 @@ Rules:
 | `--accent`       | `#2F5D8A` | Primary action, links, selected states       |
 | `--accent-fg`    | `#FAF7EF` | Text on accent                               |
 | `--accent-soft`  | `#DCE7F0` | Soft accent fill                             |
+| `--focus`        | `#635A4E` | Focus rings and halos (warm taupe, ≥ 6:1)    |
 | `--desk`         | `#22302A` | Brand mark; small dark accent only           |
 
 Background gradient: `linear-gradient(180deg, #F4EDE0 0%, #E5D8C4 100%)`.
@@ -115,15 +116,19 @@ Warm charcoal, **not olive/green**:
 | `--accent`       | `#9CC5E8` | Primary action, links                        |
 | `--accent-fg`    | `#12100E` | Text on accent                               |
 | `--accent-soft`  | `#26333D` | Soft accent fill                             |
+| `--focus`        | `#C8C0B2` | Focus rings and halos (warm light taupe)     |
 | `--desk`         | `#2C2A24` | Neutral dark; brand mark uses accent in dark |
 
 Background gradient: `linear-gradient(180deg, #171411 0%, #100E0C 100%)`.
+
+Focus halo: `color-mix(in srgb, var(--focus) 8%, transparent)` in light, 12% in dark.
+The accent is not used for focus; it stays on primary actions, links and selected states.
 
 Contrast targets:
 
 - Ink on sheet: **≥ 7:1**
 - Muted text: **≥ 4.5:1** on `--surface`, `--surface-2`, and `--bg`
-- Interactive control boundaries and focus: **≥ 3:1** via `--control-line`
+- Interactive control boundaries and focus: **≥ 3:1** via `--control-line` and `--focus`
 - Decorative hairlines (`--line`, `--line-strong`) may stay quieter; they must not be the
   only way to identify a control.
 - No color-only meaning; pair color with number, label, or border.
@@ -537,6 +542,8 @@ Rules:
   button returns focus after a scrim close. Escape in the phone full sheet collapses to half
   first. The history drawer takes the search field as its initial focus and handles the
   session menu before the drawer.
+- Focus rings use `--focus` (warm taupe), never the blue accent. Box controls use a 1px
+  focus border with a 2px `--focus-soft` halo; the global outline is 2px `--focus`.
 - `aria-pressed` for toggles; `aria-current` for the active history item; `aria-expanded`
   for the settings and popover triggers; `aria-label` for icon buttons.
 - Color is never the only signal: chunk numbers, role labels, selected border.
