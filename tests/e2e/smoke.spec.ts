@@ -1109,6 +1109,29 @@ test('history rail expands on demand below 1280', async ({ page }) => {
   await expect.poll(async () => (await history.boundingBox())?.width ?? 0).toBeCloseTo(56, 0)
 })
 
+test('history is reachable from Home on the collapsed rail at 900 and 1279', async ({ page }) => {
+  const history = page.getByTestId('history-panel')
+
+  for (const width of [900, 1279]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await expect(page.getByTestId('home-view')).toBeVisible()
+    await expect.poll(async () => (await history.boundingBox())?.width ?? 0).toBeCloseTo(56, 0)
+
+    const expand = page.getByRole('button', { name: 'Expand history' })
+    await expect(expand).toBeVisible()
+    await expand.click()
+
+    await expect(page.getByRole('button', { name: 'Collapse history' })).toBeVisible()
+    await expect.poll(async () => (await history.boundingBox())?.width ?? 0).toBeCloseTo(240, 0)
+    await expect(page.getByTestId('history-list')).toBeVisible()
+    await expect(page.getByTestId('home-view')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Collapse history' }).click()
+    await expect.poll(async () => (await history.boundingBox())?.width ?? 0).toBeCloseTo(56, 0)
+  }
+})
+
 test('resizing down collapses history and closes the sidebar', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
