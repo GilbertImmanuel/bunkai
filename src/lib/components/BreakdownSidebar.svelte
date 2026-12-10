@@ -900,4 +900,41 @@
       box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.32);
     }
   }
+  @media (max-width: 899px) and (max-height: 520px) {
+    .sidebar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 12px;
+      row-gap: 2px;
+      padding: 4px 18px 8px;
+    }
+
+    .sidebar-head .kicker {
+      margin-bottom: 0;
+    }
+
+    .sidebar-jp {
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .sidebar-kana {
+      display: none;
+    }
+
+    .sidebar-gloss {
+      overflow: hidden;
+      max-width: 100%;
+      margin-top: 0;
+      font-size: 13px;
+      line-height: 1.35;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-body {
+      padding-top: 10px;
+    }
+  }
 </style>

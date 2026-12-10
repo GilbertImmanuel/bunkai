@@ -430,6 +430,63 @@ test.describe('phone layout', () => {
     expect(Math.abs(settled.height - viewport.height)).toBeLessThanOrEqual(1)
   })
 
+  test.describe('phone landscape', () => {
+    test('keeps the sheet pager and settings actions inside a short viewport', async ({
+      browser,
+    }) => {
+      const context = await browser.newContext({
+        baseURL: 'http://127.0.0.1:4173',
+        viewport: { width: 844, height: 390 },
+        screen: { width: 844, height: 390 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: 3,
+      })
+      const page = await context.newPage()
+
+      try {
+        await page.goto('/')
+        await page.getByTestId('sample-card').click()
+        await page.getByTestId('workspace-view').waitFor()
+        await page.locator('[data-chunk]').nth(1).click()
+
+        const sheet = page.getByTestId('sidebar-panel')
+        await expect(sheet).toBeVisible()
+        await page.waitForTimeout(450)
+
+        const head = await page.locator('.sidebar-head').boundingBox()
+        const foot = await page.locator('.sidebar-foot').boundingBox()
+        expect(head).toBeTruthy()
+        expect(foot).toBeTruthy()
+        expect(head!.height).toBeLessThanOrEqual(60)
+        expect(foot!.y + foot!.height).toBeLessThanOrEqual(390)
+
+        await page.getByTestId('settings-toggle').click()
+        const settings = page.getByTestId('ai-settings')
+        await expect(settings).toBeVisible()
+        await page.waitForTimeout(300)
+
+        const actions = settings.locator('.settings-actions .actions .button:visible')
+        await expect(actions).toHaveCount(3)
+
+        const boxes = []
+        for (let index = 0; index < 3; index += 1) {
+          const box = await actions.nth(index).boundingBox()
+          expect(box).toBeTruthy()
+          boxes.push(box!)
+          expect(box!.y + box!.height).toBeLessThanOrEqual(390)
+        }
+
+        expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1)
+        const footer = await settings.locator('.settings-actions').boundingBox()
+        expect(footer).toBeTruthy()
+        expect(footer!.height).toBeLessThanOrEqual(80)
+      } finally {
+        await context.close()
+      }
+    })
+  })
+
   test('meets 36px targets across phone surfaces', async ({ page }) => {
     const selector =
       'button, input:not([type="checkbox"]):not([type="file"]), select, textarea, [role="menuitem"], [role="tab"], [role="radio"], [role="switch"]'

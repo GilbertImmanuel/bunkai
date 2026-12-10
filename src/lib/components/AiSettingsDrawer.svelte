@@ -889,4 +889,21 @@
       padding: 0 16px;
     }
   }
+
+  @media (max-width: 899px) and (max-height: 520px) {
+    .settings-actions .actions {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .settings-actions .button-primary {
+      grid-column: auto;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .settings-actions .button {
+      padding: 0 10px;
+      font-size: 12.5px;
+    }
+  }
 </style>
