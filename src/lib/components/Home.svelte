@@ -160,9 +160,9 @@
           <span class="analysis-halo"></span>
           <span class="analysis-ring"></span>
           <span class="analysis-token" lang="ja">文</span>
-          <svg class="analysis-lens" viewBox="0 0 108 108" fill="none" aria-hidden="true">
-            <circle cx="48" cy="48" r="30" stroke="currentColor" stroke-width="2.2" />
-            <path d="M70 70l15 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          <svg class="analysis-lens" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+            <circle cx="40" cy="40" r="22" stroke="currentColor" stroke-width="2" />
+            <path d="M56 56l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
         </div>
         <p class="analysis-title" role="status" aria-live="polite">
@@ -389,11 +389,11 @@
     position: absolute;
     inset: 0;
     z-index: 2;
-    width: 108px;
-    height: 108px;
+    width: 84px;
+    height: 84px;
     margin: auto;
     color: var(--c4);
-    animation: analysis-scan 2.8s ease-in-out infinite;
+    animation: analysis-orbit 4.8s linear infinite;
   }
 
   .analysis.is-success .analysis-halo {
@@ -471,15 +471,33 @@
     }
   }
 
-  @keyframes analysis-scan {
+  @keyframes analysis-orbit {
     0% {
-      transform: translate(-4px, -3px) rotate(-3deg);
+      transform: translate(12px, 0);
+    }
+    12.5% {
+      transform: translate(8.5px, 8.5px);
+    }
+    25% {
+      transform: translate(0, 12px);
+    }
+    37.5% {
+      transform: translate(-8.5px, 8.5px);
     }
     50% {
-      transform: translate(4px, 3px) rotate(3deg);
+      transform: translate(-12px, 0);
+    }
+    62.5% {
+      transform: translate(-8.5px, -8.5px);
+    }
+    75% {
+      transform: translate(0, -12px);
+    }
+    87.5% {
+      transform: translate(8.5px, -8.5px);
     }
     100% {
-      transform: translate(-4px, -3px) rotate(-3deg);
+      transform: translate(12px, 0);
     }
   }
 
@@ -746,3 +764,4 @@
     }
   }
 </style>
+
