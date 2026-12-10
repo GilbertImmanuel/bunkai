@@ -929,7 +929,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] `SentenceMap.svelte` and `LiteralKey.svelte` narrow forms.
 - [x] `ReadingSheet.svelte` padding and measure.
 - [x] `fonts.css` drops the 600 mincho and adds the system fallback.
-- [ ] Screenshot review at eight widths in both themes.
+- [x] Screenshot review at nine widths (360 to 1920) in both themes; 82 states, no overflow or panel clipping.
 
 **Stage 3: preview.** First public artifact.
 
