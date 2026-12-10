@@ -10,14 +10,14 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
+| Current phase   | **v0.2.0 Stage 2 complete; Stage 3 preview next**                  |
 | Phase status    | **Stage 2 complete 2026-12-10 (browser verification)**; Stage 3 preview next; device checks deferred |
 | Last updated    | 2026-12-10                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `2b7ed09`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; code `2b7ed09`, docs `f362298`; `main` `3c01b00`  |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 3: keyless preview entry, recorded runs, bundle assertion, Cloudflare Pages |
@@ -52,12 +52,14 @@ is still unapproved.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2 complete)
 
-- **Branch:** `stage-2-mobile`, latest `2b7ed09`, pushed. `main` stays at `3c01b00`.
+- **Branch:** `stage-2-mobile`, code `2b7ed09`, docs `f362298`, pushed. `main` stays at `3c01b00`. The working tree is clean.
 - **Home affordance:** the 56px history rail's own Expand history button is the intended control at 900–1279. A new test opens and collapses the rail from Home at 900 and 1279, checks the 240px width and the history list, and confirms Home stays visible. No duplicate topbar control added.
 - **Stage 2:** complete on browser verification. The matrix, landscape/zoom, pins, breakpoint single source and all phone surfaces are done.
-- **Tests:** 171 unit, 79 e2e, 2 PWA. `check` and `lint` pass.
-- **Deferred:** real-device keyboard/safe area, PWA standalone on a phone, Android font fallback and the real-phone sheet gesture are saved for a later verification phase.
-- **Next:** Stage 3, the keyless preview: `main.preview.ts`, recorded runs, the bundle assertion and Cloudflare Pages.
+- **Tests:** 171 unit, 79 e2e, 2 PWA. `check` and `lint` pass. CI green on `f362298` (run 48500686954) and on the code commits.
+- **Deferred:** real-device keyboard/safe area, PWA standalone on a phone, Android font fallback and the real-phone sheet gesture are saved for a later verification phase. They are not failed or removed.
+- **Dev server:** stopped. The T3 restart cancelled the last background `bun run dev -- --host 127.0.0.1 --port 5173 --strictPort`; restart it when browser work resumes. Playwright uses its own server on 4173.
+- **Stage 3 branch:** create `stage-3-preview` from `2b7ed09` unless Stage 2 is merged to `main` first. Stage 3 scope: `preview.html`, `main.preview.ts`, `PreviewApp`, the preview topbar/gallery/receipt, recorded runs, the preview Vite profile, `assert-preview-bundle.mjs`, `write-preview-headers.mjs`, Cloudflare Pages, and the preview e2e with the incognito check. The preview bundle must contain no provider hostname, session key, or app storage key, and registers no PWA.
+- **Next:** Stage 3, the keyless preview.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, breakpoint single source)
 
