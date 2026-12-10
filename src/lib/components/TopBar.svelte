@@ -414,8 +414,8 @@
     }
 
     .furi-switch-row {
-      min-height: 44px;
-      padding: 10px 8px;
+      min-height: 36px;
+      padding: 6px 8px;
     }
   }
 

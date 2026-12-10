@@ -558,8 +558,8 @@
     box-shadow: none;
   }  @media (max-width: 899px) {
     .map-toggle-btn {
-      min-height: 44px;
-      padding: 0 14px;
+      min-height: 36px;
+      padding: 0 12px;
       font-size: 12px;
     }
 

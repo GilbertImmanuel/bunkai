@@ -931,26 +931,27 @@
     }
 
     .search {
-      height: 46px;
+      height: 44px;
     }
 
     .search input {
-      height: 44px;
+      height: 40px;
     }
 
     .history-menu-trigger {
-      right: 4px;
-      bottom: 4px;
-      width: 44px;
-      height: 44px;
+      right: 6px;
+      bottom: 6px;
+      width: 36px;
+      height: 36px;
     }
 
     .history-open {
-      padding-right: 56px;
+      padding-right: 48px;
     }
 
     .history-menu-item {
-      min-height: 44px;
+      min-height: 36px;
+      font-size: 12.5px;
     }
 
     .history-head {

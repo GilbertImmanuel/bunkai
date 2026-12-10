@@ -447,13 +447,13 @@
 
   @media (max-width: 899px) {
     .tatoeba-audio {
-      width: 44px;
-      height: 44px;
+      width: 36px;
+      height: 36px;
     }
 
     .tatoeba-audio svg {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
     }
   }
 </style>

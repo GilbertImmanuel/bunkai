@@ -430,7 +430,7 @@ test.describe('phone layout', () => {
     expect(Math.abs(settled.height - viewport.height)).toBeLessThanOrEqual(1)
   })
 
-  test('meets 44px targets across phone surfaces', async ({ page }) => {
+  test('meets 36px targets across phone surfaces', async ({ page }) => {
     const selector =
       'button, input:not([type="checkbox"]):not([type="file"]), select, textarea, [role="menuitem"], [role="tab"], [role="radio"], [role="switch"]'
 
@@ -445,11 +445,11 @@ test.describe('phone layout', () => {
         const box = await target.boundingBox()
         if (!box) continue
 
-        // Subpixel layout can report 43.9999 for a 44px target.
+        // Subpixel layout can report 35.9999 for a 36px target.
         expect(
           Math.min(box.width, box.height),
           `${label} target ${index}`,
-        ).toBeGreaterThanOrEqual(43.5)
+        ).toBeGreaterThanOrEqual(35.5)
       }
     }
 

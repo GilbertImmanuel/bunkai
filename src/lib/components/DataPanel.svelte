@@ -479,7 +479,7 @@
     }
 
     .confirm {
-      min-height: 44px;
+      min-height: 36px;
       align-items: center;
     }
 

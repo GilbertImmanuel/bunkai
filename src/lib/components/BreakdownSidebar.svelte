@@ -891,8 +891,9 @@
     }
 
     .pager-btn {
-      min-height: 44px;
-      padding: 0 12px;
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 12.5px;
     }
 
     :global(:root[data-theme='dark']) .sidebar-panel {

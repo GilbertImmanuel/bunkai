@@ -117,9 +117,9 @@
 
   @media (max-width: 899px) {
     .seg-btn {
-      min-height: 44px;
-      padding: 0 16px;
-      font-size: 13px;
+      min-height: 36px;
+      padding: 0 14px;
+      font-size: 12.5px;
     }
   }
 
