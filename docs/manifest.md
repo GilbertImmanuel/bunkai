@@ -364,7 +364,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 2 in progress on `stage-2-mobile` (1218320): phone shell, drawer, sheet, AI settings, Data, tree, history focus, 36px targets, screenshot matrix, sentence loader, landscape/zoom, pins; breakpoint and home affordance left; device checks deferred |
+| 10 v0.2.0    | Stage 2 in progress on `stage-2-mobile` (f6cc76a): phone shell, drawer, sheet, AI settings, Data, tree, history focus, 36px targets, screenshot matrix, sentence loader, landscape/zoom, pins, breakpoint single source; home affordance left; device checks deferred |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -387,7 +387,7 @@ node scripts/assert-preview-bundle.mjs
 
 Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests, and
 the production build pass. Run the two browser suites sequentially.
-v0.2 branch (`stage-2-mobile`): `check`, `lint`, 171 unit, 77 e2e, 2 PWA.
+v0.2 branch (`stage-2-mobile`): `check`, `lint`, 171 unit, 78 e2e, 2 PWA.
 
 Accessibility checks:
 

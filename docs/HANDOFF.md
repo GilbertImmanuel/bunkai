@@ -11,16 +11,16 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
-| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab, history focus, 36px controls, screenshot matrix, sentence loader, landscape/zoom and pins done 2026-12-10; breakpoint and home affordance left; device checks deferred |
+| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab, history focus, 36px controls, screenshot matrix, sentence loader, landscape/zoom, pins and breakpoint cleanup done 2026-12-10; 900-1279 home affordance left; device checks deferred |
 | Last updated    | 2026-12-10                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `1218320`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `f6cc76a`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 2 finish: breakpoint cleanup, 900-1279 home affordance |
+| Next action     | Stage 2 finish: 900-1279 home history affordance |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,14 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, breakpoint single source)
+
+- **Branch:** `stage-2-mobile`, latest `f6cc76a`, pushed. `main` stays at `3c01b00`.
+- **Contract:** `App.svelte` writes `layoutFor(window.innerWidth).kind` to `<html data-layout>`. Topbar, Home, reader padding, map, literal key, controls and settings key off that attribute. The note panel uses `data-surface` (`sheet` / `dialog` / `column`), and history uses `data-mode` (`drawer` / `rail`).
+- **Removed:** every 899/900, 1100, 1280 and 1440 width query. `LiteralKey` and `SentenceMap` no longer bind `innerWidth` or call `layoutFor`; the unused `DesktopGuard.svelte` is deleted. Remaining queries are content-specific: 700px fonts, 600px reading measure, 360px settings buttons, 520px short landscape and reduced motion.
+- **Tests:** 171 unit, 78 e2e, 2 PWA. `check` and `lint` pass. A new boundary test asserts the layout kind at 899/900, 1099/1100, 1279/1280 and 1439/1440. The 82-state matrix and 40-state landscape pass were rerun with 0 problems.
+- **Remaining:** the 900–1279 home history affordance. Real-device checks remain deferred to a later verification phase.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, pins)
 

@@ -522,7 +522,7 @@ At 900–1099, the breakdown opens as a sheet over the center; the history rail 
 
 Rules:
 
-- `src/lib/layout.ts` owns every breakpoint. Components read `layoutFor(width)`; none reads `matchMedia` for layout.
+- `src/lib/layout.ts` owns every breakpoint. `App.svelte` writes the kind to `<html data-layout>`; CSS and components key off that attribute, `data-mode` / `data-surface`, and the layout numbers. No component reads `matchMedia` for layout. The only remaining width queries are content-specific: 700px fonts, 600px reading measure and 360px settings buttons; 520px is a short-landscape height adjustment.
 - History expands to 240px only at ≥1280px. Below 1280, it is a 56px rail. Below 900, it is a drawer.
 - The breakdown collapses to a 44px rail at ≤1099px. At 900–1099 it opens as a sheet; at ≥1100 it is a column. Below 900 it is a sheet in the half state.
 - Key/map stack below 900. At 900 and above they use the two-column/horizontal layout.
