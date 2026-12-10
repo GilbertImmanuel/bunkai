@@ -287,7 +287,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Sample-mode line sits under the subline; the input follows it; the sample card sits below the input.
 - Sample card: clickable, 12px radius, tinted panel with no border, an arrow in a rounded square, and the sentence with non-interactive highlight spans.
 - Combo input: one 56px field with a 12px radius, input + square send button; focus ring; Enter sends; send disabled until text.
-- On send, the form and sample card give way to a centered analysis state: a 文 tile under a scanning coral lens, a breathing halo, “Analyzing” with a soft ellipsis, and the active provider copy.
+- On send, the form and sample card give way to a centered analysis state: a 文 tile under a smaller coral lens that orbits right, down, left and up, a breathing halo, “Analyzing” with a soft ellipsis, and the active provider copy.
 - When the result is ready, the lens opens and fades, a ring pulses from the mark, the tile pulses once, and “Ready” shows for about half a second before the reading view opens.
 - Manual mode uses the same stage with “Preparing” and opens the placeholder; the success pulse still plays.
 - Input must contain Japanese. Non-Japanese, mostly-English, punctuation-only, or repeated-noise input shows a toast and remains in the field.

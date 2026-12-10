@@ -364,7 +364,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 2 in progress on `stage-2-mobile` (61dcdd9): phone shell, drawer, sheet, AI settings, Data, tree, history focus, 36px targets, screenshot matrix, sentence loader; device, landscape, pins and breakpoint checks left |
+| 10 v0.2.0    | Stage 2 in progress on `stage-2-mobile` (9f5767b): phone shell, drawer, sheet, AI settings, Data, tree, history focus, 36px targets, screenshot matrix, sentence loader; device, landscape, pins and breakpoint checks left |
 
 Every gate requires `HANDOFF.md` updated.
 
