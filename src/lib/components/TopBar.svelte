@@ -412,6 +412,11 @@
       min-height: 44px;
       padding: 0 10px;
     }
+
+    .furi-switch-row {
+      min-height: 44px;
+      padding: 10px 8px;
+    }
   }
 
   :global(:root[data-theme='dark']) .topbar {

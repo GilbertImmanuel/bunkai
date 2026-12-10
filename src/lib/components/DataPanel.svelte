@@ -477,5 +477,14 @@
       min-height: 44px;
       padding: 0 8px;
     }
+
+    .confirm {
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .confirm input {
+      margin-top: 0;
+    }
   }
 </style>

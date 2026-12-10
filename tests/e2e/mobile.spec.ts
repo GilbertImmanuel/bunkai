@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 test.describe('phone layout', () => {
   test('renders the reading page and chunk buttons at 390', async ({ page }) => {
@@ -430,19 +430,61 @@ test.describe('phone layout', () => {
     expect(Math.abs(settled.height - viewport.height)).toBeLessThanOrEqual(1)
   })
 
-  test('meets the 44px target minimum on chrome controls', async ({ page }) => {
+  test('meets 44px targets across phone surfaces', async ({ page }) => {
+    const selector =
+      'button, input:not([type="checkbox"]):not([type="file"]), select, textarea, [role="menuitem"], [role="tab"], [role="radio"], [role="switch"]'
+
+    const expectMinTargets = async (scope: Locator, label: string) => {
+      const targets = scope.locator(selector)
+      const count = await targets.count()
+
+      for (let index = 0; index < count; index += 1) {
+        const target = targets.nth(index)
+        if (!(await target.isVisible())) continue
+
+        const box = await target.boundingBox()
+        if (!box) continue
+
+        // Subpixel layout can report 43.9999 for a 44px target.
+        expect(
+          Math.min(box.width, box.height),
+          `${label} target ${index}`,
+        ).toBeGreaterThanOrEqual(43.5)
+      }
+    }
+
     await page.goto('/')
     await page.getByTestId('sample-card').click()
+    await page.getByTestId('workspace-view').waitFor()
 
-    const targets = page.locator(
-      '.icon-btn:visible, .btn:visible, .sheet-grip:visible, [data-chunk]:visible',
-    )
-    const count = await targets.count()
+    await expectMinTargets(page.getByTestId('topbar'), 'topbar')
+    await expectMinTargets(page.locator('#main-content'), 'reader')
 
-    for (let index = 0; index < count; index += 1) {
-      const box = await targets.nth(index).boundingBox()
-      if (!box) continue
-      expect(Math.min(box.width, box.height), `target ${index}`).toBeGreaterThanOrEqual(44)
-    }
+    await page.getByRole('button', { name: /^Furigana:/ }).click()
+    await expect(page.getByTestId('furigana-menu')).toBeVisible()
+    await expectMinTargets(page.getByTestId('furigana-menu'), 'furigana')
+    await page.keyboard.press('Escape')
+
+    await page.locator('[data-chunk]').nth(1).click()
+    await expect(page.getByTestId('sidebar-panel')).toBeVisible()
+    await expectMinTargets(page.getByTestId('sidebar-panel'), 'sheet')
+
+    await page.getByRole('button', { name: 'Toggle history' }).click()
+    await expect(page.getByTestId('history-panel')).toBeVisible()
+    await expectMinTargets(page.getByTestId('history-panel'), 'history')
+
+    await page.locator('.history-menu-trigger').first().click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expectMinTargets(page.getByRole('menu'), 'history menu')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+
+    await page.getByTestId('settings-toggle').click()
+    await expect(page.getByTestId('ai-settings')).toBeVisible()
+    await expectMinTargets(page.getByTestId('ai-settings'), 'settings')
+
+    await page.getByTestId('settings-tab-data').click()
+    await expect(page.getByTestId('data-panel')).toBeVisible()
+    await expectMinTargets(page.getByTestId('ai-settings'), 'data')
   })
 })

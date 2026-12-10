@@ -557,6 +557,12 @@
   .map-core.stacked .map-node .map-dot {
     box-shadow: none;
   }  @media (max-width: 899px) {
+    .map-toggle-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      font-size: 12px;
+    }
+
     .tree-node {
       grid-template-columns: 9px minmax(0, 1fr);
       grid-template-areas:

@@ -444,4 +444,16 @@
   .generated :global(.examples) {
     margin-top: 8px;
   }
+
+  @media (max-width: 899px) {
+    .tatoeba-audio {
+      width: 44px;
+      height: 44px;
+    }
+
+    .tatoeba-audio svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
 </style>

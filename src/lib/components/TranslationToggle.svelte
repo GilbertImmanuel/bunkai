@@ -115,6 +115,14 @@
     color: var(--ink);
   }
 
+  @media (max-width: 899px) {
+    .seg-btn {
+      min-height: 44px;
+      padding: 0 16px;
+      font-size: 13px;
+    }
+  }
+
   .translation-text {
     color: var(--ink);
     font-family: var(--font-reading);

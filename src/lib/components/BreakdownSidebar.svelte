@@ -890,6 +890,11 @@
       display: none;
     }
 
+    .pager-btn {
+      min-height: 44px;
+      padding: 0 12px;
+    }
+
     :global(:root[data-theme='dark']) .sidebar-panel {
       box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.32);
     }
