@@ -9,7 +9,7 @@
     groupHistoryEntries,
     type HistoryEntry,
   } from '../utils/history'
-  import { clearLastSessionId, readPinnedIds, writePinnedIds } from '../utils/persistence'
+  import { clearLastSessionId, prunePinnedIds, readPinnedIds, writePinnedIds } from '../utils/persistence'
 
   let { drawer = false }: { drawer?: boolean } = $props()
 
@@ -77,9 +77,12 @@
 
   const entries = $derived(buildHistoryEntries(historyState.sessions))
   const filteredEntries = $derived(filterHistoryEntries(entries, query))
-  const pinnedEntries = $derived(
-    filteredEntries.filter((entry) => pinnedIds.includes(entry.sessionId)),
-  )
+  const pinnedEntries = $derived.by(() => {
+    const entriesById = new Map(filteredEntries.map((entry) => [entry.sessionId, entry]))
+    return pinnedIds
+      .map((id) => entriesById.get(id))
+      .filter((entry): entry is HistoryEntry => Boolean(entry))
+  })
   const unpinnedGroups = $derived(
     groupHistoryEntries(filteredEntries.filter((entry) => !pinnedIds.includes(entry.sessionId))),
   )
@@ -209,6 +212,17 @@
 
   $effect(() => {
     if (!appState.historyOpen && menuSessionId) menuSessionId = null
+  })
+
+  $effect(() => {
+    if (!historyState.loaded) return
+
+    const live = new Set(historyState.sessions.map((session) => session.id))
+    const next = prunePinnedIds(pinnedIds, live)
+    if (next.length === pinnedIds.length) return
+
+    pinnedIds = next
+    writePinnedIds(next)
   })
 
   function getFocusable(root: HTMLElement): HTMLElement[] {

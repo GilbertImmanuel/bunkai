@@ -4,15 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sampleSession } from '../data/sample'
 import {
   STORAGE_KEYS,
+  prunePinnedIds,
   readFurigana,
   readLastSessionId,
   readLayout,
+  readPinnedIds,
   readSessions,
   readTheme,
   readTranslationMode,
   writeFurigana,
   writeLastSessionId,
   writeLayout,
+  writePinnedIds,
   writeSessionQuarantine,
   writeSessions,
   writeTheme,
@@ -100,6 +103,30 @@ describe('preference persistence', () => {
 
     localStorage.setItem(STORAGE_KEYS.furigana, 'all')
     expect(readFurigana()).toEqual({ name: true, word: true })
+  })
+})
+
+describe('pinned sessions', () => {
+  it('round-trips, dedupes and drops malformed pins', () => {
+    expect(readPinnedIds()).toEqual([])
+
+    writePinnedIds(['s-a', 's-b', 's-a'])
+    expect(readPinnedIds()).toEqual(['s-a', 's-b'])
+
+    localStorage.setItem(STORAGE_KEYS.pins, JSON.stringify(['s-a', 3, '', 's-a', 's-b']))
+    expect(readPinnedIds()).toEqual(['s-a', 's-b'])
+
+    localStorage.setItem(STORAGE_KEYS.pins, JSON.stringify('s-a'))
+    expect(readPinnedIds()).toEqual([])
+
+    localStorage.setItem(STORAGE_KEYS.pins, '{not-json')
+    expect(readPinnedIds()).toEqual([])
+  })
+
+  it('prunes to live sessions and keeps pin order', () => {
+    expect(prunePinnedIds(['s-b', 'gone', 's-a', 's-b'], ['s-a', 's-b'])).toEqual(['s-b', 's-a'])
+    expect(prunePinnedIds(['gone'], ['s-a'])).toEqual([])
+    expect(prunePinnedIds([], ['s-a'])).toEqual([])
   })
 })
 

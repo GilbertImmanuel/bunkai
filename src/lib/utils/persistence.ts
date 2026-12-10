@@ -145,7 +145,9 @@ export function readPinnedIds(): string[] {
   try {
     const parsed = JSON.parse(value) as unknown
     if (!Array.isArray(parsed)) return []
-    return parsed.filter((id): id is string => typeof id === 'string' && id.length > 0)
+    return [
+      ...new Set(parsed.filter((id): id is string => typeof id === 'string' && id.length > 0)),
+    ]
   } catch {
     return []
   }
@@ -153,6 +155,12 @@ export function readPinnedIds(): string[] {
 
 export function writePinnedIds(ids: string[]): void {
   writeString(STORAGE_KEYS.pins, JSON.stringify([...new Set(ids)]))
+}
+
+/** Keep only pins that still have a live session, preserving pin order. */
+export function prunePinnedIds(ids: string[], sessionIds: Iterable<string>): string[] {
+  const live = new Set(sessionIds)
+  return [...new Set(ids)].filter((id) => live.has(id))
 }
 
 /**
