@@ -431,7 +431,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 ### Phone surfaces
 
 - Below 900px the layout keeps all three regions and changes their presentation.
-- History becomes a drawer opened from the two-line burger in the topbar. It covers the full screen height, including the topbar, and closes by swiping left, tapping the scrim, or pressing Escape. It starts closed on every entry.
+- History becomes a drawer opened from the two-line burger in the topbar. It covers the full screen height, including the topbar, and closes by swiping left, tapping the scrim, or pressing Escape. It starts closed on every entry. While open it is a modal dialog: the search field takes focus, Tab and Shift+Tab stay inside, the topbar, main region and skip link are inert, and Escape closes the session menu before the drawer. Selecting a session closes the drawer and focuses the reading page; New breakdown closes it and focuses the paste input; every other close returns focus to the burger.
 - The topbar's left control is a two-line burger. The 文 mark lives in the history drawer header, not in the topbar.
 - Settings and Data open as a full-screen layer below 900, with the same focus trap, Escape close, and focus return as the desktop drawer.
 - The sentence map Tree stacks each node's role above the Japanese at `9px minmax(0, 1fr)` below 900. The dot and connector rail stay, and nesting keeps its indent.
@@ -532,9 +532,11 @@ Rules:
   `tabindex="0"` and labeled.
 - Settings uses a `tablist` with roving `tabindex` and Left/Right/Home/End keys; the Data
   import mode is a `radiogroup` with arrow-key selection.
-- Dialogs, the 900–1099 sidebar drawer and the phone full sheet trap focus, close with Esc,
-  and return focus to the element that opened them. The rail button returns focus after a
-  scrim close. Escape in the phone full sheet collapses to half first.
+- Dialogs, the 900-1099 sidebar drawer, the phone full sheet and the phone history drawer
+  trap focus, close with Esc, and return focus to the element that opened them. The rail
+  button returns focus after a scrim close. Escape in the phone full sheet collapses to half
+  first. The history drawer takes the search field as its initial focus and handles the
+  session menu before the drawer.
 - `aria-pressed` for toggles; `aria-current` for the active history item; `aria-expanded`
   for the settings and popover triggers; `aria-label` for icon buttons.
 - Color is never the only signal: chunk numbers, role labels, selected border.
