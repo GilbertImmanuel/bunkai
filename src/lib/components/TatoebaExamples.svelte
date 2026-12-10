@@ -445,15 +445,13 @@
     margin-top: 8px;
   }
 
-  @media (max-width: 899px) {
-    .tatoeba-audio {
-      width: 36px;
-      height: 36px;
-    }
+  :global(:root[data-layout='phone']) .tatoeba-audio {
+    width: 36px;
+    height: 36px;
+  }
 
-    .tatoeba-audio svg {
-      width: 15px;
-      height: 15px;
-    }
+  :global(:root[data-layout='phone']) .tatoeba-audio svg {
+    width: 15px;
+    height: 15px;
   }
 </style>

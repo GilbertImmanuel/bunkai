@@ -383,31 +383,29 @@
     transform: translateX(14px);
   }
 
-  @media (max-width: 899px) {
-    .topbar {
-      flex: 0 0 calc(60px + env(safe-area-inset-top));
-      height: calc(60px + env(safe-area-inset-top));
-      margin: 0;
-      padding: env(safe-area-inset-top) 10px 0;
-      border: 0;
-      border-radius: 0 0 24px 24px;
-      box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 12%, transparent);
-    }
+  :global(:root[data-layout='phone']) .topbar {
+    flex: 0 0 calc(60px + env(safe-area-inset-top));
+    height: calc(60px + env(safe-area-inset-top));
+    margin: 0;
+    padding: env(safe-area-inset-top) 10px 0;
+    border: 0;
+    border-radius: 0 0 24px 24px;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 12%, transparent);
+  }
 
-    .topbar-left,
-    .topbar-right {
-      gap: 0;
-    }
+  :global(:root[data-layout='phone']) .topbar-left,
+  :global(:root[data-layout='phone']) .topbar-right {
+    gap: 0;
+  }
 
-    .btn {
-      min-height: 44px;
-      padding: 0 10px;
-    }
+  :global(:root[data-layout='phone']) .btn {
+    min-height: 44px;
+    padding: 0 10px;
+  }
 
-    .furi-switch-row {
-      min-height: 36px;
-      padding: 6px 8px;
-    }
+  :global(:root[data-layout='phone']) .furi-switch-row {
+    min-height: 36px;
+    padding: 6px 8px;
   }
 
   :global(:root[data-theme='dark']) .topbar {

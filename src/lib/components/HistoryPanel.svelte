@@ -330,6 +330,7 @@
   id="history-panel"
   data-testid="history-panel"
   data-open={appState.historyOpen}
+  data-mode={drawer ? 'drawer' : 'rail'}
   data-dragging={dragging}
   style:--drag-x="{dragX}px"
   aria-label="History"
@@ -901,75 +902,73 @@
     text-transform: uppercase;
     writing-mode: vertical-rl;
   }
-  @media (max-width: 899px) {
-    .history {
-      position: fixed;
-      inset: 0 auto 0 0;
-      z-index: 40;
-      width: min(320px, 86vw);
-      transform: translateX(-100%);
-      visibility: hidden;
-      transition:
-        transform 220ms var(--ease-out),
-        visibility 0s linear 220ms;
-      pointer-events: none;
-      touch-action: pan-y;
-    }
+  .history[data-mode='drawer'] {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(320px, 86vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 220ms var(--ease-out),
+      visibility 0s linear 220ms;
+    pointer-events: none;
+    touch-action: pan-y;
+  }
 
-    .history[data-open='true'] {
-      transform: translateX(var(--drag-x, 0px));
-      visibility: visible;
-      transition:
-        transform 220ms var(--ease-out),
-        visibility 0s;
-      pointer-events: auto;
-    }
+  .history[data-mode='drawer'][data-open='true'] {
+    transform: translateX(var(--drag-x, 0px));
+    visibility: visible;
+    transition:
+      transform 220ms var(--ease-out),
+      visibility 0s;
+    pointer-events: auto;
+  }
 
-    .history[data-dragging='true'] {
-      transition: none;
-    }
+  .history[data-mode='drawer'][data-dragging='true'] {
+    transition: none;
+  }
 
-    .history-title-row .icon-btn {
-      display: none;
-    }
+  .history[data-mode='drawer'] .history-title-row .icon-btn {
+    display: none;
+  }
 
-    .history-brand {
-      width: 44px;
-      height: 44px;
-      align-items: center;
-      justify-content: center;
-    }
+  .history[data-mode='drawer'] .history-brand {
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
 
-    .new-breakdown {
-      min-height: 44px;
-    }
+  .history[data-mode='drawer'] .new-breakdown {
+    min-height: 44px;
+  }
 
-    .search {
-      height: 44px;
-    }
+  .history[data-mode='drawer'] .search {
+    height: 44px;
+  }
 
-    .search input {
-      height: 40px;
-    }
+  .history[data-mode='drawer'] .search input {
+    height: 40px;
+  }
 
-    .history-menu-trigger {
-      right: 6px;
-      bottom: 6px;
-      width: 36px;
-      height: 36px;
-    }
+  .history[data-mode='drawer'] .history-menu-trigger {
+    right: 6px;
+    bottom: 6px;
+    width: 36px;
+    height: 36px;
+  }
 
-    .history-open {
-      padding-right: 48px;
-    }
+  .history[data-mode='drawer'] .history-open {
+    padding-right: 48px;
+  }
 
-    .history-menu-item {
-      min-height: 36px;
-      font-size: 12.5px;
-    }
+  .history[data-mode='drawer'] .history-menu-item {
+    min-height: 36px;
+    font-size: 12.5px;
+  }
 
-    .history-head {
-      padding-top: calc(14px + env(safe-area-inset-top));
-    }
+  .history[data-mode='drawer'] .history-head {
+    padding-top: calc(14px + env(safe-area-inset-top));
   }
 </style>

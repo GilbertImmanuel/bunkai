@@ -753,15 +753,13 @@
     margin-top: 8px;
   }
 
-  @media (max-width: 899px) {
-    .home {
-      overflow-y: auto;
-      padding: 28px 16px;
-    }
+  :global(:root[data-layout='phone']) .home {
+    overflow-y: auto;
+    padding: 28px 16px;
+  }
 
-    .home-title {
-      font-size: 24px;
-    }
+  :global(:root[data-layout='phone']) .home-title {
+    font-size: 24px;
   }
 </style>
 

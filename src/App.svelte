@@ -22,6 +22,14 @@
   const noteWidth = $derived(noteColumnWidth(layout, appState.noteOpen))
   const historyModal = $derived(layout.history === 'drawer' && appState.historyOpen)
 
+  if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+    document.documentElement.dataset.layout = layoutFor(window.innerWidth).kind
+  }
+
+  $effect(() => {
+    document.documentElement.dataset.layout = layout.kind
+  })
+
   onMount(() => {
     void initializeHistory()
     const removeViewport = installViewportHeight()
@@ -282,23 +290,21 @@
     background: rgba(0, 0, 0, 0.5);
   }
 
-  @media (max-width: 899px) {
-    .shell,
-    .shell[data-view='home'] {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  :global(:root[data-layout='phone']) .shell,
+  :global(:root[data-layout='phone']) .shell[data-view='home'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-    .center-scroll {
-      padding: 18px 14px 32px;
-    }
+  :global(:root[data-layout='phone']) .center-scroll {
+    padding: 18px 14px 32px;
+  }
 
-    .home-center {
-      overflow-y: auto;
-    }
+  :global(:root[data-layout='phone']) .home-center {
+    overflow-y: auto;
+  }
 
-    .center-head {
-      min-height: 36px;
-      padding: 7px 14px;
-    }
+  :global(:root[data-layout='phone']) .center-head {
+    min-height: 36px;
+    padding: 7px 14px;
   }
 </style>

@@ -3,8 +3,10 @@ import type { PanelState } from './data/types'
 /**
  * The single breakpoint contract for the app.
  *
- * Every component that changes shape with width reads `layoutFor(width)`.
- * No component may read `matchMedia` for layout again.
+ * `App.svelte` measures the width, calls `layoutFor`, and writes the kind to
+ * `<html data-layout="...">`. Components and CSS key off that attribute, the
+ * `data-mode` / `data-surface` props, and the layout numbers returned here.
+ * No component reads `matchMedia` for layout.
  *
  * Widths are integer CSS pixels. The boundaries are:
  *   phone   < 900

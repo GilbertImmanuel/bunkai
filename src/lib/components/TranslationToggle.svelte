@@ -115,12 +115,10 @@
     color: var(--ink);
   }
 
-  @media (max-width: 899px) {
-    .seg-btn {
-      min-height: 36px;
-      padding: 0 14px;
-      font-size: 12.5px;
-    }
+  :global(:root[data-layout='phone']) .seg-btn {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 12.5px;
   }
 
   .translation-text {

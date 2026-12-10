@@ -769,139 +769,133 @@
     background: rgba(0, 0, 0, 0.52);
   }
 
-  @media (min-width: 900px) and (max-width: 1099px) {
-    .sidebar-panel {
-      position: fixed;
-      top: 52px;
-      right: 0;
-      bottom: 0;
-      z-index: 22;
-      width: min(340px, 90vw);
-      height: auto;
-      border-radius: var(--r-sheet) 0 0 var(--r-sheet);
-      box-shadow: -8px 0 32px rgba(60, 45, 25, 0.18);
-    }
-
-    :global(:root[data-theme='dark']) .sidebar-panel {
-      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.32);
-    }
+  .sidebar-panel[data-surface='dialog'] {
+    position: fixed;
+    top: 52px;
+    right: 0;
+    bottom: 0;
+    z-index: 22;
+    width: min(340px, 90vw);
+    height: auto;
+    border-radius: var(--r-sheet) 0 0 var(--r-sheet);
+    box-shadow: -8px 0 32px rgba(60, 45, 25, 0.18);
   }
 
-  @media (min-width: 1100px) {
-    .sidebar {
-      position: relative;
-      overflow: hidden;
-    }
-
-    .sidebar-panel {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 1;
-      width: var(--sidebar-open-w, 300px);
-      height: auto;
-    }
-
-    .sidebar-rail {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 0;
-      width: 44px;
-      height: auto;
-    }
+  :global(:root[data-theme='dark']) .sidebar-panel[data-surface='dialog'] {
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.32);
   }
-  @media (max-width: 899px) {
-    .sidebar {
-      display: contents;
-    }
 
-    .sidebar-rail {
-      display: none;
-    }
-
-    .sidebar-panel {
-      position: fixed;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 25;
-      width: auto;
-      max-height: 55dvh;
-      height: auto;
-      border-top: 1px solid var(--line);
-      border-left: 0;
-      border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-      box-shadow: 0 -8px 32px rgba(60, 45, 25, 0.18);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-
-    .sidebar-panel[data-expanded='true'] {
-      max-height: none;
-      height: 100dvh;
-      padding-top: env(safe-area-inset-top);
-      border: 0;
-      border-radius: 0;
-    }
-
-    .sheet-grip {
-      display: flex;
-      width: 100%;
-      height: 44px;
-      flex: 0 0 auto;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-    }
-
-    .sheet-grip:active {
-      cursor: grabbing;
-    }
-
-    .sheet-grip:focus-visible {
-      outline: 2px solid var(--focus);
-      outline-offset: -4px;
-    }
-
-    .grip-pill {
-      width: 36px;
-      height: 3px;
-      border-radius: 2px;
-      background: var(--line-strong);
-    }
-
-    .drawer-scrim {
-      inset: 0;
-      z-index: 24;
-    }
-
-    .sidebar-panel .sidebar-head {
-      padding-top: 4px;
-    }
-
-    .sidebar-panel .close-btn {
-      display: none;
-    }
-
-    .pager-btn {
-      min-height: 36px;
-      padding: 0 10px;
-      font-size: 12.5px;
-    }
-
-    :global(:root[data-theme='dark']) .sidebar-panel {
-      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.32);
-    }
+  .sidebar[data-surface='column'] {
+    position: relative;
+    overflow: hidden;
   }
-  @media (max-width: 899px) and (max-height: 520px) {
-    .sidebar-head {
+
+  .sidebar[data-surface='column'] .sidebar-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--sidebar-open-w, 300px);
+    height: auto;
+  }
+
+  .sidebar[data-surface='column'] .sidebar-rail {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 0;
+    width: 44px;
+    height: auto;
+  }
+  .sidebar[data-surface='sheet'] {
+    display: contents;
+  }
+
+  .sidebar[data-surface='sheet'] .sidebar-rail {
+    display: none;
+  }
+
+  .sidebar[data-surface='sheet'] .sidebar-panel {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 25;
+    width: auto;
+    max-height: 55dvh;
+    height: auto;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    box-shadow: 0 -8px 32px rgba(60, 45, 25, 0.18);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .sidebar[data-surface='sheet'] .sidebar-panel[data-expanded='true'] {
+    max-height: none;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .sidebar[data-surface='sheet'] .sheet-grip {
+    display: flex;
+    width: 100%;
+    height: 44px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .sidebar[data-surface='sheet'] .sheet-grip:active {
+    cursor: grabbing;
+  }
+
+  .sidebar[data-surface='sheet'] .sheet-grip:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -4px;
+  }
+
+  .sidebar[data-surface='sheet'] .grip-pill {
+    width: 36px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+
+  .sidebar[data-surface='sheet'] .drawer-scrim {
+    inset: 0;
+    z-index: 24;
+  }
+
+  .sidebar[data-surface='sheet'] .sidebar-panel .sidebar-head {
+    padding-top: 4px;
+  }
+
+  .sidebar[data-surface='sheet'] .sidebar-panel .close-btn {
+    display: none;
+  }
+
+  .sidebar[data-surface='sheet'] .pager-btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  :global(:root[data-theme='dark']) .sidebar[data-surface='sheet'] .sidebar-panel {
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.32);
+  }
+  @media (max-height: 520px) {
+    .sidebar[data-surface='sheet'] .sidebar-head {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
@@ -910,20 +904,20 @@
       padding: 4px 18px 8px;
     }
 
-    .sidebar-head .kicker {
+    .sidebar[data-surface='sheet'] .sidebar-head .kicker {
       margin-bottom: 0;
     }
 
-    .sidebar-jp {
+    .sidebar[data-surface='sheet'] .sidebar-jp {
       font-size: 16px;
       line-height: 1.35;
     }
 
-    .sidebar-kana {
+    .sidebar[data-surface='sheet'] .sidebar-kana {
       display: none;
     }
 
-    .sidebar-gloss {
+    .sidebar[data-surface='sheet'] .sidebar-gloss {
       overflow: hidden;
       max-width: 100%;
       margin-top: 0;
@@ -933,7 +927,7 @@
       white-space: nowrap;
     }
 
-    .sidebar-body {
+    .sidebar[data-surface='sheet'] .sidebar-body {
       padding-top: 10px;
     }
   }

@@ -1,11 +1,8 @@
 <script lang="ts">
   import { buildModifierTree, buildSentenceMap, type ModifierBranch } from '../data/sentenceMap'
   import type { Chunk, Session } from '../data/types'
-  import { layoutFor } from '../layout'
 
   let { session }: { session: Session } = $props()
-  let viewportWidth = $state(typeof window === 'undefined' ? 1280 : window.innerWidth)
-  const stacked = $derived(layoutFor(viewportWidth).kind === 'phone')
 
   let mode = $state<'row' | 'tree'>('row')
   const map = $derived(buildSentenceMap(session))
@@ -79,8 +76,6 @@
   })
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
 {#snippet treeNode(node: ModifierBranch)}
   <li class="map-modifier tree-node c{node.modifier.chunk.color}">
     <span class="map-dot" aria-hidden="true"></span>
@@ -136,7 +131,7 @@
         </div>
       {/if}
 
-      <div class="map-core" class:stacked data-testid="map-core" style="--n:{session.chunks.length}">
+      <div class="map-core" data-testid="map-core" style="--n:{session.chunks.length}">
         {#each rowNodes as node (node.chunk.n)}
           <div
             class="map-node c{node.chunk.color}"
@@ -537,16 +532,16 @@
     text-wrap: pretty;
   }
 
-  .map-core.stacked {
+  :global(:root[data-layout='phone']) .map-core {
     grid-template-columns: 1fr;
     row-gap: 12px;
   }
 
-  .map-core.stacked::before {
+  :global(:root[data-layout='phone']) .map-core::before {
     display: none;
   }
 
-  .map-core.stacked .map-node {
+  :global(:root[data-layout='phone']) .map-core .map-node {
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
@@ -554,44 +549,44 @@
     text-align: left;
   }
 
-  .map-core.stacked .map-node .map-dot {
+  :global(:root[data-layout='phone']) .map-core .map-node .map-dot {
     box-shadow: none;
-  }  @media (max-width: 899px) {
-    .map-toggle-btn {
-      min-height: 36px;
-      padding: 0 12px;
-      font-size: 12px;
-    }
+  }
 
-    .tree-node {
-      grid-template-columns: 9px minmax(0, 1fr);
-      grid-template-areas:
-        'dot role'
-        'dot jp';
-      align-items: start;
-      gap: 2px 8px;
-    }
+  :global(:root[data-layout='phone']) .map-toggle-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
 
-    .tree-node .map-dot {
-      grid-area: dot;
-      margin-top: 4px;
-    }
+  :global(:root[data-layout='phone']) .tree-node {
+    grid-template-columns: 9px minmax(0, 1fr);
+    grid-template-areas:
+      'dot role'
+      'dot jp';
+    align-items: start;
+    gap: 2px 8px;
+  }
 
-    .tree-role {
-      position: relative;
-      top: 2px;
-      grid-area: role;
-      font-size: 10px;
-      letter-spacing: 0.03em;
-    }
+  :global(:root[data-layout='phone']) .tree-node .map-dot {
+    grid-area: dot;
+    margin-top: 4px;
+  }
 
-    .tree-node .map-jp {
-      grid-area: jp;
-      font-size: 15px;
-    }
+  :global(:root[data-layout='phone']) .tree-role {
+    position: relative;
+    top: 2px;
+    grid-area: role;
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
 
-    .tree-children {
-      grid-column: 1 / -1;
-    }
+  :global(:root[data-layout='phone']) .tree-node .map-jp {
+    grid-area: jp;
+    font-size: 15px;
+  }
+
+  :global(:root[data-layout='phone']) .tree-children {
+    grid-column: 1 / -1;
   }
 </style>

@@ -836,66 +836,64 @@
     }
   }
 
-  @media (max-width: 899px) {
-    .settings-layer {
-      display: block;
-    }
-
-    .settings-scrim {
-      top: 0;
-    }
-
-    .settings-panel {
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      width: auto;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
-      border-left: 0;
-      border-radius: 0;
-      box-shadow: none;
-      animation: settings-scrim-in 160ms ease-out;
-    }
-
-    .settings-head {
-      padding: 16px 16px 10px;
-    }
-
-    .settings-head .icon-btn {
-      width: 44px;
-      height: 44px;
-    }
-
-    .settings-tabs {
-      margin: 0 16px 14px;
-    }
-
-    .settings-tab {
-      min-height: 44px;
-      font-size: 13px;
-    }
-
-    .settings-body {
-      padding: 14px 16px 24px;
-    }
-
-    .settings-actions {
-      padding: 12px 16px 16px;
-    }
-
-    .button {
-      padding: 0 16px;
-    }
+  :global(:root[data-layout='phone']) .settings-layer {
+    display: block;
   }
 
-  @media (max-width: 899px) and (max-height: 520px) {
-    .settings-actions .actions {
+  :global(:root[data-layout='phone']) .settings-scrim {
+    top: 0;
+  }
+
+  :global(:root[data-layout='phone']) .settings-panel {
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-left: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: settings-scrim-in 160ms ease-out;
+  }
+
+  :global(:root[data-layout='phone']) .settings-head {
+    padding: 16px 16px 10px;
+  }
+
+  :global(:root[data-layout='phone']) .settings-head .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  :global(:root[data-layout='phone']) .settings-tabs {
+    margin: 0 16px 14px;
+  }
+
+  :global(:root[data-layout='phone']) .settings-tab {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  :global(:root[data-layout='phone']) .settings-body {
+    padding: 14px 16px 24px;
+  }
+
+  :global(:root[data-layout='phone']) .settings-actions {
+    padding: 12px 16px 16px;
+  }
+
+  :global(:root[data-layout='phone']) .button {
+    padding: 0 16px;
+  }
+
+  @media (max-height: 520px) {
+    :global(:root[data-layout='phone']) .settings-actions .actions {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .settings-actions .button-primary {
+    :global(:root[data-layout='phone']) .settings-actions .button-primary {
       grid-column: auto;
     }
   }

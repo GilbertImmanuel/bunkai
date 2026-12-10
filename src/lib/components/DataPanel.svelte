@@ -467,24 +467,22 @@
     font-size: 11px;
     line-height: 1.4;
   }
-  @media (max-width: 899px) {
-    .button {
-      min-height: 44px;
-      padding: 0 16px;
-    }
+  :global(:root[data-layout='phone']) .button {
+    min-height: 44px;
+    padding: 0 16px;
+  }
 
-    .mode-btn {
-      min-height: 44px;
-      padding: 0 8px;
-    }
+  :global(:root[data-layout='phone']) .mode-btn {
+    min-height: 44px;
+    padding: 0 8px;
+  }
 
-    .confirm {
-      min-height: 36px;
-      align-items: center;
-    }
+  :global(:root[data-layout='phone']) .confirm {
+    min-height: 36px;
+    align-items: center;
+  }
 
-    .confirm input {
-      margin-top: 0;
-    }
+  :global(:root[data-layout='phone']) .confirm input {
+    margin-top: 0;
   }
 </style>

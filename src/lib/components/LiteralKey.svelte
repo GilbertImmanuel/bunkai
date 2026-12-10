@@ -1,18 +1,13 @@
 <script lang="ts">
   import type { Chunk } from '../data/types'
-  import { layoutFor } from '../layout'
 
   let { chunks }: { chunks: Chunk[] } = $props()
-  let viewportWidth = $state(typeof window === 'undefined' ? 1280 : window.innerWidth)
-  const stacked = $derived(layoutFor(viewportWidth).kind === 'phone')
 </script>
-
-<svelte:window bind:innerWidth={viewportWidth} />
 
 <section class="sheet-section" data-testid="literal-key">
   <h2 class="sec-label">Literal key</h2>
 
-  <div class="key-list" class:stacked>
+  <div class="key-list">
     {#each chunks as chunk (chunk.n)}
       <div class="key-row c{chunk.color}">
         <div class="key-meta">
@@ -111,7 +106,7 @@
     white-space: normal;
   }
 
-  .key-list.stacked {
+  :global(:root[data-layout='phone']) .key-list {
     grid-template-columns: 1fr;
   }
 </style>

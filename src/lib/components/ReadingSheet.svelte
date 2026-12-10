@@ -240,17 +240,13 @@
     writing-mode: vertical-rl;
   }
 
-  @media (min-width: 1280px) {
-    .reading-sheet {
-      padding-left: 40px;
-    }
+  :global(:root[data-layout='desktop']) .reading-sheet {
+    padding-left: 40px;
   }
 
-  @media (min-width: 1440px) {
-    .reading-sheet {
-      padding-right: 40px;
-      padding-left: 56px;
-    }
+  :global(:root[data-layout='wide']) .reading-sheet {
+    padding-right: 40px;
+    padding-left: 56px;
   }
 
   .sheet-placeholder {
@@ -309,11 +305,9 @@
   .enrich-error {
     color: var(--accent);
   }
-  @media (max-width: 899px) {
-    .reading-sheet {
-      min-height: 0;
-      padding: 24px 20px 28px 40px;
-    }
+  :global(:root[data-layout='phone']) .reading-sheet {
+    min-height: 0;
+    padding: 24px 20px 28px 40px;
   }
 
   @media (max-width: 600px) {

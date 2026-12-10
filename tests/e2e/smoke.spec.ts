@@ -1701,6 +1701,26 @@ test('AI settings render in dark mode', async ({ page }) => {
   await page.screenshot({ path: 'test-results/ai-settings-1280x800-dark.png' })
 })
 
+test('exposes the layout kind at the contract boundaries', async ({ page }) => {
+  await page.goto('/')
+
+  const cases = [
+    [899, 'phone'],
+    [900, 'tablet'],
+    [1099, 'tablet'],
+    [1100, 'compact'],
+    [1279, 'compact'],
+    [1280, 'desktop'],
+    [1439, 'desktop'],
+    [1440, 'wide'],
+  ] as const
+
+  for (const [width, kind] of cases) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(page.locator('html')).toHaveAttribute('data-layout', kind)
+  }
+})
+
 test('theme persists after reload', async ({ page }) => {
   const consoleErrors = collectPageErrors(page)
 
