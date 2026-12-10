@@ -513,7 +513,7 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 
 **Goal:** Ship v0.2.0 as defined in `docs/designs/bunkai-v0.2.0.md`. Responsive layout from 360px, a keyless preview on a separate origin, a two-object validation boundary, one AI transport pipeline, diagnostics, versioned storage, and the OpenCode loopback bridge.
 
-**Status:** Design approved. Stages 0 and 1 complete. Stage 2 in progress on `stage-2-mobile` (70f3aa5); pins, breakpoint and 900–1279 home affordance remain; device checks deferred.
+**Status:** Design approved. Stages 0 and 1 complete. Stage 2 in progress on `stage-2-mobile` (1218320); breakpoint cleanup and 900–1279 home affordance remain; device checks deferred.
 
 ### Tasks
 

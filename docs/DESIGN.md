@@ -270,7 +270,7 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 
 - Width 240px; 56px rail when collapsed.
 - Header: 文 mark, Bunkai wordmark, search, then the left-aligned new-breakdown row. No "History" label.
-- A Pinned section sits between the new-breakdown row and the date groups. Pins are stored in `bunkai.pins`, separate from sessions.
+- A Pinned section sits between the new-breakdown row and the date groups. Pins are stored in `bunkai.pins`, separate from sessions, newest pin first. Ids whose session no longer exists are pruned against the loaded history on load, delete and import.
 - The color-strip menu offers Pin to top or Unpin above Delete query.
 - Groups: Today / Yesterday / Earlier.
 - Item: two-line Japanese preview, time, chunk count, 3-color strip.
