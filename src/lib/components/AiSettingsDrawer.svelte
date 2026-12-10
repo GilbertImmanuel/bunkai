@@ -576,8 +576,8 @@
 
   .field input:focus,
   .field select:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    border-color: var(--focus);
+    box-shadow: 0 0 0 2px var(--focus-soft);
     outline: none;
   }
 

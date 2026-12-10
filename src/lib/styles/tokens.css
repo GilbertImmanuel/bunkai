@@ -13,6 +13,8 @@
   --accent: #2f5d8a;
   --accent-fg: #faf7ef;
   --accent-soft: #dce7f0;
+  --focus: #635a4e;
+  --focus-soft: color-mix(in srgb, var(--focus) 8%, transparent);
   --desk: #22302a;
 
   /* Chunk hues */
@@ -78,6 +80,8 @@
   --accent: #9cc5e8;
   --accent-fg: #12100e;
   --accent-soft: #26333d;
+  --focus: #c8c0b2;
+  --focus-soft: color-mix(in srgb, var(--focus) 12%, transparent);
   --desk: #2c2a24;
 
   /* Chunk hues — lighter variants */

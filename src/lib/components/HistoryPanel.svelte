@@ -611,8 +611,8 @@
   }
 
   .search:focus-within {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    border-color: var(--focus);
+    box-shadow: 0 0 0 2px var(--focus-soft);
   }
 
   .search svg {
@@ -661,9 +661,15 @@
   }
 
   .new-breakdown:hover {
-    border-color: var(--accent);
+    border-color: var(--focus);
     background: var(--surface-2);
-    color: var(--accent);
+    color: var(--ink);
+  }
+
+  .new-breakdown:focus-visible {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 2px var(--focus-soft);
+    outline: none;
   }
 
   .new-breakdown svg {
@@ -723,7 +729,7 @@
 
   .history-open:focus-visible {
     border-radius: var(--r-hl);
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
 
@@ -785,7 +791,7 @@
   }
 
   .history-menu-trigger:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 1px;
   }
 
@@ -834,7 +840,7 @@
 
   .history-menu-item:focus-visible {
     background: var(--surface);
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
 

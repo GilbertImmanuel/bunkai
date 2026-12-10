@@ -348,7 +348,7 @@
 
   .furi-switch-row:focus-visible {
     background: var(--surface);
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
 
