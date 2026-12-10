@@ -155,8 +155,6 @@
                 <span class="furi-thumb"></span>
               </span>
             </button>
-
-            <p class="furi-menu-hint">Name = proper nouns; Furigana = kanji words.</p>
           </div>
         {/if}
       </div>
@@ -385,13 +383,6 @@
     transform: translateX(14px);
   }
 
-  .furi-menu-hint {
-    padding: 6px 8px 4px;
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 1.4;
-    text-wrap: pretty;
-  }
   @media (max-width: 899px) {
     .topbar {
       flex: 0 0 calc(60px + env(safe-area-inset-top));
