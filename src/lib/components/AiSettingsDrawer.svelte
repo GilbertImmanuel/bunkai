@@ -512,6 +512,7 @@
     gap: 2px;
     margin: 0 18px 14px;
     padding: 3px;
+    overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 11px;
   }
@@ -527,7 +528,7 @@
     background: var(--surface);
     box-shadow: 0 1px 2px rgba(60, 45, 25, 0.06);
     pointer-events: none;
-    transition: transform 320ms cubic-bezier(0.3, 1.28, 0.42, 1);
+    transition: transform 320ms cubic-bezier(0.3, 1.14, 0.42, 1);
   }
 
   .settings-thumb[data-tab='data'] {
