@@ -364,7 +364,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 2 in progress on `stage-2-mobile` (26da0c5): phone shell, drawer, sheet, AI settings, Data, tree, history focus, 36px targets, screenshot matrix; device, landscape, pins and breakpoint checks left |
+| 10 v0.2.0    | Stage 2 in progress on `stage-2-mobile` (61dcdd9): phone shell, drawer, sheet, AI settings, Data, tree, history focus, 36px targets, screenshot matrix, sentence loader; device, landscape, pins and breakpoint checks left |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -409,7 +409,7 @@ Manual checks:
 - [ ] No horizontal scroll or clipped topbar/meta.
 - [ ] No 9px labels.
 - [ ] Inset radii use outer radius minus padding; control borders use `--control-line`.
-- [ ] Shape scale is 3/4/6/8px; no capsule controls; only map dots/spinner are full-round.
+- [ ] Shape scale is 3/4/6/8px; no capsule controls; only map dots, the analysis lens/halo and the success ripple are full-round.
 - [ ] Flat highlights; no underlines/blend.
 - [ ] Sentence not orphaned.
 - [ ] Sidebar never covers history.

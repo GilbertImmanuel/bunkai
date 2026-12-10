@@ -169,14 +169,14 @@ Dark mode must not use green/olive for large surfaces. The two green-ish chunk h
 | `--r-btn`   | 4px   | Buttons, inputs, segments, icon buttons, send/audio/rail numbers |
 | `--r-note`  | 6px   | Sidebar cards, menus, examples, settings notes                   |
 | `--r-sheet` | 8px   | Reading sheet, sample card, drawer edge                          |
-| full        | 50%   | Sentence-map dots and spinner only                               |
+| full        | 50%   | Sentence-map dots, analysis lens/halo, success ripple            |
 
 Nested rounding rule: an inset rounded child should use the outer radius minus its padding,
 e.g. a 2px segment inside a 4px control group with 2px padding. Use `calc()` with the radius
 token (`calc(var(--r-btn) - 2px)`) so the curves stay parallel.
 
-No capsule-shaped controls. Full-round is reserved for data dots and the spinner. The furigana
-switch is a 3px track with a 1px thumb. Do not round every element.
+No capsule-shaped controls. Full-round is reserved for data dots, the analysis lens/halo and
+the success ripple. The furigana switch is a 3px track with a 1px thumb. Do not round every element.
 
 ### Surfaces
 
@@ -287,7 +287,9 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Sample-mode line sits under the subline; the input follows it; the sample card sits below the input.
 - Sample card: clickable, 12px radius, tinted panel with no border, an arrow in a rounded square, and the sentence with non-interactive highlight spans.
 - Combo input: one 56px field with a 12px radius, input + square send button; focus ring; Enter sends; send disabled until text.
-- On send, the arrow becomes a spinner. Manual mode shows “Preparing workspace…”; AI mode shows the active provider while the request runs.
+- On send, the form and sample card give way to a centered analysis state: a 文 tile under a scanning coral lens, a breathing halo, “Analyzing” with a soft ellipsis, and the active provider copy.
+- When the result is ready, the lens opens and fades, a ring pulses from the mark, the tile pulses once, and “Ready” shows for about half a second before the reading view opens.
+- Manual mode uses the same stage with “Preparing” and opens the placeholder; the success pulse still plays.
 - Input must contain Japanese. Non-Japanese, mostly-English, punctuation-only, or repeated-noise input shows a toast and remains in the field.
 - AI output is checked before save: chunks must contain Japanese, kana readings must be kana-only, roles must be present, and chunks must rebuild the sentence. Failures show a toast and are not saved.
 - These are deterministic language/structure checks, not a semantic judgement of fluent Japanese.

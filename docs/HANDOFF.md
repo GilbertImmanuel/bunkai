@@ -11,13 +11,13 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
-| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab, history focus, 36px controls and screenshot matrix done 2026-12-10; device, landscape and pin checks left |
+| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab, history focus, 36px controls, screenshot matrix and sentence loader done 2026-12-10; device, landscape and pin checks left |
 | Last updated    | 2026-12-10                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `26da0c5`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `61dcdd9`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 2 finish: real-device, landscape/zoom, pins, breakpoint, Android font, 900-1279 home affordance |
@@ -49,6 +49,15 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, sentence loader)
+
+- **Branch:** `stage-2-mobile`, latest `61dcdd9`, pushed. `main` stays at `3c01b00`.
+- **Submission:** the form and sample card give way to a centered analysis state: a 文 tile under a scanning coral lens, a breathing halo and an animated ellipsis. AI mode shows “Analyzing” and the active provider; manual mode shows “Preparing” and the placeholder copy.
+- **Success:** the lens opens and fades, a ring expands from the mark, the tile pulses once, and “Ready” shows for about half a second before the reading view opens. Reduced motion keeps the stage static and still shows the text state.
+- **Focus:** the loader takes focus while it runs; the reading page takes focus after the session opens. Errors return to the form with the sentence intact and the input focused.
+- **Tests:** 169 unit, 73 e2e, 2 PWA. `check` and `lint` pass. The manual and AI loading tests target the new loader and its phase.
+- **Remaining:** real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, screenshot matrix)
 
