@@ -19,6 +19,11 @@
   let menuPanel: HTMLElement | undefined = $state()
   let menuPosition = $state({ top: 0, left: 0 })
   let pinnedIds = $state<string[]>(readPinnedIds())
+  let panelEl: HTMLElement | undefined = $state()
+  let searchEl: HTMLInputElement | undefined = $state()
+  let wasOpen = false
+  let opener: HTMLElement | null = null
+  let closeFocus: 'opener' | 'main' | 'paste' = 'opener'
 
   let dragX = $state(0)
   let dragStartX = 0
@@ -102,6 +107,10 @@
   function openHistoryItem(entry: HistoryEntry): void {
     closeMenu()
     openSession(entry.session)
+    if (drawer) {
+      closeFocus = 'main'
+      toggleHistory()
+    }
   }
 
   function goHomeFromHistory(): void {
@@ -115,6 +124,13 @@
     query = ''
     clearLastSessionId()
     goHome()
+
+    if (drawer) {
+      closeFocus = 'paste'
+      toggleHistory()
+      return
+    }
+
     await tick()
     document.getElementById('paste-input')?.focus()
   }
@@ -194,6 +210,99 @@
   $effect(() => {
     if (!appState.historyOpen && menuSessionId) menuSessionId = null
   })
+
+  function getFocusable(root: HTMLElement): HTMLElement[] {
+    return Array.from(
+      root.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => element.getClientRects().length > 0)
+  }
+
+  $effect(() => {
+    const open = drawer && appState.historyOpen
+    if (open === wasOpen) return
+    wasOpen = open
+
+    if (open) {
+      const active = document.activeElement
+      opener =
+        active instanceof HTMLElement && active.getAttribute('aria-controls') === 'history-panel'
+          ? active
+          : document.querySelector<HTMLElement>('[aria-controls="history-panel"]')
+      closeFocus = 'opener'
+      void tick().then(() => searchEl?.focus())
+      return
+    }
+
+    const target = closeFocus
+    closeFocus = 'opener'
+    void tick().then(() => {
+      if (target === 'main') {
+        document.getElementById('main-content')?.focus()
+        return
+      }
+
+      if (target === 'paste') {
+        document.getElementById('paste-input')?.focus()
+        return
+      }
+
+      opener?.focus()
+    })
+  })
+
+  $effect(() => {
+    if (!drawer || !appState.historyOpen) return
+
+    function handleTab(event: KeyboardEvent): void {
+      if (event.key !== 'Tab') return
+
+      const panel = panelEl
+      if (!panel) return
+
+      const items = getFocusable(panel)
+      if (items.length === 0) return
+
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+
+      if (event.shiftKey) {
+        if (active === first || !panel.contains(active)) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !panel.contains(active)) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', handleTab)
+    return () => document.removeEventListener('keydown', handleTab)
+  })
+
+  $effect(() => {
+    if (!drawer || !appState.historyOpen) return
+
+    function handleEscape(event: KeyboardEvent): void {
+      if (event.key !== 'Escape') return
+
+      event.preventDefault()
+      event.stopPropagation()
+
+      if (menuSessionId) {
+        closeMenu(true)
+        return
+      }
+
+      toggleHistory()
+    }
+
+    window.addEventListener('keydown', handleEscape, true)
+    return () => window.removeEventListener('keydown', handleEscape, true)
+  })
 </script>
 
 <svelte:window
@@ -210,6 +319,10 @@
   data-dragging={dragging}
   style:--drag-x="{dragX}px"
   aria-label="History"
+  role={drawer ? 'dialog' : undefined}
+  aria-modal={drawer && appState.historyOpen ? 'true' : undefined}
+  aria-hidden={drawer && !appState.historyOpen ? 'true' : undefined}
+  bind:this={panelEl}
   onpointerdown={onDrawerPointerDown}
   onpointermove={onDrawerPointerMove}
   onpointerup={onDrawerPointerUp}
@@ -267,6 +380,7 @@
             placeholder="Search sessions…"
             aria-label="Search sessions"
             bind:value={query}
+            bind:this={searchEl}
             oninput={() => closeMenu()}
           />
         </div>

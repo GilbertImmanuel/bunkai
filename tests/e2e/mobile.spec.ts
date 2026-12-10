@@ -23,18 +23,155 @@ test.describe('phone layout', () => {
 
   test('opens history as a drawer and closes it with Escape', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Toggle history' }).click()
+    const burger = page.getByRole('button', { name: 'Toggle history' })
+    const drawer = page.getByTestId('history-panel')
 
-    await expect(page.getByTestId('history-panel')).toBeVisible()
+    await burger.click()
+    await expect(drawer).toBeVisible()
     await expect(page.getByTestId('history-list')).toBeVisible()
 
     await page.keyboard.press('Escape')
+    await expect(drawer).toBeHidden()
+    await expect(burger).toBeFocused()
+
+    await burger.click()
+    await expect(drawer).toBeVisible()
+    await page.mouse.click(370, 400)
+    await expect(drawer).toBeHidden()
+    await expect(burger).toBeFocused()
+  })
+
+  test('focuses the search and traps Tab inside the history drawer', async ({ page }) => {
+    await page.goto('/')
+    const burger = page.getByRole('button', { name: 'Toggle history' })
+    const drawer = page.getByTestId('history-panel')
+
+    await burger.click()
+    await expect(page.getByLabel('Search sessions')).toBeFocused()
+    await expect(drawer).toHaveAttribute('role', 'dialog')
+    await expect(drawer).toHaveAttribute('aria-modal', 'true')
+    await expect(page.getByTestId('topbar')).toHaveAttribute('inert', '')
+    await expect(page.locator('#main-content')).toHaveAttribute('inert', '')
+    await expect(page.getByRole('button', { name: 'Close history' })).toHaveAttribute(
+      'tabindex',
+      '-1',
+    )
+
+    for (let index = 0; index < 8; index += 1) {
+      await page.keyboard.press('Tab')
+      expect(await drawer.evaluate((element) => element.contains(document.activeElement))).toBe(
+        true,
+      )
+    }
+
+    for (let index = 0; index < 8; index += 1) {
+      await page.keyboard.press('Shift+Tab')
+      expect(await drawer.evaluate((element) => element.contains(document.activeElement))).toBe(
+        true,
+      )
+    }
+
+    const focusables = `button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])`
+
+    await drawer.evaluate((element, selector) => {
+      const items = Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
+        (item) => item.getClientRects().length > 0,
+      )
+      items[items.length - 1].focus()
+    }, focusables)
+    await page.keyboard.press('Tab')
+    expect(
+      await drawer.evaluate((element, selector) => {
+        const items = Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
+          (item) => item.getClientRects().length > 0,
+        )
+        return document.activeElement === items[0]
+      }, focusables),
+    ).toBe(true)
+
+    await drawer.evaluate((element, selector) => {
+      const items = Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
+        (item) => item.getClientRects().length > 0,
+      )
+      items[0].focus()
+    }, focusables)
+    await page.keyboard.press('Shift+Tab')
+    expect(
+      await drawer.evaluate((element, selector) => {
+        const items = Array.from(element.querySelectorAll<HTMLElement>(selector)).filter(
+          (item) => item.getClientRects().length > 0,
+        )
+        return document.activeElement === items[items.length - 1]
+      }, focusables),
+    ).toBe(true)
+  })
+
+  test('selecting a session closes the drawer and focuses the reading page', async ({ page }) => {
+    await page.goto('/')
+    const drawer = page.getByTestId('history-panel')
+
+    await page.getByRole('button', { name: 'Toggle history' }).click()
+    await page.locator('[data-history-id="s-b"]').click()
+
+    await expect(drawer).toBeHidden()
+    await expect(page.getByTestId('workspace-view')).toBeVisible()
+    await expect(page.locator('#main-content')).toBeFocused()
+  })
+
+  test('new breakdown closes the drawer and focuses the paste input', async ({ page }) => {
+    await page.goto('/')
+    const drawer = page.getByTestId('history-panel')
+
+    await page.getByRole('button', { name: 'Toggle history' }).click()
+    await page.getByRole('button', { name: 'Start a new breakdown' }).click()
+
+    await expect(drawer).toBeHidden()
+    await expect(page.getByTestId('home-view')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Japanese sentence' })).toBeFocused()
+  })
+
+  test('closes the session menu before the drawer on Escape', async ({ page }) => {
+    await page.goto('/')
+    const burger = page.getByRole('button', { name: 'Toggle history' })
+    const drawer = page.getByTestId('history-panel')
+
+    await burger.click()
+    const trigger = page.locator('.history-menu-trigger').first()
+    await trigger.click()
+
+    const menu = page.getByRole('menu')
+    await expect(menu).toBeVisible()
+
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(drawer).toBeVisible()
+    await expect(trigger).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(drawer).toBeHidden()
+    await expect(burger).toBeFocused()
+  })
+
+  test('closes history before the breakdown sheet on Escape', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await page.locator('[data-chunk]').nth(1).click()
+
+    const sheet = page.getByTestId('sidebar-panel')
+    await expect(page.getByTestId('breakdown-sidebar')).toHaveAttribute('data-open', 'true')
+
+    await page.getByRole('button', { name: 'Toggle history' }).click()
+    await page.keyboard.press('Escape')
+
     await expect(page.getByTestId('history-panel')).toBeHidden()
+    await expect(page.getByTestId('breakdown-sidebar')).toHaveAttribute('data-open', 'true')
+    await expect(sheet).toHaveAttribute('data-expanded', 'false')
   })
 
   test('closes the history drawer with a left swipe', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Toggle history' }).click()
+    const burger = page.getByRole('button', { name: 'Toggle history' })
+    await burger.click()
     await expect(page.getByTestId('history-panel')).toBeVisible()
 
     await page.getByTestId('history-panel').evaluate((drawer) => {
@@ -56,6 +193,7 @@ test.describe('phone layout', () => {
     })
 
     await expect(page.getByTestId('history-panel')).toBeHidden()
+    await expect(burger).toBeFocused()
   })
 
   test('opens settings full screen and reaches the data tab', async ({ page }) => {

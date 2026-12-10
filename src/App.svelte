@@ -20,6 +20,7 @@
   const layout = $derived(layoutFor(viewportWidth))
   const historyWidth = $derived(historyColumnWidth(layout, appState.historyOpen))
   const noteWidth = $derived(noteColumnWidth(layout, appState.noteOpen))
+  const historyModal = $derived(layout.history === 'drawer' && appState.historyOpen)
 
   onMount(() => {
     void initializeHistory()
@@ -54,19 +55,6 @@
   })
 
   $effect(() => {
-    if (layout.history !== 'drawer' || !appState.historyOpen) return
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      toggleHistory()
-    }
-
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  })
-
-  $effect(() => {
     document.documentElement.dataset.theme = appState.theme
     document
       .querySelector('meta[name="theme-color"]')
@@ -94,14 +82,15 @@
   data-view={appState.view}
   data-history={appState.historyOpen ? 'open' : 'collapsed'}
 >
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content" inert={historyModal}>Skip to main content</a>
 
-  <TopBar />
+  <TopBar inert={historyModal} />
 
-  {#if layout.history === 'drawer' && appState.historyOpen}
+  {#if historyModal}
     <button
       class="history-scrim"
       type="button"
+      tabindex="-1"
       aria-label="Close history"
       onclick={toggleHistory}
     ></button>
@@ -123,6 +112,7 @@
         class="center"
         id="main-content"
         tabindex="-1"
+        inert={historyModal}
         data-testid="workspace-view"
         aria-label="Reading workspace"
       >
@@ -147,7 +137,13 @@
         </div>
       </main>
     {:else}
-      <main class="center home-center" id="main-content" tabindex="-1" aria-label="Home">
+      <main
+        class="center home-center"
+        id="main-content"
+        tabindex="-1"
+        inert={historyModal}
+        aria-label="Home"
+      >
         <Home />
       </main>
     {/if}

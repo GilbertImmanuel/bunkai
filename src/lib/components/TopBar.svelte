@@ -10,6 +10,8 @@
   import { historyState, saveSession, undoLastSave } from '../stores/history.svelte'
   import { showToast } from '../stores/toast.svelte'
 
+  let { inert: shellInert = false }: { inert?: boolean } = $props()
+
   let saving = $state(false)
   let furiOpen = $state(false)
   let furiWrap: HTMLElement | undefined = $state()
@@ -74,7 +76,7 @@
 
 <svelte:window onpointerdown={handleWindowPointerDown} onkeydown={handleWindowKeydown} />
 
-<header class="topbar" data-testid="topbar">
+<header class="topbar" data-testid="topbar" inert={shellInert}>
   <div class="topbar-left">
     <button
       class="icon-btn"
