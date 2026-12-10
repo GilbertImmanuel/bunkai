@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { AiRequestError, aiErrorMessage } from '../ai/breakdown'
   import { sampleSession } from '../data/sample'
   import { createManualSession } from '../data/sessions'
   import { MAX_LONG_TEXT_LENGTH } from '../data/sessionValidation'
+  import type { Session } from '../data/types'
   import { validateJapaneseSentence } from '../utils/japanese'
   import {
     activeAiMissingProxy,
@@ -18,7 +20,11 @@
 
   let value = $state('')
   let submitting = $state(false)
+  let phase = $state<'loading' | 'success'>('loading')
   let aiError = $state('')
+  let loaderEl: HTMLElement | undefined = $state()
+
+  const SUCCESS_MS = 520
 
   const provider = $derived(activeProvider())
   const model = $derived(activeModel())
@@ -27,6 +33,32 @@
   const canSend = $derived(
     value.trim().length > 0 && value.trim().length <= MAX_LONG_TEXT_LENGTH && !submitting,
   )
+  const loaderVerb = $derived(aiReady ? 'Analyzing' : 'Preparing')
+  const loaderSub = $derived(
+    phase === 'success'
+      ? aiReady
+        ? 'Your breakdown is ready.'
+        : 'Your workspace is ready.'
+      : aiReady
+        ? `Bunkai is reading the sentence with ${provider.label}. This usually takes a few seconds.`
+        : 'Preparing the manual workspace. Full chunking arrives later.',
+  )
+
+  function wait(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms))
+  }
+
+  async function openReady(session: Session): Promise<void> {
+    openSession(session, 1)
+    value = ''
+    await tick()
+    document.getElementById('main-content')?.focus()
+  }
+
+  $effect(() => {
+    if (!submitting) return
+    void tick().then(() => loaderEl?.focus())
+  })
 
   function openSample(): void {
     if (submitting) return
@@ -66,20 +98,23 @@
     }
 
     submitting = true
+    phase = 'loading'
     aiError = ''
 
     try {
       if (!aiReady) {
-        await new Promise((resolve) => setTimeout(resolve, 320))
-        openSession(createManualSession(sentence), 1)
-        value = ''
+        await wait(320)
+        phase = 'success'
+        await wait(SUCCESS_MS)
+        await openReady(createManualSession(sentence))
         return
       }
 
       const session = await generateWithAi(sentence)
       const result = await saveSession(session)
-      openSession(session, 1)
-      value = ''
+      phase = 'success'
+      await wait(SUCCESS_MS)
+      await openReady(session)
 
       if (result.added) {
         showToast(
@@ -93,18 +128,53 @@
     } catch (error) {
       const message = aiErrorMessage(error)
       aiError = message
+      phase = 'loading'
       if (error instanceof AiRequestError && error.kind === 'content') {
         showToast(message, '', null, 5000)
       }
     } finally {
       submitting = false
     }
+
+    if (aiError) {
+      await tick()
+      document.getElementById('paste-input')?.focus()
+    }
   }
 </script>
 
 <section class="home" aria-labelledby="home-title" data-testid="home-view">
   <div class="home-col">
-    <div class="home-head">
+    {#if submitting}
+      <h1 class="sr-only" id="home-title">Bunkai sentence analysis</h1>
+      <div
+        class="analysis"
+        class:is-success={phase === 'success'}
+        data-testid="ai-loader"
+        data-phase={phase}
+        bind:this={loaderEl}
+        tabindex="-1"
+        aria-busy={phase === 'loading'}
+      >
+        <div class="analysis-stage" aria-hidden="true">
+          <span class="analysis-halo"></span>
+          <span class="analysis-ring"></span>
+          <span class="analysis-token" lang="ja">文</span>
+          <svg class="analysis-lens" viewBox="0 0 108 108" fill="none" aria-hidden="true">
+            <circle cx="48" cy="48" r="30" stroke="currentColor" stroke-width="2.2" />
+            <path d="M70 70l15 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <p class="analysis-title" role="status" aria-live="polite">
+          {phase === 'success' ? 'Ready' : loaderVerb}
+          {#if phase === 'loading'}
+            <span class="analysis-dots" aria-hidden="true">...</span>
+          {/if}
+        </p>
+        <p class="analysis-sub">{loaderSub}</p>
+      </div>
+    {:else}
+      <div class="home-head">
       <h1 class="home-title" id="home-title">Read a Japanese sentence, chunk by chunk.</h1>
       <p class="home-sub">
         Paste one sentence. Each chunk shows its role, literal gloss, and grammar note.
@@ -118,7 +188,7 @@
       {/if}
     </div>
 
-    <form class="combo-input" aria-busy={submitting} onsubmit={submitSentence}>
+    <form class="combo-input" onsubmit={submitSentence}>
       <input
         class="combo-field"
         id="paste-input"
@@ -128,7 +198,6 @@
         aria-label="Japanese sentence"
         autocomplete="off"
         lang="ja"
-        disabled={submitting}
         oninput={() => {
           if (aiError) aiError = ''
         }}
@@ -136,26 +205,21 @@
       />
       <button
         class="combo-send"
-        class:is-loading={submitting}
         type="submit"
-        aria-label={submitting ? 'Building breakdown' : 'Break down sentence'}
+        aria-label="Break down sentence"
         disabled={!canSend}
       >
-        {#if submitting}
-          <span class="spinner" aria-hidden="true"></span>
-        {:else}
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 19V5M5 12l7-7 7 7" />
-          </svg>
-        {/if}
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
       </button>
     </form>
 
@@ -170,10 +234,6 @@
           </button>
         </div>
       </div>
-    {:else if submitting}
-      <p class="ai-meta" role="status" aria-live="polite" data-testid="ai-loading">
-        {aiReady ? `Building breakdown with ${provider.label}…` : 'Preparing workspace…'}
-      </p>
     {:else if aiReady}
       <p class="ai-meta" data-testid="ai-status">
         AI breakdown via {provider.label}, <span class="ai-model">{model}</span>
@@ -186,13 +246,7 @@
       </p>
     {/if}
 
-    <button
-      class="sample-card"
-      type="button"
-      data-testid="sample-card"
-      disabled={submitting}
-      onclick={openSample}
-    >
+    <button class="sample-card" type="button" data-testid="sample-card" onclick={openSample}>
       <span class="sample-card-top">
         <span class="sample-label">Sample</span>
         <span class="sample-link">
@@ -217,6 +271,7 @@
           >{/each}</span
       >
     </button>
+    {/if}
   </div>
 </section>
 
@@ -262,6 +317,228 @@
     line-height: 1.55;
   }
 
+  .analysis {
+    display: flex;
+    min-height: min(460px, 60vh);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0 10px;
+    text-align: center;
+    outline: none;
+    animation: analysis-in 240ms var(--ease-out);
+  }
+
+  .analysis-stage {
+    position: relative;
+    display: grid;
+    width: 144px;
+    height: 144px;
+    place-items: center;
+    margin-bottom: 22px;
+  }
+
+  .analysis-halo {
+    position: absolute;
+    inset: 0;
+    width: 122px;
+    height: 122px;
+    margin: auto;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--c4) 30%, transparent) 0%,
+      transparent 68%
+    );
+    filter: blur(8px);
+    animation: analysis-halo 2.8s ease-in-out infinite;
+  }
+
+  .analysis-ring {
+    position: absolute;
+    inset: 0;
+    width: 82px;
+    height: 82px;
+    margin: auto;
+    border: 1px solid color-mix(in srgb, var(--c4) 48%, transparent);
+    border-radius: 50%;
+    opacity: 0;
+  }
+
+  .analysis-token {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    width: 68px;
+    height: 68px;
+    place-items: center;
+    border-radius: 14px;
+    background: var(--desk);
+    color: #fbf8f1;
+    font-family: var(--font-jp);
+    font-size: 38px;
+    line-height: 1;
+    box-shadow: 0 12px 28px rgba(34, 48, 42, 0.18);
+  }
+
+  :global(:root[data-theme='dark']) .analysis-token {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .analysis-lens {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 108px;
+    height: 108px;
+    margin: auto;
+    color: var(--c4);
+    animation: analysis-scan 2.8s ease-in-out infinite;
+  }
+
+  .analysis.is-success .analysis-halo {
+    animation: analysis-halo-out 500ms ease-out both;
+  }
+
+  .analysis.is-success .analysis-ring {
+    animation: analysis-ring-out 560ms ease-out both;
+  }
+
+  .analysis.is-success .analysis-token {
+    animation: analysis-mark-pulse 500ms cubic-bezier(0.22, 1.36, 0.36, 1) both;
+  }
+
+  .analysis.is-success .analysis-lens {
+    animation: analysis-lens-out 500ms ease-out both;
+  }
+
+  .analysis-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .analysis-dots {
+    letter-spacing: -0.06em;
+    animation: analysis-dot 1.6s ease-in-out infinite;
+  }
+
+  @keyframes analysis-dot {
+    0%,
+    100% {
+      opacity: 0.4;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .analysis-sub {
+    max-width: 36ch;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  @keyframes analysis-halo {
+    0%,
+    100% {
+      transform: scale(0.92);
+      opacity: 0.55;
+    }
+    50% {
+      transform: scale(1.07);
+      opacity: 0.95;
+    }
+  }
+
+  @keyframes analysis-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes analysis-scan {
+    0% {
+      transform: translate(-4px, -3px) rotate(-3deg);
+    }
+    50% {
+      transform: translate(4px, 3px) rotate(3deg);
+    }
+    100% {
+      transform: translate(-4px, -3px) rotate(-3deg);
+    }
+  }
+
+  @keyframes analysis-halo-out {
+    0% {
+      transform: scale(1);
+      opacity: 0.8;
+    }
+    100% {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+
+  @keyframes analysis-ring-out {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.8;
+    }
+    100% {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+
+  @keyframes analysis-mark-pulse {
+    0% {
+      transform: scale(1);
+    }
+    45% {
+      transform: scale(1.08);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes analysis-lens-out {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.16);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .analysis,
+    .analysis-halo,
+    .analysis-lens,
+    .analysis-token,
+    .analysis-ring,
+    .analysis-dots {
+      animation: none !important;
+    }
+  }
+
   .sample-card {
     display: flex;
     width: 100%;
@@ -278,15 +555,6 @@
 
   .sample-card:hover {
     background: color-mix(in srgb, var(--surface-2) 84%, var(--accent-soft));
-  }
-
-  .sample-card:disabled {
-    cursor: default;
-    opacity: 0.62;
-  }
-
-  .sample-card:disabled:hover {
-    background: var(--surface-2);
   }
 
   .sample-card-top {
@@ -373,10 +641,6 @@
     outline: none;
   }
 
-  .combo-field:disabled {
-    cursor: wait;
-  }
-
   .combo-field::placeholder {
     color: var(--muted);
     font-family: var(--font-ui);
@@ -401,11 +665,6 @@
     opacity: 0.32;
   }
 
-  .combo-send.is-loading {
-    cursor: wait;
-    opacity: 1;
-  }
-
   .combo-send:not(:disabled):hover {
     background: color-mix(in srgb, var(--accent) 88%, var(--ink));
   }
@@ -413,15 +672,6 @@
   .combo-send svg {
     width: 18px;
     height: 18px;
-  }
-
-  .spinner {
-    width: 16px;
-    height: 16px;
-    border: 2px solid color-mix(in srgb, var(--accent-fg) 38%, transparent);
-    border-top-color: var(--accent-fg);
-    border-radius: 50%;
-    animation: spin 700ms linear infinite;
   }
 
   .ai-meta {
@@ -485,11 +735,6 @@
     margin-top: 8px;
   }
 
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
   @media (max-width: 899px) {
     .home {
       overflow-y: auto;

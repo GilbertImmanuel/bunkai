@@ -1145,8 +1145,9 @@ test('pasting a sentence and pressing Enter opens a placeholder workspace', asyn
   await expect(send).toBeEnabled()
   await input.press('Enter')
 
-  await expect(page.getByTestId('ai-loading')).toContainText('Preparing workspace…')
-  await expect(page.getByRole('button', { name: 'Building breakdown' })).toBeVisible()
+  await expect(page.getByTestId('ai-loader')).toBeVisible()
+  await expect(page.getByTestId('ai-loader')).toHaveAttribute('data-phase', 'loading')
+  await expect(page.getByTestId('ai-loader')).toContainText('Preparing')
 
   await expect(page.getByTestId('workspace-view')).toBeVisible()
   await expect(page.locator('[data-chunk]')).toHaveCount(1)
@@ -1446,7 +1447,8 @@ test('AI breakdown shows loading then opens a generated session', async ({ page 
   await input.fill('猫が好きです。')
   await input.press('Enter')
 
-  await expect(page.getByTestId('ai-loading')).toBeVisible()
+  await expect(page.getByTestId('ai-loader')).toBeVisible()
+  await expect(page.getByTestId('ai-loader')).toContainText('Analyzing')
   await expect(page.getByTestId('workspace-view')).toBeVisible({ timeout: 5_000 })
   await expect(page.locator('[data-chunk]')).toHaveCount(2)
   await expect(page.locator('[data-chunk="1"]')).toHaveAttribute('aria-label', '猫が')
