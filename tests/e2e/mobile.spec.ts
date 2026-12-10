@@ -177,11 +177,13 @@ test.describe('phone layout', () => {
     await dragBy(-220)
     await expect(sheet).toHaveAttribute('data-expanded', 'true')
     await expect(sheet).toHaveAttribute('role', 'dialog')
+    await page.waitForTimeout(450)
 
     await dragBy(320)
     await expect(sheet).toHaveAttribute('data-expanded', 'false')
     await expect(sheet).toHaveAttribute('role', 'region')
     await expect(sidebar).toHaveAttribute('data-open', 'true')
+    await page.waitForTimeout(450)
 
     await dragBy(140)
     await expect(sidebar).toHaveAttribute('data-open', 'false')
@@ -212,6 +214,78 @@ test.describe('phone layout', () => {
 
     await page.mouse.up()
     await expect(sheet).toHaveAttribute('data-expanded', 'false')
+  })
+
+  test('rubber-bands past both height bounds and springs back', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await page.locator('[data-chunk]').nth(1).click()
+
+    const sheet = page.getByTestId('sidebar-panel')
+    const sidebar = page.getByTestId('breakdown-sidebar')
+    const grip = page.locator('.sheet-grip')
+    await expect(sidebar).toHaveAttribute('data-open', 'true')
+    await page.waitForTimeout(450)
+
+    const viewport = page.viewportSize()!
+
+    await grip.evaluate((element) => {
+      const fire = (type: string, clientY: number) => {
+        element.dispatchEvent(
+          new PointerEvent(type, { pointerType: 'touch', clientX: 195, clientY, bubbles: true }),
+        )
+      }
+      fire('pointerdown', 400)
+      fire('pointermove', 900)
+    })
+
+    const low = (await sheet.boundingBox())!
+    expect(low.height).toBeLessThan(64)
+
+    await grip.evaluate((element) => {
+      element.dispatchEvent(
+        new PointerEvent('pointerup', {
+          pointerType: 'touch',
+          clientX: 195,
+          clientY: 900,
+          bubbles: true,
+        }),
+      )
+    })
+    await expect(sidebar).toHaveAttribute('data-open', 'false')
+
+    await page.locator('[data-chunk]').nth(1).click()
+    await expect(sidebar).toHaveAttribute('data-open', 'true')
+    await page.waitForTimeout(450)
+
+    await grip.evaluate((element) => {
+      const fire = (type: string, clientY: number) => {
+        element.dispatchEvent(
+          new PointerEvent(type, { pointerType: 'touch', clientX: 195, clientY, bubbles: true }),
+        )
+      }
+      fire('pointerdown', 400)
+      fire('pointermove', -200)
+    })
+
+    const high = (await sheet.boundingBox())!
+    expect(high.height).toBeGreaterThan(viewport.height + 1)
+
+    await grip.evaluate((element) => {
+      element.dispatchEvent(
+        new PointerEvent('pointerup', {
+          pointerType: 'touch',
+          clientX: 195,
+          clientY: -200,
+          bubbles: true,
+        }),
+      )
+    })
+    await expect(sheet).toHaveAttribute('data-expanded', 'true')
+    await page.waitForTimeout(500)
+
+    const settled = (await sheet.boundingBox())!
+    expect(Math.abs(settled.height - viewport.height)).toBeLessThanOrEqual(1)
   })
 
   test('meets the 44px target minimum on chrome controls', async ({ page }) => {

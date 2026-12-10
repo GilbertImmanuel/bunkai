@@ -25,6 +25,7 @@
   let dragStartY = 0
   let dragStartHeight = 0
   let dragMoved = false
+  let springTimer: number | undefined
 
   const session = $derived(appState.currentSession)
   const selectedChunk = $derived(
@@ -142,11 +143,60 @@
     sheetExpanded = true
   }
 
+  function clearSpring(): void {
+    if (springTimer === undefined) return
+    window.clearTimeout(springTimer)
+    springTimer = undefined
+  }
+
   function clearDragStyles(): void {
     const panel = panelEl
     if (!panel) return
+    panel.style.transition = ''
     panel.style.height = ''
     panel.style.maxHeight = ''
+  }
+
+  /** The height the current sheet state wants, with the drag styles lifted. */
+  function naturalHeight(): number | null {
+    const panel = panelEl
+    if (!panel) return null
+
+    const height = panel.style.height
+    const maxHeight = panel.style.maxHeight
+    panel.style.height = ''
+    panel.style.maxHeight = ''
+    const value = panel.getBoundingClientRect().height
+    panel.style.height = height
+    panel.style.maxHeight = maxHeight
+    return value
+  }
+
+  function rubberBand(distance: number, limit: number): number {
+    return limit * (1 - Math.exp(-distance / limit))
+  }
+
+  function springHeightTo(target: number): void {
+    const panel = panelEl
+    if (!panel) return
+
+    clearSpring()
+    const current = panel.getBoundingClientRect().height
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (reduce || Math.abs(current - target) < 1) {
+      panel.style.height = `${target}px`
+      clearDragStyles()
+      return
+    }
+
+    panel.style.transition = 'height 380ms cubic-bezier(0.22, 1.36, 0.36, 1)'
+    panel.style.height = `${target}px`
+
+    springTimer = window.setTimeout(() => {
+      springTimer = undefined
+      clearDragStyles()
+    }, 400)
   }
 
   function onGripPointerDown(event: PointerEvent): void {
@@ -154,6 +204,9 @@
 
     const panel = panelEl
     if (!panel) return
+
+    clearSpring()
+    panel.style.transition = ''
 
     dragStartY = event.clientY
     dragStartHeight = panel.getBoundingClientRect().height
@@ -180,7 +233,16 @@
     if (Math.abs(dy) > 6) dragMoved = true
 
     const viewport = window.innerHeight
-    const next = Math.max(64, Math.min(viewport, dragStartHeight - dy))
+    const min = 64
+    const raw = dragStartHeight - dy
+    let next = raw
+
+    if (raw > viewport) {
+      next = viewport + rubberBand(raw - viewport, 64)
+    } else if (raw < min) {
+      next = min - rubberBand(min - raw, 48)
+    }
+
     panel.style.height = `${next}px`
   }
 
@@ -197,13 +259,13 @@
 
     if (sheetExpanded) {
       if (fullEnough) {
-        clearDragStyles()
+        springHeightTo(naturalHeight() ?? viewport)
         return
       }
 
       sheetExpanded = false
       await tick()
-      clearDragStyles()
+      springHeightTo(naturalHeight() ?? viewport * 0.55)
       gripEl?.focus()
       return
     }
@@ -211,24 +273,27 @@
     if (fullEnough) {
       sheetExpanded = true
       await tick()
-      clearDragStyles()
+      springHeightTo(naturalHeight() ?? viewport)
       return
     }
 
     if (dragMoved && height < dragStartHeight - 72) {
       closeNote()
       await tick()
-      clearDragStyles()
+      springTimer = window.setTimeout(() => {
+        springTimer = undefined
+        clearDragStyles()
+      }, 260)
       return
     }
 
-    clearDragStyles()
+    springHeightTo(naturalHeight() ?? dragStartHeight)
   }
 
   function onGripPointerCancel(): void {
     if (!dragActive) return
     dragActive = false
-    clearDragStyles()
+    springHeightTo(naturalHeight() ?? dragStartHeight)
   }
 
   function getFocusable(root: HTMLElement): HTMLElement[] {
