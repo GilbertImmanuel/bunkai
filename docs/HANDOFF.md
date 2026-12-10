@@ -17,7 +17,7 @@
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `3ceb56b`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `ef7ff60`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 2 finish: 44px audit, screenshot matrix, device checks |
@@ -49,6 +49,14 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, settings tab motion)
+
+- **Branch:** `stage-2-mobile`, latest `ef7ff60`, pushed. `main` stays at `3c01b00`.
+- **Tab thumb:** the AI/Data control has a single `--surface` thumb with a hairline border. It slides between the two segments on a 320ms spring (`cubic-bezier(0.3, 1.14, 0.42, 1)`) instead of moving the active background, and is clipped inside the track. The label color transitions in 160ms.
+- **Content:** the panel below fades and slides 12px in the direction of travel: 110ms out, the content swap, 190ms in. The title and thumb update immediately; the content follows. Reduced motion snaps. The scroll position resets at the swap and `overflow-x` is clipped so the slide does not create a horizontal bar.
+- **Tests:** 169 unit, 73 e2e, 2 PWA. `check` and `lint` pass. The mobile settings test checks the thumb’s `data-tab` state on both tabs.
+- **Remaining:** 44px on the color-strip trigger, Natural/Raw, Row/Tree, sheet pager and furigana switches; screenshot matrix at 360/390/768/900/1024/1100/1280/1440/1920 in both themes; real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, warm focus color)
 

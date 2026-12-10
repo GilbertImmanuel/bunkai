@@ -453,8 +453,10 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - Right drawer, 380px; header kicker “Settings”; title changes with the active tab:
   “AI breakdowns” or “Local data”. The title is UI sans at 24px, not the reading serif.
 - Segmented **AI / Data** tabs directly under the header, full width inside a 3px inset
-  track. The active segment uses `--surface` with a hairline border and no colored
-  underline or left accent. Tabs are 44px tall at phone width.
+  track. A single `--surface` thumb with a hairline border slides between the two segments on
+  a 320ms spring; the active label takes ink instead of the segment background. The panel
+  content fades and slides 12px in the direction of travel — 110ms out, swap, 190ms in — so
+  the tab does not hard-swap. Reduced motion snaps. Tabs are 44px tall at phone width.
 - AI tab:
   - A short lede: “Optional. Sample and manual mode work without a key.”
   - Two 12px `--surface` cards. **Connection**: provider, optional proxy fields, model, and
