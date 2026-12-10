@@ -11,16 +11,16 @@
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
-| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab and history focus done 2026-12-10; 44px audit and matrix left |
+| Phase status    | Phone shell, settings, Data, tree, full sheet, AI tab, history focus and 44px audit done 2026-12-10; screenshot matrix and device checks left |
 | Last updated    | 2026-12-10                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `ef7ff60`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `6cf1fc6`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 2 finish: 44px audit, screenshot matrix, device checks |
+| Next action     | Stage 2 finish: screenshot matrix and device checks |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,14 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, 44px audit)
+
+- **Branch:** `stage-2-mobile`, latest `6cf1fc6`, pushed. `main` stays at `3c01b00`.
+- **Audit:** every visible button, input, select and menu item in the reader, furigana menu, sheet, history drawer, history menu and both settings tabs now measures at least 44 by 44. Inline text links are the only exception.
+- **Fixes:** Natural/Raw 26 to 44, Row/Tree 24 to 44, furigana switch rows 36 to 44, sheet pager 30 to 44, history menu trigger 30×24 to 44, history menu items 36 to 44, history search input 22 to 44 inside a 46px box, Tatoeba audio 26 to 44, and the Data replace confirmation label 44. The history row reserves 56px on the right for the larger trigger.
+- **Tests:** 169 unit, 73 e2e (16 phone), 2 PWA. `check` and `lint` pass. The phone test walks all surfaces and allows a 0.5px subpixel tolerance.
+- **Remaining:** screenshot matrix at 360/390/768/900/1024/1100/1280/1440/1920 in both themes; real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, settings tab motion)
 
