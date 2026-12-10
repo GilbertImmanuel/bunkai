@@ -513,13 +513,13 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 
 **Goal:** Ship v0.2.0 as defined in `docs/designs/bunkai-v0.2.0.md`. Responsive layout from 360px, a keyless preview on a separate origin, a two-object validation boundary, one AI transport pipeline, diagnostics, versioned storage, and the OpenCode loopback bridge.
 
-**Status:** Design approved. Stages 0 and 1 complete. Stage 2 in progress on `stage-2-mobile` (f6cc76a); 900–1279 home affordance remains; device checks deferred.
+**Status:** Stage 2 complete on `stage-2-mobile` (2b7ed09). Stage 3 preview next. Device checks deferred.
 
 ### Tasks
 
 - [x] Stage 0: `layout.ts`, the 390x844 Playwright project, e2e and PWA in CI, the documentation sweep.
 - [x] Stage 1: versioned settings, tolerant backups, quarantine, loud history read.
-- [ ] Stage 2: phone surfaces, `viewport.ts`, touch targets, narrow map.
+- [x] Stage 2: phone surfaces, `viewport.ts`, touch targets, narrow map.
 - [ ] Stage 3: `main.preview.ts`, recorded runs, bundle assertion, Cloudflare Pages project.
 - [ ] Stage 4: schema module, `callModel`, token caps, repair retry, diagnostics.
 - [ ] Stage 5: OpenCode probe, bridge, error copy.
