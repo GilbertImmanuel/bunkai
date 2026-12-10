@@ -206,6 +206,9 @@ test.describe('phone layout', () => {
     await expect(settings.getByRole('heading', { name: 'Connection' })).toBeVisible()
     await expect(settings.getByRole('heading', { name: 'Access' })).toBeVisible()
 
+    const thumb = page.locator('.settings-thumb')
+    await expect(thumb).toHaveAttribute('data-tab', 'ai')
+
     const actions = settings.locator('.actions .button:visible')
     await expect(actions).toHaveCount(3)
     const viewport = page.viewportSize()!
@@ -218,6 +221,7 @@ test.describe('phone layout', () => {
     }
 
     await page.getByTestId('settings-tab-data').click()
+    await expect(thumb).toHaveAttribute('data-tab', 'data')
     await expect(settings).toContainText('Local data')
     await expect(page.getByRole('button', { name: 'Export sessions' })).toBeVisible()
 

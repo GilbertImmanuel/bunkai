@@ -32,6 +32,9 @@
   let bodyEl: HTMLElement | undefined = $state()
   let closeEl: HTMLButtonElement | undefined = $state()
   let tab = $state<SettingsTab>('ai')
+  let visibleTab = $state<SettingsTab>('ai')
+  let contentEl: HTMLElement | undefined = $state()
+  let swapToken = 0
   let returnFocus: HTMLElement | null = null
 
   const provider = $derived(getAiProvider(providerId))
@@ -159,11 +162,58 @@
         }
   }
 
-  async function setTab(next: SettingsTab, focus = false): Promise<void> {
-    tab = next
-    if (bodyEl) bodyEl.scrollTop = 0
-    if (!focus) return
+  function wait(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms))
+  }
 
+  async function swapContent(next: SettingsTab): Promise<void> {
+    const token = ++swapToken
+    const direction = next === 'data' ? 1 : -1
+    const panel = contentEl
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (!panel || reduce) {
+      visibleTab = next
+      await tick()
+      if (bodyEl) bodyEl.scrollTop = 0
+      return
+    }
+
+    panel.style.transition = 'opacity 110ms ease, transform 110ms ease'
+    panel.style.opacity = '0'
+    panel.style.transform = `translateX(${-direction * 12}px)`
+    await wait(110)
+    if (token !== swapToken) return
+
+    visibleTab = next
+    if (bodyEl) bodyEl.scrollTop = 0
+    await tick()
+    if (token !== swapToken) return
+
+    const nextPanel = contentEl
+    if (!nextPanel) return
+
+    nextPanel.style.transition = 'none'
+    nextPanel.style.opacity = '0'
+    nextPanel.style.transform = `translateX(${direction * 12}px)`
+    void nextPanel.offsetWidth
+    nextPanel.style.transition = 'opacity 190ms var(--ease-out), transform 190ms var(--ease-out)'
+    nextPanel.style.opacity = '1'
+    nextPanel.style.transform = 'translateX(0px)'
+  }
+
+  async function setTab(next: SettingsTab, focus = false): Promise<void> {
+    if (next === tab) {
+      if (!focus) return
+      await tick()
+      document.getElementById(`settings-tab-${next}`)?.focus()
+      return
+    }
+
+    tab = next
+    void swapContent(next)
+
+    if (!focus) return
     await tick()
     document.getElementById(`settings-tab-${next}`)?.focus()
   }
@@ -236,6 +286,7 @@
       tabindex="-1"
       onkeydown={handleTabsKeydown}
     >
+      <span class="settings-thumb" data-tab={tab} aria-hidden="true"></span>
       <button
         class="settings-tab"
         class:is-active={tab === 'ai'}
@@ -271,10 +322,11 @@
       id="settings-panel"
       role="tabpanel"
       tabindex="0"
-      aria-labelledby={`settings-tab-${tab}`}
+      aria-labelledby={`settings-tab-${visibleTab}`}
       bind:this={bodyEl}
     >
-      {#if tab === 'ai'}
+      <div class="tab-panel" bind:this={contentEl}>
+        {#if visibleTab === 'ai'}
         <p class="settings-lede">
           Optional. Sample and manual mode work without a key.
         </p>
@@ -362,9 +414,10 @@
       {:else}
         <DataPanel />
       {/if}
+      </div>
     </div>
 
-    {#if tab === 'ai'}
+    {#if visibleTab === 'ai'}
       <footer class="settings-actions">
         {#if status.message}
           <p
@@ -453,6 +506,7 @@
   }
 
   .settings-tabs {
+    position: relative;
     display: flex;
     flex: 0 0 auto;
     gap: 2px;
@@ -462,15 +516,41 @@
     border-radius: 11px;
   }
 
+  .settings-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 4px);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(60, 45, 25, 0.06);
+    pointer-events: none;
+    transition: transform 320ms cubic-bezier(0.3, 1.28, 0.42, 1);
+  }
+
+  .settings-thumb[data-tab='data'] {
+    transform: translateX(calc(100% + 2px));
+  }
+
+  :global(:root[data-theme='dark']) .settings-thumb {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
   .settings-tab {
+    position: relative;
+    z-index: 1;
     flex: 1 1 0;
     min-height: 36px;
     padding: 0 12px;
     border: 1px solid transparent;
     border-radius: 8px;
+    background: transparent;
     color: var(--muted);
     font-size: 12.5px;
     font-weight: 500;
+    transition: color 160ms ease;
   }
 
   .settings-tab:hover {
@@ -482,10 +562,10 @@
   }
 
   .settings-tab.is-active {
-    border-color: var(--line);
-    background: var(--surface);
+    border-color: transparent;
+    background: transparent;
     color: var(--ink);
-    box-shadow: 0 1px 2px rgba(60, 45, 25, 0.06);
+    box-shadow: none;
   }
 
   .settings-title {
@@ -501,7 +581,12 @@
   .settings-body {
     min-height: 0;
     flex: 1 1 auto;
+    overflow-x: hidden;
     padding: 14px 18px 24px;
+  }
+
+  .tab-panel {
+    min-width: 0;
   }
 
   .settings-lede {
@@ -740,6 +825,13 @@
     to {
       opacity: 1;
       transform: translateX(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .settings-thumb,
+    .settings-tab {
+      transition: none;
     }
   }
 
