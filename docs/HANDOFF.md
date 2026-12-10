@@ -12,12 +12,12 @@
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 (in progress)**                        |
 | Phase status    | Phone shell, settings, Data, tree, full sheet and AI tab done 2026-12-09; drawer focus, targets and matrix left |
-| Last updated    | 2026-12-09                                                         |
+| Last updated    | 2026-12-10                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; latest `bced50e`; `main` at `3c01b00`            |
+| Source          | `stage-2-mobile`; latest `36e4a97`; `main` at `3c01b00`            |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 2 finish: drawer focus, 44px audit, screenshot matrix |
@@ -49,6 +49,14 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2, sheet rubber-band)
+
+- **Branch:** `stage-2-mobile`, latest `36e4a97`, pushed. `main` stays at `3c01b00`.
+- **Sheet drag:** the panel follows the pointer height and stays anchored to the bottom edge. Past the viewport height or the 64px floor, exponential resistance lets the sheet overshoot a little instead of clamping. On release it springs to the current state's natural height with a 380ms overshooting curve; expanding and collapsing measure the target after the state flips. Reduced motion snaps.
+- **Release states:** past-full expands, full down to below 72 percent collapses to half, and half down past 72px dismisses with the selected chunk kept.
+- **Tests:** 169 unit, 68 e2e (11 phone tests, including the rubber-band hold at both bounds and the settle to full), 2 PWA. `check` and `lint` pass.
+- **Remaining:** history drawer focus trap and initial focus; 44px on the color-strip trigger, Natural/Raw, Row/Tree, sheet pager and furigana switches; screenshot matrix at 360/390/768/900/1024/1100/1280/1440/1920 in both themes; real-device keyboard and safe area; landscape and zoom; pins tests and stale-id pruning; CSS/JS breakpoint single-source cleanup; Android font fallback; home affordance when the history rail is collapsed at 900–1279; PWA standalone on a phone.
 
 ## Session checkpoint – 2026-12-09 (v0.2.0 Stage 2, AI settings tab)
 
