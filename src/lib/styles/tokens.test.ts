@@ -30,6 +30,7 @@ const sharedColors = {
   'accent-fg': '#faf7ef',
   'accent-soft': '#dce7f0',
   focus: '#635a4e',
+  danger: '#a53d30',
   desk: '#22302a',
   c1: '#3e7cb1',
   c2: '#6e8b5e',
@@ -52,6 +53,7 @@ const darkColors = {
   'accent-fg': '#12100e',
   'accent-soft': '#26333d',
   focus: '#c8c0b2',
+  danger: '#f0a08f',
   desk: '#2c2a24',
   c1: '#8fb8e0',
   c2: '#b3c58f',
@@ -96,6 +98,8 @@ describe('design tokens', () => {
     expect(contrastRatio(lightTokens.accent, lightTokens.surface)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(lightTokens.focus, lightTokens.surface)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(lightTokens.focus, lightTokens['surface-2'])).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(lightTokens.danger, lightTokens.surface)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(lightTokens.danger, lightTokens.bg)).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(lightTokens['control-line'], lightTokens.surface)).toBeGreaterThanOrEqual(
       3,
     )
@@ -114,6 +118,8 @@ describe('design tokens', () => {
     expect(contrastRatio(darkTokens.accent, darkTokens.surface)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(darkTokens.focus, darkTokens.surface)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(darkTokens.focus, darkTokens['surface-2'])).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(darkTokens.danger, darkTokens.surface)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(darkTokens.danger, darkTokens.bg)).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(darkTokens['line-strong'], darkTokens.surface)).toBeGreaterThanOrEqual(3)
     expect(
       contrastRatio(darkTokens['line-strong'], darkTokens['surface-2']),

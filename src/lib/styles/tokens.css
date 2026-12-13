@@ -15,7 +15,11 @@
   --accent-soft: #dce7f0;
   --focus: #635a4e;
   --focus-soft: color-mix(in srgb, var(--focus) 8%, transparent);
+  --danger: #a53d30;
+  --danger-soft: color-mix(in srgb, var(--danger) 10%, transparent);
+  --danger-line: color-mix(in srgb, var(--danger) 42%, var(--line));
   --desk: #22302a;
+  --shadow-base: #3c2d19;
 
   /* Chunk hues */
   --c1: #3e7cb1; /* blue */
@@ -60,9 +64,16 @@
   --bg-gradient: linear-gradient(180deg, #f4ede0 0%, #e5d8c4 100%);
   --kana-ink: var(--muted);
   --shadow-sheet:
-    0 1px 2px rgba(60, 45, 25, 0.06), 0 12px 32px rgba(60, 45, 25, 0.08),
+    0 1px 2px color-mix(in srgb, var(--shadow-base) 8%, transparent),
+    0 12px 32px color-mix(in srgb, var(--shadow-base) 12%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  --shadow-panel: 0 1px 2px rgba(60, 45, 25, 0.05);
+  --shadow-panel: 0 1px 2px color-mix(in srgb, var(--shadow-base) 6%, transparent);
+  --shadow-card:
+    0 1px 2px color-mix(in srgb, var(--shadow-base) 6%, transparent),
+    0 10px 24px color-mix(in srgb, var(--accent) 6%, transparent);
+  --shadow-raised: 0 12px 30px color-mix(in srgb, var(--shadow-base) 18%, transparent);
+  --shadow-overlay: 0 18px 48px color-mix(in srgb, var(--shadow-base) 24%, transparent);
+  --shadow-strong: 0 10px 30px color-mix(in srgb, var(--shadow-base) 26%, transparent);
 }
 
 :root[data-theme='dark'] {
@@ -82,7 +93,11 @@
   --accent-soft: #26333d;
   --focus: #c8c0b2;
   --focus-soft: color-mix(in srgb, var(--focus) 12%, transparent);
+  --danger: #f0a08f;
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+  --danger-line: color-mix(in srgb, var(--danger) 40%, var(--line));
   --desk: #2c2a24;
+  --shadow-base: #050403;
 
   /* Chunk hues — lighter variants */
   --c1: #8fb8e0; /* blue */
@@ -98,6 +113,14 @@
 
   --bg-gradient: linear-gradient(180deg, #171411 0%, #100e0c 100%);
   --kana-ink: #d8d0c2;
-  --shadow-sheet: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sheet:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 2px color-mix(in srgb, var(--shadow-base) 35%, transparent);
   --shadow-panel: none;
+  --shadow-card:
+    0 1px 2px color-mix(in srgb, var(--shadow-base) 35%, transparent),
+    0 12px 28px color-mix(in srgb, var(--accent) 8%, transparent);
+  --shadow-raised: 0 12px 30px color-mix(in srgb, var(--shadow-base) 48%, transparent);
+  --shadow-overlay: 0 18px 48px color-mix(in srgb, var(--shadow-base) 55%, transparent);
+  --shadow-strong: 0 10px 30px color-mix(in srgb, var(--shadow-base) 52%, transparent);
 }
