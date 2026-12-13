@@ -310,11 +310,11 @@
     border: 1px solid var(--line-strong);
     border-radius: var(--r-note);
     background: var(--surface-2);
-    box-shadow: 0 12px 30px rgba(60, 45, 25, 0.18);
+    box-shadow: var(--shadow-raised);
   }
 
   :global(:root[data-theme='dark']) .furi-menu {
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-overlay);
   }
 
   .furi-menu-title {
@@ -371,7 +371,7 @@
     height: 12px;
     border-radius: 1px;
     background: var(--surface);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 22%, transparent);
     transition: transform 0.15s ease;
   }
 
@@ -409,6 +409,6 @@
   }
 
   :global(:root[data-theme='dark']) .topbar {
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--shadow-base) 55%, transparent);
   }
 </style>

@@ -23,7 +23,7 @@
     padding: 10px 16px;
     border-radius: var(--r-note);
     background: var(--ink);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    box-shadow: var(--shadow-strong);
     color: var(--surface);
     font-size: 13px;
     transform: translateX(-50%);
@@ -39,7 +39,7 @@
   :global(:root[data-theme='dark']) .toast {
     border: 1px solid var(--line-strong);
     background: var(--surface-2);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    box-shadow: var(--shadow-overlay);
     color: var(--ink);
   }
 

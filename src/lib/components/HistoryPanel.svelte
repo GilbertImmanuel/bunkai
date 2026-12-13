@@ -830,11 +830,11 @@
     border: 1px solid var(--line-strong);
     border-radius: var(--r-note);
     background: var(--surface-2);
-    box-shadow: 0 12px 30px rgba(60, 45, 25, 0.18);
+    box-shadow: var(--shadow-raised);
   }
 
   :global(:root[data-theme='dark']) .history-menu {
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-overlay);
   }
 
   .history-menu-item {

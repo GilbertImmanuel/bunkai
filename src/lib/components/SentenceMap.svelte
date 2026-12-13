@@ -243,7 +243,7 @@
 
   .map-toggle-btn.is-on {
     background: var(--surface);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--cc, var(--ink)) 38%, transparent);
     color: var(--ink);
   }
 

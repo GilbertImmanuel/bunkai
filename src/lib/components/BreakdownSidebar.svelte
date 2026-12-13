@@ -778,11 +778,11 @@
     width: min(340px, 90vw);
     height: auto;
     border-radius: var(--r-sheet) 0 0 var(--r-sheet);
-    box-shadow: -8px 0 32px rgba(60, 45, 25, 0.18);
+    box-shadow: -12px 0 36px color-mix(in srgb, var(--shadow-base) 18%, transparent);
   }
 
   :global(:root[data-theme='dark']) .sidebar-panel[data-surface='dialog'] {
-    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.32);
+    box-shadow: -12px 0 36px color-mix(in srgb, var(--shadow-base) 48%, transparent);
   }
 
   .sidebar[data-surface='column'] {
@@ -829,7 +829,7 @@
     border-top: 1px solid var(--line);
     border-left: 0;
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
-    box-shadow: 0 -8px 32px rgba(60, 45, 25, 0.18);
+    box-shadow: 0 -12px 36px color-mix(in srgb, var(--shadow-base) 20%, transparent);
     padding-bottom: env(safe-area-inset-bottom);
   }
 
@@ -892,7 +892,7 @@
   }
 
   :global(:root[data-theme='dark']) .sidebar[data-surface='sheet'] .sidebar-panel {
-    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.32);
+    box-shadow: 0 -12px 36px color-mix(in srgb, var(--shadow-base) 48%, transparent);
   }
   @media (max-height: 520px) {
     .sidebar[data-surface='sheet'] .sidebar-head {

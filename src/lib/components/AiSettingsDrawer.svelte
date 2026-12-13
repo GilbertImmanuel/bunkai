@@ -487,13 +487,13 @@
     flex-direction: column;
     border-left: 1px solid var(--line-strong);
     background: var(--surface-2);
-    box-shadow: -8px 0 32px rgba(60, 45, 25, 0.18);
+    box-shadow: -12px 0 36px color-mix(in srgb, var(--shadow-base) 18%, transparent);
     pointer-events: auto;
     animation: settings-panel-in 200ms var(--ease-out);
   }
 
   :global(:root[data-theme='dark']) .settings-panel {
-    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.32);
+    box-shadow: -12px 0 36px color-mix(in srgb, var(--shadow-base) 48%, transparent);
   }
 
   .settings-head {
@@ -526,7 +526,7 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--surface);
-    box-shadow: 0 1px 2px rgba(60, 45, 25, 0.06);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 14%, transparent);
     pointer-events: none;
     transition: transform 320ms cubic-bezier(0.3, 1.14, 0.42, 1);
   }
@@ -536,7 +536,7 @@
   }
 
   :global(:root[data-theme='dark']) .settings-thumb {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-base) 35%, transparent);
   }
 
   .settings-tab {
