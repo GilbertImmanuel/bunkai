@@ -10,14 +10,14 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 2 complete; Stage 3 preview next**                  |
-| Phase status    | **Stage 2 complete 2026-12-10 (browser verification)**; Stage 3 preview next; device checks deferred |
+| Current phase   | **v0.2.0 Stage 2 polish complete; Stage 3 preview next**          |
+| Phase status    | **Stage 2 complete 2026-12-10; polish pass 2026-12-13 (browser verification)**; Stage 3 preview next; device checks deferred |
 | Last updated    | 2026-12-13                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-mobile`; code `2b7ed09`, docs `f362298`; `main` `3c01b00`  |
+| Source          | `stage-2-polish`; code `7294189`; `main` `3c01b00`                 |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 3: keyless preview entry, recorded runs, bundle assertion, Cloudflare Pages |
@@ -49,6 +49,17 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-13 (v0.2.0 Stage 2 polish)
+
+- **Branch:** `stage-2-polish`, from the Stage 2 close. Code commits `9c8e7d7` (tokens), `fb1f67b` (Data), `d029d41` (inline errors), `81ad6bb` (shadows), `7294189` (metadata). `main` stays at `3c01b00`.
+- **Data:** export and import are now two icon-led cards. Export has the session count and JSON/no-keys/no-cache chips. Import has a dashed drop zone (file picker or drag/drop), a file chip with count and export date, a remove control, and a transform-only Merge/Replace thumb. Replace reveals a coral confirmation and a muted destructive action. Errors are inline. The old test ids and import behavior are unchanged.
+- **Validation:** non-Japanese, mostly-English, punctuation-only, and repeated-noise input now set `aria-invalid`, draw the combo field and send button in the danger color, and run a 280ms transform-only shake. The message is inline, clears on edit, and is skipped under reduced motion. AI content failures shake once and keep the AI error panel.
+- **Shadows:** neutral gray/black elevations are replaced with `--shadow-base` plus `--shadow-card`, `--shadow-raised`, `--shadow-overlay` and `--shadow-strong`. Chunk dots mix their own `--cc`; accent controls and the loader use accent/coral tints. The danger color was darkened to `#a53d30` so 12px error text clears 4.5:1 on `--bg`.
+- **Metadata:** `index.html` now has description, author, keywords, light/dark theme colors, Open Graph, Twitter card, image dimensions and alt text. `public/og-bunkai.png` is a 1200x630 card composed in the app's type and colors; `robots.txt` allows indexing. The manifest description is now phone-first.
+- **Motion:** continuous motion stays on transform/opacity, with `will-change` on the loader lens/halo and the new mode thumb. The sheet's 380ms spring is still a height transition because it is a physical resize; it is the one layout animation. Playwright's recorder is capped at 25fps, so the Stage 2 demo files remain 25fps and are not a measure of app frame rate.
+- **Verification:** `check`, `lint`, 171 unit, 80 e2e, 2 PWA. New coverage: drag/drop import, mode thumb state, file removal, inline validation/`aria-invalid`, danger contrast, social tags and OG image serving. The suite was rerun sequentially; the landscape target test passed alone after one parallel-worker timeout.
+- **Next:** Stage 3, the keyless preview. The demo reel in `tmp/stage2-videos/` predates these visual changes.
 
 ## Session checkpoint – 2026-12-13 (v0.2.0 Stage 2 demo reel)
 

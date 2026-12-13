@@ -95,6 +95,7 @@ Rules:
 | `--accent-fg`    | `#FAF7EF` | Text on accent                               |
 | `--accent-soft`  | `#DCE7F0` | Soft accent fill                             |
 | `--focus`        | `#635A4E` | Focus rings and halos (warm taupe, ≥ 6:1)    |
+| `--danger`       | `#A53D30` | Inline errors and destructive confirmation   |
 | `--desk`         | `#22302A` | Brand mark; small dark accent only           |
 
 Background gradient: `linear-gradient(180deg, #F4EDE0 0%, #E5D8C4 100%)`.
@@ -117,12 +118,18 @@ Warm charcoal, **not olive/green**:
 | `--accent-fg`    | `#12100E` | Text on accent                               |
 | `--accent-soft`  | `#26333D` | Soft accent fill                             |
 | `--focus`        | `#C8C0B2` | Focus rings and halos (warm light taupe)     |
+| `--danger`       | `#F0A08F` | Inline errors and destructive confirmation   |
 | `--desk`         | `#2C2A24` | Neutral dark; brand mark uses accent in dark |
 
 Background gradient: `linear-gradient(180deg, #171411 0%, #100E0C 100%)`.
 
 Focus halo: `color-mix(in srgb, var(--focus) 8%, transparent)` in light, 12% in dark.
 The accent is not used for focus; it stays on primary actions, links and selected states.
+
+Shadows: `--shadow-base` is warm brown `#3C2D19` in light and warm near-black `#050403` in
+dark. `--shadow-card`, `--shadow-raised`, and `--shadow-overlay` layer it with accent tints;
+chunk-colored dots mix their own `--cc`. Never use a neutral gray or pure black shadow on a
+colored surface.
 
 Contrast targets:
 
@@ -290,8 +297,8 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
 - On send, the form and sample card give way to a centered analysis state: a 文 tile under a smaller coral lens that orbits right, down, left and up, a breathing halo, “Analyzing” with a soft ellipsis, and the active provider copy.
 - When the result is ready, the lens opens and fades, a ring pulses from the mark, the tile pulses once, and “Ready” shows for about half a second before the reading view opens.
 - Manual mode uses the same stage with “Preparing” and opens the placeholder; the success pulse still plays.
-- Input must contain Japanese. Non-Japanese, mostly-English, punctuation-only, or repeated-noise input shows a toast and remains in the field.
-- AI output is checked before save: chunks must contain Japanese, kana readings must be kana-only, roles must be present, and chunks must rebuild the sentence. Failures show a toast and are not saved.
+- Input must contain Japanese. Non-Japanese, mostly-English, punctuation-only, or repeated-noise input shows a coral inline error with `aria-invalid`, gives the field a short transform-only shake, and remains in the field. Editing clears the error. Reduced motion keeps the color and message and skips the shake.
+- AI output is checked before save: chunks must contain Japanese, kana readings must be kana-only, roles must be present, and chunks must rebuild the sentence. Content failures show the coral AI error panel, shake the form once, and are not saved.
 - These are deterministic language/structure checks, not a semantic judgement of fluent Japanese.
 - No separate "Break down" text button.
 
@@ -469,13 +476,15 @@ Everything else is fixed: topbar, history header/search, sidebar header, sidebar
     **Save**, then **Test connection** and **Remove key** in a two-column row. Status
     messages appear above the actions in the same footer.
 - Data tab:
-  - **Export**: saved-session count, short explanation, and "Export sessions". Downloads a
-    JSON file containing session text only.
-  - Each action sits in a 12px `--surface` card with a full-width 44px button. The button has
-    18px above and below it.
-  - **Import**: choose a backup file, preview its session count and export date, then
-    choose **Merge** (default) or **Replace**. Replace requires a confirmation checkbox.
-    The import button is full-width and primary.
+  - **Export**: a 12px `--surface` card with an accent icon tile, session count, a short
+    explanation, `JSON / No keys / No cache` chips, and a full-width **Export sessions**
+    button. Downloads a JSON file containing session text only.
+  - **Import**: a matching card with a dashed drop zone that accepts a dragged JSON file or
+    opens the file picker. A selected file becomes a compact file chip with its name, session
+    count, export date, and a remove control. Merge/Replace is a two-segment control with a
+    sliding transform-only thumb; Replace reveals a coral confirmation checkbox and a
+    destructive-tinted import button. The card also hosts the inline error state.
+  - The local-only note sits below the cards, not inside them.
   - Backups never include AI keys, app preferences, or the Tatoeba cache.
 - Close by chevron, Esc, or scrim. No new colors; use the existing surfaces, lines, and
   accent.
@@ -554,6 +563,13 @@ Rules:
 - Color is never the only signal: chunk numbers, role labels, selected border.
 - Respect `prefers-reduced-motion`; no reading-surface animation. Drawers and scrims snap
   or cross-fade when reduced motion is requested.
+- Continuous motion animates `transform` and `opacity` only: the loader lens and halo, the
+  settings and import-mode thumbs, the drawers, and the sheet. Springs stay between 160 and
+  380ms. The app targets display refresh, 60fps and above. Playwright's demo recorder is
+  capped at 25fps, so its files are not a measure of app motion.
+- Shadows are tinted, never neutral gray: `--shadow-base` drives `--shadow-card`,
+  `--shadow-raised`, and `--shadow-overlay`; chunk-colored dots use their own `--cc`; accent
+  controls use an accent-tinted shadow. Dark mode uses a warm near-black base.
 - Dark-mode depth comes from progressively lighter surfaces (`bg → surface → surface-2`),
   not shadows. `tokens.test.ts` checks this ordering.
 - The shell height uses `--app-height` with `100dvh` as the fallback, never `100vh`. The sheet's full state uses `100dvh`.
