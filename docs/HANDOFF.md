@@ -10,14 +10,14 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 2 polish complete; Stage 3 preview next**          |
-| Phase status    | **Stage 2 complete 2026-12-10; polish pass 2026-12-13 (browser verification)**; Stage 3 preview next; device checks deferred |
+| Current phase   | **v0.2.0 Stage 2 merged to main; Stage 3 preview next**           |
+| Phase status    | **Stage 2 complete 2026-12-10; polish merged 2026-12-13 (browser verification)**; Stage 3 preview next; device checks deferred |
 | Last updated    | 2026-12-13                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-2-polish`; code `7294189`; `main` `3c01b00`                 |
+| Source          | `main`; Stage 2 + polish head `db37e6b`; stage branches retained    |
 | Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
 | Next action     | Stage 3: keyless preview entry, recorded runs, bundle assertion, Cloudflare Pages |
@@ -50,9 +50,16 @@ before save, with toast errors for non-Japanese text, invalid kana, missing role
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
 
+## Session checkpoint – 2026-12-13 (Stage 2 merged to main)
+
+- **Merge:** `stage-2-polish` fast-forwarded to `main`; no divergence, 45 files and 3,764 insertions from the Stage 2 start. `main` now carries the viewport shell, layout contract, phone drawer and sheet, settings/Data, sliders, pins, loader, landscape and responsive passes, breakpoint single source, demo-reel docs, polish and social card.
+- **Heads:** Stage 2 + polish head `db37e6b`; this docs commit follows on `main`. `stage-2-mobile` and `stage-2-polish` are retained.
+- **Verification:** 171 unit, 80 e2e, 2 PWA, `check` and `lint` on the merged code. CI was green on the polish branch; the main push is the final confirmation.
+- **Next:** Stage 3, the keyless preview, starts from `main`. Device checks remain deferred.
+
 ## Session checkpoint – 2026-12-13 (v0.2.0 Stage 2 polish)
 
-- **Branch:** `stage-2-polish`, from the Stage 2 close. Code commits `9c8e7d7` (tokens), `fb1f67b` (Data), `d029d41` (inline errors), `81ad6bb` (shadows), `7294189` (metadata). `main` stays at `3c01b00`.
+- **Branch:** `stage-2-polish`, merged fast-forward to `main` on 2026-12-13. Code commits `9c8e7d7` (tokens), `fb1f67b` (Data), `d029d41` (inline errors), `81ad6bb` (shadows), `7294189` (metadata).
 - **Data:** export and import are now two icon-led cards. Export has the session count and JSON/no-keys/no-cache chips. Import has a dashed drop zone (file picker or drag/drop), a file chip with count and export date, a remove control, and a transform-only Merge/Replace thumb. Replace reveals a coral confirmation and a muted destructive action. Errors are inline. The old test ids and import behavior are unchanged.
 - **Validation:** non-Japanese, mostly-English, punctuation-only, and repeated-noise input now set `aria-invalid`, draw the combo field and send button in the danger color, and run a 280ms transform-only shake. The message is inline, clears on edit, and is skipped under reduced motion. AI content failures shake once and keep the AI error panel.
 - **Shadows:** neutral gray/black elevations are replaced with `--shadow-base` plus `--shadow-card`, `--shadow-raised`, `--shadow-overlay` and `--shadow-strong`. Chunk dots mix their own `--cc`; accent controls and the loader use accent/coral tints. The danger color was darkened to `#a53d30` so 12px error text clears 4.5:1 on `--bg`.
