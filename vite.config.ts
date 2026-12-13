@@ -50,7 +50,7 @@ export default defineConfig({
       manifest: {
         name: 'Bunkai — Japanese sentence breakdown',
         short_name: 'Bunkai',
-        description: 'A desktop-first, local-first Japanese sentence breakdown app.',
+        description: 'A local-first Japanese sentence breakdown for phone and desktop.',
         theme_color: '#e7dcc9',
         background_color: '#e7dcc9',
         display: 'standalone',

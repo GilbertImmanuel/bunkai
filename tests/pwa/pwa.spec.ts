@@ -20,6 +20,20 @@ test('installs a manifest and serves the shell offline', async ({ page, context 
   expect(csp).toContain("object-src 'none'")
 
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer')
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    /Japanese sentence/,
+  )
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    '/og-bunkai.png',
+  )
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    'content',
+    'summary_large_image',
+  )
+  const ogImageStatus = await page.evaluate(async () => (await fetch('/og-bunkai.png')).status)
+  expect(ogImageStatus).toBe(200)
 
   const manifestLink = page.locator('link[rel="manifest"]')
   await expect(manifestLink).toHaveAttribute('href', '/manifest.webmanifest')
