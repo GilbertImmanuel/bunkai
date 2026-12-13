@@ -22,7 +22,9 @@
   let submitting = $state(false)
   let phase = $state<'loading' | 'success'>('loading')
   let aiError = $state('')
+  let formError = $state('')
   let loaderEl: HTMLElement | undefined = $state()
+  let formEl: HTMLFormElement | undefined = $state()
 
   const SUCCESS_MS = 520
 
@@ -65,9 +67,26 @@
     openSession(sampleSession, 5)
   }
 
+  function shakeForm(): void {
+    if (!formEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    formEl.animate(
+      [
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-4px)' },
+        { transform: 'translateX(4px)' },
+        { transform: 'translateX(-3px)' },
+        { transform: 'translateX(3px)' },
+        { transform: 'translateX(0)' },
+      ],
+      { duration: 280, easing: 'cubic-bezier(0.36, 0.07, 0.19, 0.97)' },
+    )
+  }
+
   function showInputError(message: string): void {
     aiError = ''
-    showToast(message, '', null, 5000)
+    formError = message
+    shakeForm()
     document.getElementById('paste-input')?.focus()
   }
 
@@ -128,9 +147,10 @@
     } catch (error) {
       const message = aiErrorMessage(error)
       aiError = message
+      formError = ''
       phase = 'loading'
       if (error instanceof AiRequestError && error.kind === 'content') {
-        showToast(message, '', null, 5000)
+        shakeForm()
       }
     } finally {
       submitting = false
@@ -188,7 +208,7 @@
       {/if}
     </div>
 
-    <form class="combo-input" onsubmit={submitSentence}>
+    <form class="combo-input" class:is-error={Boolean(formError)} bind:this={formEl} onsubmit={submitSentence}>
       <input
         class="combo-field"
         id="paste-input"
@@ -196,10 +216,13 @@
         maxlength={MAX_LONG_TEXT_LENGTH}
         placeholder="Paste a Japanese sentence…"
         aria-label="Japanese sentence"
+        aria-invalid={formError || aiError ? 'true' : undefined}
+        aria-describedby={formError ? 'sentence-error' : undefined}
         autocomplete="off"
         lang="ja"
         oninput={() => {
           if (aiError) aiError = ''
+          if (formError) formError = ''
         }}
         bind:value
       />
@@ -222,6 +245,16 @@
         </svg>
       </button>
     </form>
+
+    {#if formError}
+      <p class="form-error" id="sentence-error" role="alert" data-testid="form-error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4l9 16H3z" />
+          <path d="M12 9v4M12 16.5v.5" />
+        </svg>
+        <span>{formError}</span>
+      </p>
+    {/if}
 
     {#if aiError}
       <div class="ai-error" role="alert" data-testid="ai-error">
@@ -352,6 +385,7 @@
     );
     filter: blur(8px);
     animation: analysis-halo 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
   }
 
   .analysis-ring {
@@ -378,11 +412,15 @@
     font-family: var(--font-jp);
     font-size: 38px;
     line-height: 1;
-    box-shadow: 0 12px 28px rgba(34, 48, 42, 0.18);
+    box-shadow:
+      0 12px 28px color-mix(in srgb, var(--desk) 24%, transparent),
+      0 0 24px color-mix(in srgb, var(--c4) 14%, transparent);
   }
 
   :global(:root[data-theme='dark']) .analysis-token {
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    box-shadow:
+      0 12px 28px color-mix(in srgb, var(--shadow-base) 45%, transparent),
+      0 0 24px color-mix(in srgb, var(--c4) 18%, transparent);
   }
 
   .analysis-lens {
@@ -394,6 +432,7 @@
     margin: auto;
     color: var(--c4);
     animation: analysis-orbit 4.8s linear infinite;
+    will-change: transform;
   }
 
   .analysis.is-success .analysis-halo {
@@ -644,6 +683,15 @@
     box-shadow: 0 0 0 2px var(--focus-soft);
   }
 
+  .combo-input.is-error {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 2px var(--danger-soft);
+  }
+
+  .combo-input.is-error .combo-send {
+    background: var(--danger);
+  }
+
   .combo-field {
     min-width: 0;
     height: 100%;
@@ -673,6 +721,7 @@
     border-radius: var(--r-btn);
     background: var(--accent);
     color: var(--accent-fg);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 26%, transparent);
     transition:
       background 0.15s ease,
       opacity 0.15s ease;
@@ -721,16 +770,34 @@
     text-decoration: underline;
   }
 
+  .form-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin: 8px 2px 0;
+    color: var(--danger);
+    font-size: 12px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .form-error svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
   .ai-error {
     margin-top: 10px;
     padding: 10px 12px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--danger-line);
     border-radius: var(--r-note);
-    background: var(--surface);
+    background: var(--danger-soft);
   }
 
   .ai-error-label {
-    color: var(--muted);
+    color: var(--danger);
     font-size: var(--fs-data);
     font-weight: 500;
     letter-spacing: 0.05em;

@@ -277,20 +277,28 @@ test('home shell renders at 1280x800', async ({ page }) => {
   expect(consoleErrors).toEqual([])
 })
 
-test('rejects non-Japanese input with a toast', async ({ page }) => {
+test('rejects non-Japanese input inline', async ({ page }) => {
   await page.goto('/')
 
   const input = page.getByRole('textbox', { name: 'Japanese sentence' })
   await input.fill('Hello world.')
   await input.press('Enter')
 
-  await expect(page.getByTestId('toast')).toContainText('does not look like Japanese')
+  await expect(page.getByTestId('form-error')).toContainText('does not look like Japanese')
+  await expect(input).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.locator('.combo-input')).toHaveCSS(
+    'border-color',
+    'rgb(165, 61, 48)',
+  )
+  await expect(page.getByTestId('toast')).toHaveCount(0)
   await expect(page.getByTestId('home-view')).toBeVisible()
   await expect(page.getByTestId('workspace-view')).toHaveCount(0)
   await expect(input).toHaveValue('Hello world.')
-  await page.screenshot({ path: 'test-results/validation-toast-1280x800.png' })
+  await page.screenshot({ path: 'test-results/validation-error-1280x800.png' })
 
   await input.fill('これはペンです。')
+  await expect(page.getByTestId('form-error')).toHaveCount(0)
+  await expect(input).not.toHaveAttribute('aria-invalid', 'true')
   await input.press('Enter')
   await expect(page.getByTestId('workspace-view')).toBeVisible()
 })
@@ -1532,8 +1540,8 @@ test('rejects an AI breakdown with non-Japanese chunks', async ({ page }) => {
   await input.fill('猫が好きです。')
   await input.press('Enter')
 
-  await expect(page.getByTestId('toast')).toContainText('not Japanese')
   await expect(page.getByTestId('ai-error')).toContainText('not Japanese')
+  await expect(input).toHaveAttribute('aria-invalid', 'true')
   await expect(page.getByTestId('workspace-view')).toHaveCount(0)
   await expect(page.locator('[data-history-id]')).toHaveCount(3)
   await expect(input).toHaveValue('猫が好きです。')
