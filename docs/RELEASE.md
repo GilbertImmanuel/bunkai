@@ -1,6 +1,6 @@
 # Release notes
 
-## Upcoming – v0.2.0 (in design)
+## Upcoming – v0.2.0 (in progress)
 
 Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md).
 

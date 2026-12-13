@@ -18,12 +18,12 @@ wins over every other document.
 ## Current shape
 
 - App source lives at the repository root: `src/`, `tests/`, `public/`.
-- The app is local-first: no backend, login, or cloud sync. The responsive layout is designed for v0.2.0 and not built.
+- The app is local-first: no backend, login, or cloud sync. The responsive layout is built for v0.2.0 Stage 2; the keyless preview is next.
 - Sample and manual modes work without an API key.
 - Phase 7.5A/B (Tatoeba examples) is complete; Phase 7.5C is not approved.
 - Phase 8A (PWA/offline), 8B (export/import), and the security hardening pass are complete.
 - Phase 9 (polish and release) is complete. v0.1.0 is the first local desktop release.
-- v0.2.0 is in design: `designs/bunkai-v0.2.0.md`. No code is written.
+- v0.2.0 is in implementation: Stage 2 is complete on `stage-2-mobile`; Stage 3, the keyless preview, is next.
 - The app build has no hosted service; users run the static build on their own device. The keyless preview is designed at a separate origin and is not deployed.
 - MIT licensed. The repository is public.
 

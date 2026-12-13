@@ -12,7 +12,7 @@
 | --------------- | ------------------------------------------------------------------ |
 | Current phase   | **v0.2.0 Stage 2 complete; Stage 3 preview next**                  |
 | Phase status    | **Stage 2 complete 2026-12-10 (browser verification)**; Stage 3 preview next; device checks deferred |
-| Last updated    | 2026-12-10                                                         |
+| Last updated    | 2026-12-13                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
@@ -49,6 +49,14 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-13 (v0.2.0 Stage 2 demo reel)
+
+- **Artifact:** 16 Playwright recordings, one per Stage 2 feature, in the gitignored `tmp/stage2-videos/`. `index.html` is the gallery, `contact-sheet.png` is the visual index, and `README.md` lists every clip. Each clip also exists as a Playwright `.webm` and a shareable `.mp4`.
+- **Coverage:** phone shell and reading, history drawer and focus trap, pins and pruning, half sheet, full sheet, drag and rubber-band, AI settings, sliding AI/Data tabs, Data export/import, narrow tree, 36/44px target audit, warm focus token, AI analysis loader, short landscape, tablet dialog, and desktop column.
+- **Clips:** 01 phone shell 12.2s; 02 history 17.0s; 03 pins 14.8s; 04 half sheet 10.0s; 05 full sheet 13.2s; 06 gestures 14.1s; 07 AI settings 11.4s; 08 tabs 8.5s; 09 Data 11.5s; 10 tree 9.8s; 11 targets 20.9s; 12 focus 19.9s; 13 loader 11.0s; 14 landscape 10.5s; 15 tablet 12.2s; 16 desktop 13.0s. About 3m50s and 5.7 MB of MP4.
+- **Verification:** every recording runs assertions for the state it shows (sheet semantics, focus, order, pruning, import, target sizes, loader phases, breakpoints). The recording script is `tmp/stage2-videos.mjs`; start the dev server on 5173, then `node tmp/stage2-videos.mjs` (filter with a clip prefix such as `11`). The dev server was stopped after the run.
+- **Code:** no app changes. The working tree is clean apart from docs; Stage 3 remains the next implementation step.
 
 ## Session checkpoint – 2026-12-10 (v0.2.0 Stage 2 complete)
 
