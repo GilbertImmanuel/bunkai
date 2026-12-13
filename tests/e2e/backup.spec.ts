@@ -263,6 +263,42 @@ test('import mode radios support arrow keys', async ({ page }) => {
   await expect(merge).toBeFocused()
 })
 
+test('accepts a dropped backup, slides the import mode, and removes the file', async ({
+  page,
+}) => {
+  await openSettingsData(page)
+
+  const dropzone = page.getByTestId('data-dropzone')
+  await expect(dropzone).toBeVisible()
+  await expect(page.getByTestId('data-file')).toHaveCount(0)
+
+  const transfer = await page.evaluateHandle((payload) => {
+    const data = new DataTransfer()
+    data.items.add(
+      new File([JSON.stringify(payload)], 'bunkai-sessions-2026-12-10.json', {
+        type: 'application/json',
+      }),
+    )
+    return data
+  }, backup())
+
+  await dropzone.dispatchEvent('dragover', { dataTransfer: transfer })
+  await expect(dropzone).toHaveClass(/is-dragging/)
+  await dropzone.dispatchEvent('drop', { dataTransfer: transfer })
+
+  await expect(page.getByTestId('data-file')).toContainText('bunkai-sessions-2026-12-10.json')
+  await expect(page.getByTestId('data-import-preview')).toContainText('1 session')
+  await expect(page.locator('.mode-thumb')).toHaveAttribute('data-mode', 'merge')
+
+  await page.getByTestId('data-mode-replace').click()
+  await expect(page.locator('.mode-thumb')).toHaveAttribute('data-mode', 'replace')
+  await expect(page.getByTestId('data-import-submit')).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Remove backup file' }).click()
+  await expect(page.getByTestId('data-dropzone')).toBeVisible()
+  await expect(page.getByTestId('data-file')).toHaveCount(0)
+})
+
 test('rejects an invalid backup without changing history', async ({ page }) => {
   await openSettingsData(page)
 

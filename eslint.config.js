@@ -11,6 +11,7 @@ export default tseslint.config(
       'playwright-report/',
       'test-results/',
       'coverage/',
+      'tmp/',
       'design/',
       'play/',
       'archive/',

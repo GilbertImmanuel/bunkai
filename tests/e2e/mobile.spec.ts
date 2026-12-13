@@ -543,5 +543,43 @@ test.describe('phone layout', () => {
     await page.getByTestId('settings-tab-data').click()
     await expect(page.getByTestId('data-panel')).toBeVisible()
     await expectMinTargets(page.getByTestId('ai-settings'), 'data')
+
+    const backup = {
+      version: 1,
+      app: 'bunkai',
+      exportedAt: '2026-12-10T09:30:00.000Z',
+      sessions: [
+        {
+          id: 'target-check',
+          sentence: 'これはペンです。',
+          reading: 'これはぺんです',
+          natural: 'This is a pen.',
+          raw: 'this is a pen',
+          chunks: [
+            {
+              n: 1,
+              jp: 'これはペンです。',
+              kana: 'これはぺんです',
+              gloss: 'this is a pen',
+              role: 'sentence',
+              color: 1,
+              note: '',
+              construction: [],
+              examples: [],
+            },
+          ],
+          sentenceNote: [],
+          createdAt: '2026-11-22T10:00:00.000Z',
+          source: 'manual',
+        },
+      ],
+    }
+    await page.getByTestId('backup-file-input').setInputFiles({
+      name: 'bunkai-sessions-2026-12-10.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    })
+    await expect(page.getByTestId('data-file')).toBeVisible()
+    await expectMinTargets(page.getByTestId('ai-settings'), 'data file')
   })
 })

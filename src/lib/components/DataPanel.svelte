@@ -16,12 +16,14 @@
   import { showToast } from '../stores/toast.svelte'
 
   let fileInput: HTMLInputElement | undefined = $state()
+  let dropzoneEl: HTMLButtonElement | undefined = $state()
   let selectedFileName = $state('')
   let parsed = $state<BackupFile | null>(null)
   let error = $state('')
   let importing = $state(false)
   let mode = $state<ImportMode>('merge')
   let replaceConfirmed = $state(false)
+  let draggingFile = $state(false)
 
   const sessionCount = $derived(historyState.sessions.length)
   const importCount = $derived(parsed?.sessions.length ?? 0)
@@ -55,10 +57,7 @@
     fileInput?.click()
   }
 
-  async function handleFile(event: Event): Promise<void> {
-    const input = event.currentTarget as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ''
+  async function loadFile(file: File | undefined): Promise<void> {
     if (!file) return
 
     selectedFileName = file.name
@@ -66,6 +65,7 @@
     error = ''
     mode = 'merge'
     replaceConfirmed = false
+    draggingFile = false
 
     if (file.size > MAX_BACKUP_BYTES) {
       error = 'This backup is too large to import.'
@@ -77,6 +77,40 @@
     } catch (cause) {
       error = cause instanceof BackupError ? cause.message : 'Could not read this backup.'
     }
+  }
+
+  async function handleFile(event: Event): Promise<void> {
+    const input = event.currentTarget as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    await loadFile(file)
+  }
+
+  function handleDragOver(event: DragEvent): void {
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+    draggingFile = true
+  }
+
+  function handleDragLeave(event: DragEvent): void {
+    event.preventDefault()
+    const next = event.relatedTarget
+    if (next instanceof Node && event.currentTarget instanceof Node && event.currentTarget.contains(next)) {
+      return
+    }
+    draggingFile = false
+  }
+
+  function handleDrop(event: DragEvent): void {
+    event.preventDefault()
+    draggingFile = false
+    void loadFile(event.dataTransfer?.files?.[0])
+  }
+
+  async function removeFile(): Promise<void> {
+    clearFile()
+    await tick()
+    dropzoneEl?.focus()
   }
 
   async function setMode(next: ImportMode, focus = false): Promise<void> {
@@ -115,6 +149,7 @@
     error = ''
     mode = 'merge'
     replaceConfirmed = false
+    draggingFile = false
   }
 
   async function importNow(): Promise<void> {
@@ -160,32 +195,62 @@
 </script>
 
 <div class="data-panel" data-testid="data-panel">
-  <section class="data-section">
-    <h3 class="data-label">Export</h3>
-    <p class="data-count">
-      {sessionCount}
-      {plural(sessionCount, 'session')} in history.
+  <section class="data-card export-card">
+    <header class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+        </svg>
+      </span>
+      <div class="card-heading">
+        <p class="card-kicker">Export</p>
+        <h3 class="card-title">Export your history</h3>
+      </div>
+      <span class="card-count">
+        {sessionCount}
+        {plural(sessionCount, 'session')}
+      </span>
+    </header>
+
+    <p class="card-help">
+      A readable JSON file, saved to your device. It contains session text only.
     </p>
-    <p class="data-help">
-      Downloads a JSON file. It contains session text only — no API keys, Tatoeba cache, or app
-      preferences.
-    </p>
+
+    <div class="meta-chips" aria-hidden="true">
+      <span>JSON</span>
+      <span>No keys</span>
+      <span>No cache</span>
+    </div>
+
     <button
-      class="button button-secondary"
+      class="button button-secondary export-button"
       type="button"
       data-testid="data-export"
       disabled={sessionCount === 0}
       onclick={exportSessions}
     >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+      </svg>
       Export sessions
     </button>
   </section>
 
-  <section class="data-section">
-    <h3 class="data-label">Import</h3>
-    <p class="data-help">
-      Restore a backup from this app. Merge adds new sessions; Replace restores the file exactly.
-    </p>
+  <section class="data-card import-card">
+    <header class="card-head">
+      <span class="card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21V9M7 14l5-5 5 5M5 3h14" />
+        </svg>
+      </span>
+      <div class="card-heading">
+        <p class="card-kicker">Import</p>
+        <h3 class="card-title">Restore a backup</h3>
+      </div>
+      {#if selectedFileName && !parsed && error}
+        <span class="card-count is-error">Needs attention</span>
+      {/if}
+    </header>
 
     <input
       class="file-input"
@@ -198,147 +263,244 @@
       data-testid="backup-file-input"
     />
 
-    <div class="data-actions">
-      <button class="button button-secondary" type="button" onclick={chooseFile}>
-        {selectedFileName ? 'Choose another file' : 'Choose backup file'}
-      </button>
-      {#if selectedFileName}
-        <span class="data-file">{selectedFileName}</span>
-      {/if}
-    </div>
-
-    {#if parsed}
-      <p class="data-preview" data-testid="data-import-preview">
-        {parsed.sessions.length}
-        {plural(parsed.sessions.length, 'session')}, exported
-        {formatExportedAt(parsed.exportedAt)}
+    {#if !selectedFileName}
+      <p class="card-help">
+        Choose a Bunkai JSON file. Merge adds new sessions; Replace restores it exactly.
       </p>
 
-      <div
-        class="mode"
-        role="radiogroup"
-        aria-label="Import mode"
-        tabindex="-1"
-        onkeydown={handleModeKeydown}
+      <button
+        class="dropzone"
+        class:is-dragging={draggingFile}
+        type="button"
+        bind:this={dropzoneEl}
+        data-testid="data-dropzone"
+        onclick={chooseFile}
+        ondragover={handleDragOver}
+        ondragenter={handleDragOver}
+        ondragleave={handleDragLeave}
+        ondrop={handleDrop}
       >
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21V9M7 14l5-5 5 5M5 3h14" />
+          </svg>
+        </span>
+        <span class="drop-title">Drop a backup here</span>
+        <span class="drop-note">or choose a JSON file · up to 10 MB</span>
+      </button>
+    {:else}
+      <div class="file-card" data-testid="data-file">
+        <span class="file-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 3h7l4 4v14H7z" />
+            <path d="M14 3v5h4" />
+          </svg>
+        </span>
+        <span class="file-body">
+          <span class="file-name">{selectedFileName}</span>
+          {#if parsed}
+            <span class="file-meta" data-testid="data-import-preview" aria-live="polite">
+              {parsed.sessions.length}
+              {plural(parsed.sessions.length, 'session')}, exported
+              {formatExportedAt(parsed.exportedAt)}
+            </span>
+          {:else}
+            <span class="file-meta">Could not read this backup.</span>
+          {/if}
+        </span>
         <button
-          class="mode-btn"
-          class:is-on={mode === 'merge'}
+          class="file-remove"
           type="button"
-          role="radio"
-          aria-checked={mode === 'merge'}
-          tabindex={mode === 'merge' ? 0 : -1}
-          data-testid="data-mode-merge"
-          onclick={() => void setMode('merge')}
+          aria-label="Remove backup file"
+          onclick={removeFile}
         >
-          Merge
-        </button>
-        <button
-          class="mode-btn"
-          class:is-on={mode === 'replace'}
-          type="button"
-          role="radio"
-          aria-checked={mode === 'replace'}
-          tabindex={mode === 'replace' ? 0 : -1}
-          data-testid="data-mode-replace"
-          onclick={() => void setMode('replace')}
-        >
-          Replace
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </div>
 
-      {#if mode === 'replace'}
-        <label class="confirm">
-          <input
-            type="checkbox"
-            bind:checked={replaceConfirmed}
-            data-testid="data-replace-confirm"
-          />
-          <span>I understand this deletes the current history.</span>
-        </label>
-      {/if}
+      {#if parsed}
+        <div
+          class="mode"
+          role="radiogroup"
+          aria-label="Import mode"
+          tabindex="-1"
+          onkeydown={handleModeKeydown}
+        >
+          <span class="mode-thumb" data-mode={mode} aria-hidden="true"></span>
+          <button
+            class="mode-btn"
+            type="button"
+            role="radio"
+            aria-checked={mode === 'merge'}
+            tabindex={mode === 'merge' ? 0 : -1}
+            data-testid="data-mode-merge"
+            onclick={() => void setMode('merge')}
+          >
+            Merge
+          </button>
+          <button
+            class="mode-btn"
+            type="button"
+            role="radio"
+            aria-checked={mode === 'replace'}
+            tabindex={mode === 'replace' ? 0 : -1}
+            data-testid="data-mode-replace"
+            onclick={() => void setMode('replace')}
+          >
+            Replace
+          </button>
+        </div>
 
-      <button
-        class="button button-primary import-button"
-        type="button"
-        disabled={!canImport}
-        data-testid="data-import-submit"
-        onclick={importNow}
-      >
-        {importing
-          ? 'Importing…'
-          : mode === 'replace'
-            ? `Replace with ${importCount} ${plural(importCount, 'session')}`
-            : `Import ${importCount} ${plural(importCount, 'session')}`}
-      </button>
+        {#if mode === 'replace'}
+          <label class="confirm">
+            <input
+              type="checkbox"
+              bind:checked={replaceConfirmed}
+              data-testid="data-replace-confirm"
+            />
+            <span>This replaces the current history. I understand.</span>
+          </label>
+        {/if}
+
+        <button
+          class="button button-primary import-button"
+          type="button"
+          disabled={!canImport}
+          data-testid="data-import-submit"
+          onclick={importNow}
+        >
+          {importing
+            ? 'Importing…'
+            : mode === 'replace'
+              ? `Replace with ${importCount} ${plural(importCount, 'session')}`
+              : `Import ${importCount} ${plural(importCount, 'session')}`}
+        </button>
+      {/if}
     {/if}
 
     {#if error}
-      <p class="data-error" role="alert" data-testid="data-error">{error}</p>
+      <div class="data-error" role="alert" data-testid="data-error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4l9 16H3z" />
+          <path d="M12 9v4M12 16.5v.5" />
+        </svg>
+        <span>{error}</span>
+      </div>
     {/if}
   </section>
 
-  <p class="data-note">Backups are local files. There is no Bunkai server and no account.</p>
+  <p class="data-note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="5" y="10" width="14" height="10" rx="2" />
+      <path d="M8 10V8a4 4 0 018 0v2" />
+    </svg>
+    Local files only. No server, no account.
+  </p>
 </div>
 
 <style>
   .data-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     padding-top: 2px;
   }
 
-  .data-section {
-    padding: 18px;
-    border-radius: 12px;
+  .data-card {
+    padding: 16px;
+    border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    border-radius: 14px;
     background: var(--surface);
+    box-shadow: var(--shadow-card);
   }
 
-  .data-section + .data-section {
-    margin-top: 12px;
-    padding-top: 18px;
-    border-top: 0;
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
   }
 
-  .data-label {
-    margin-bottom: 8px;
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.4;
+  .card-icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    color: var(--accent);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 12%, transparent);
   }
 
-  .data-count {
+  .card-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .card-heading {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .card-kicker {
+    margin: 0;
+    color: var(--muted);
+    font-family: var(--font-data);
+    font-size: 9px;
+    letter-spacing: 0.13em;
+    line-height: 1.3;
+    text-transform: uppercase;
+  }
+
+  .card-title {
+    margin: 2px 0 0;
     color: var(--ink);
     font-size: 14px;
-    line-height: 1.45;
+    font-weight: 500;
+    line-height: 1.35;
   }
 
-  .data-help {
-    margin-top: 6px;
+  .card-count {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: var(--accent);
+    font-family: var(--font-data);
+    font-size: 10px;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .card-count.is-error {
+    color: var(--danger);
+  }
+
+  .card-help {
+    margin: 9px 0 0;
     color: var(--muted);
     font-size: 12px;
     line-height: 1.45;
     text-wrap: pretty;
   }
 
-  .data-actions {
+  .meta-chips {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 10px;
-    margin-top: 18px;
+    gap: 6px;
+    margin-top: 11px;
   }
 
-  .data-actions .button {
-    width: 100%;
-    min-height: 44px;
-    border-radius: 9px;
-  }
-
-  .data-section > .button {
-    width: 100%;
-    min-height: 44px;
-    margin-top: 18px;
-    border-radius: 9px;
+  .meta-chips span {
+    padding: 4px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font-family: var(--font-data);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
   }
 
   .file-input {
@@ -350,65 +512,12 @@
     pointer-events: none;
   }
 
-  .data-file {
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-
-  .data-preview {
-    margin-top: 12px;
-    color: var(--ink);
-    font-size: 13px;
-    line-height: 1.45;
-  }
-
-  .mode {
-    display: flex;
-    gap: 4px;
-    margin-top: 10px;
-    padding: 2px;
-    border: 1px solid var(--control-line);
-    border-radius: var(--r-btn);
-    background: var(--surface-2);
-  }
-
-  .mode-btn {
-    min-height: 28px;
-    flex: 1 1 0;
-    border: 1px solid transparent;
-    border-radius: calc(var(--r-btn) - 2px);
-    color: var(--muted);
-    font-size: 12px;
-  }
-
-  .mode-btn.is-on {
-    border-color: var(--control-line);
-    background: var(--surface);
-    color: var(--ink);
-  }
-
-  .confirm {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 10px;
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.45;
-  }
-
-  .confirm input {
-    margin-top: 2px;
-    accent-color: var(--accent);
-  }
-
   .button {
     display: inline-flex;
     min-height: 34px;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     padding: 0 14px;
     border: 1px solid transparent;
     border-radius: var(--r-btn);
@@ -416,9 +525,15 @@
     font-weight: 500;
   }
 
+  .button svg {
+    width: 15px;
+    height: 15px;
+  }
+
   .button-primary {
     background: var(--accent);
     color: var(--accent-fg);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 24%, transparent);
   }
 
   .button-primary:hover:not(:disabled) {
@@ -427,7 +542,7 @@
 
   .button-secondary {
     border-color: var(--control-line);
-    background: transparent;
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
     color: var(--ink);
   }
 
@@ -440,33 +555,269 @@
     opacity: 0.45;
   }
 
+  .export-button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 14px;
+    border-radius: 10px;
+  }
+
+  .dropzone {
+    display: flex;
+    width: 100%;
+    min-height: 116px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 12px;
+    padding: 16px 14px;
+    border: 1px dashed color-mix(in srgb, var(--accent) 32%, var(--line));
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+    text-align: center;
+    transition:
+      background 160ms ease,
+      border-color 160ms ease,
+      transform 160ms var(--ease-out);
+  }
+
+  .dropzone:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  }
+
+  .dropzone.is-dragging {
+    border-color: var(--accent);
+    border-style: solid;
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    transform: scale(1.01);
+  }
+
+  .dropzone:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .drop-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    margin-bottom: 2px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .drop-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .drop-title {
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .drop-note {
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  .file-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 10px 10px 11px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  .file-icon {
+    display: grid;
+    width: 30px;
+    height: 34px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+  }
+
+  .file-icon svg {
+    width: 15px;
+    height: 17px;
+  }
+
+  .file-body {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .file-name {
+    overflow: hidden;
+    color: var(--ink);
+    font-family: var(--font-data);
+    font-size: 10px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-meta {
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .file-remove {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 7px;
+    color: var(--muted);
+  }
+
+  .file-remove:hover {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    color: var(--danger);
+  }
+
+  .file-remove svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .mode {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    margin-top: 12px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface-2);
+  }
+
+  .mode-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 4px);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    transition: transform 320ms cubic-bezier(0.3, 1.14, 0.42, 1);
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  .mode-thumb[data-mode='replace'] {
+    transform: translateX(calc(100% + 2px));
+  }
+
+  .mode-btn {
+    position: relative;
+    z-index: 1;
+    min-height: 34px;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 12px;
+    transition: color 160ms ease;
+  }
+
+  .mode-btn[aria-checked='true'] {
+    color: var(--ink);
+  }
+
+  .confirm {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .confirm input {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    margin: 0;
+    accent-color: var(--danger);
+  }
+
   .import-button {
     width: 100%;
     min-height: 44px;
     margin-top: 12px;
-    border-radius: 9px;
+    border-radius: 10px;
   }
 
   .data-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
     margin-top: 10px;
     padding: 10px 12px;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--danger-line);
     border-radius: var(--r-note);
-    background: var(--surface);
+    background: var(--danger-soft);
     color: var(--ink);
     font-size: 12px;
     line-height: 1.45;
     text-wrap: pretty;
   }
 
+  .data-error svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--danger);
+  }
+
   .data-note {
-    margin-top: 18px;
-    padding-top: 12px;
-    border-top: 1px dashed var(--line);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 0 2px;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 10px;
     line-height: 1.4;
   }
+
+  .data-note svg {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dropzone,
+    .mode-thumb,
+    .mode-btn {
+      transition: none;
+    }
+  }
+
   :global(:root[data-layout='phone']) .button {
     min-height: 44px;
     padding: 0 16px;
@@ -479,10 +830,5 @@
 
   :global(:root[data-layout='phone']) .confirm {
     min-height: 36px;
-    align-items: center;
-  }
-
-  :global(:root[data-layout='phone']) .confirm input {
-    margin-top: 0;
   }
 </style>
