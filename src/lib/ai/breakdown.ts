@@ -61,7 +61,7 @@ function contentError(message: string): AiRequestError {
   return new AiRequestError('content', message)
 }
 
-const SYSTEM_PROMPT = `You are Bunkai, a Japanese reading assistant. Analyze one Japanese sentence and return ONLY a JSON object. Do not use markdown fences, comments, or prose outside the JSON.
+export const SYSTEM_PROMPT = `You are Bunkai, a Japanese reading assistant. Analyze one Japanese sentence and return ONLY a JSON object. Do not use markdown fences, comments, or prose outside the JSON.
 
 The JSON must have this exact shape:
 {
@@ -151,6 +151,23 @@ export interface AiRequestOptions {
   sentence: string
   fetchImpl?: typeof fetch
   now?: Date
+}
+
+export interface AiUsage {
+  inputTokens: number
+  outputTokens: number
+}
+
+export interface RecordedBreakdown {
+  session: Session
+  raw: string
+  usage: AiUsage | null
+  latencyMs: number
+}
+
+interface ResponsePayload {
+  text: string
+  usage: AiUsage | null
 }
 
 interface RequestParts {
@@ -397,11 +414,33 @@ function contentString(content: unknown): string {
     .join('\n')
 }
 
-async function readResponseText(
+function usageNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : null
+}
+
+function usageFromResponse(data: unknown): AiUsage | null {
+  if (!data || typeof data !== 'object') return null
+
+  const usage = (data as { usage?: unknown }).usage
+  if (!usage || typeof usage !== 'object') return null
+
+  const record = usage as Record<string, unknown>
+  const inputTokens =
+    usageNumber(record.prompt_tokens) ?? usageNumber(record.input_tokens)
+  const outputTokens =
+    usageNumber(record.completion_tokens) ?? usageNumber(record.output_tokens)
+
+  if (inputTokens === null && outputTokens === null) return null
+  return { inputTokens: inputTokens ?? 0, outputTokens: outputTokens ?? 0 }
+}
+
+async function readResponse(
   response: Response,
   provider: AiProvider,
   signal: AbortSignal,
-): Promise<string> {
+): Promise<ResponsePayload> {
   let bodyText: string
   try {
     bodyText = await readLimitedText(response, MAX_AI_RESPONSE_BYTES, signal)
@@ -441,7 +480,7 @@ async function readResponseText(
         'The provider returned an empty breakdown. Try again or use the sample.',
       )
     }
-    return text
+    return { text, usage: usageFromResponse(data) }
   }
 
   const choices = (data as { choices?: unknown }).choices
@@ -464,7 +503,7 @@ async function readResponseText(
       'The provider returned an empty breakdown. Try again or use the sample.',
     )
   }
-  return text
+  return { text, usage: usageFromResponse(data) }
 }
 
 function stringValue(value: unknown, max = MAX_AI_TEXT): string {
@@ -816,11 +855,51 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
     `Sentence to analyze:\n${options.sentence}`,
     options.proxyUrl ?? '',
   )
-  const text = await withDeadline(60_000, async (signal) => {
+  const payload = await withDeadline(60_000, async (signal) => {
     const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
-    return readResponseText(response, provider, signal)
+    return readResponse(response, provider, signal)
   })
-  return parseBreakdownResponse(text, options.sentence, options.now ?? new Date())
+  return parseBreakdownResponse(payload.text, options.sentence, options.now ?? new Date())
+}
+
+/**
+ * Local recording path for the keyless preview. It returns the same typed
+ * session as `requestBreakdown`, plus the raw model text, token usage and
+ * observed latency. Never call this from the app UI.
+ */
+export async function requestRecordedBreakdown(
+  options: AiRequestOptions,
+): Promise<RecordedBreakdown> {
+  const provider = getAiProvider(options.providerId)
+  const key = options.key.trim()
+  if (!key) {
+    throw new AiRequestError(
+      'missing-key',
+      'Add an API key in AI settings, or continue in sample mode.',
+    )
+  }
+
+  const parts = requestParts(
+    provider,
+    options.model.trim() || provider.defaultModel,
+    key,
+    `Sentence to analyze:\n${options.sentence}`,
+    options.proxyUrl ?? '',
+  )
+
+  const startedAt = Date.now()
+  const payload = await withDeadline(60_000, async (signal) => {
+    const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
+    return readResponse(response, provider, signal)
+  })
+  const latencyMs = Math.max(0, Date.now() - startedAt)
+  const session = parseBreakdownResponse(
+    payload.text,
+    options.sentence,
+    options.now ?? new Date(),
+  )
+
+  return { session, raw: payload.text, usage: payload.usage, latencyMs }
 }
 
 export interface SessionEnrichmentOptions {
@@ -871,11 +950,11 @@ export async function requestSessionEnrichment(
     SESSION_ENRICHMENT_PROMPT,
     2_400,
   )
-  const text = await withDeadline(60_000, async (signal) => {
+  const responsePayload = await withDeadline(60_000, async (signal) => {
     const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
-    return readResponseText(response, provider, signal)
+    return readResponse(response, provider, signal)
   })
-  return parseSessionEnrichmentResponse(text, options.natural, options.chunks)
+  return parseSessionEnrichmentResponse(responsePayload.text, options.natural, options.chunks)
 }
 
 export async function testProviderConnection(

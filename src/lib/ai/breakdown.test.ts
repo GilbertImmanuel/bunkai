@@ -5,6 +5,7 @@ import {
   normalizeProxyEndpoint,
   parseBreakdownResponse,
   requestBreakdown,
+  requestRecordedBreakdown,
   requestSessionEnrichment,
   testProviderConnection,
 } from './breakdown'
@@ -265,6 +266,33 @@ describe('AI provider requests', () => {
     expect(url).toBe('https://openrouter.ai/api/v1/chat/completions')
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer sk-or-test')
     expect((init?.headers as Record<string, string>)['X-OpenRouter-Title']).toBe('Bunkai')
+  })
+
+  it('returns raw text, usage and latency for recorded runs', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { role: 'assistant', content: JSON.stringify(breakdown) } }],
+            usage: { prompt_tokens: 123, completion_tokens: 456, total_tokens: 579 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+
+    const recorded = await requestRecordedBreakdown({
+      providerId: 'openrouter',
+      model: 'openrouter/auto',
+      key: 'sk-or-test',
+      sentence: '猫が好きです。',
+      fetchImpl: fetchMock,
+      now,
+    })
+
+    expect(recorded.session.chunks).toHaveLength(2)
+    expect(recorded.raw).toContain('"chunks"')
+    expect(recorded.usage).toEqual({ inputTokens: 123, outputTokens: 456 })
+    expect(recorded.latencyMs).toBeGreaterThanOrEqual(0)
   })
 
   it('sends OpenCode requests to the supplied proxy endpoint', async () => {
