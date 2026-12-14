@@ -109,6 +109,7 @@ export default defineConfig(({ mode }) => {
     build: preview
       ? {
           outDir: 'dist-preview',
+          assetsDir: '',
           rollupOptions: {
             input: { preview: 'preview.html' },
           },
