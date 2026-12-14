@@ -513,14 +513,15 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 
 **Goal:** Ship v0.2.0 as defined in `docs/designs/bunkai-v0.2.0.md`. Responsive layout from 360px, a keyless preview on a separate origin, a two-object validation boundary, one AI transport pipeline, diagnostics, versioned storage, and the OpenCode loopback bridge.
 
-**Status:** Stage 2 complete and merged to `main` (db37e6b), including the polish pass (Data cards, inline errors, tinted shadows, social card). Stage 3 preview next. Device checks deferred.
+**Status:** Stage 2 complete and merged to `main` (db37e6b). Stage 3 preview is in progress on `stage-3-preview` (e9c88fd): ten recorded runs, preview entry/gallery/reading shell, `dist-preview`, headers, bundle assertion and CI. The reading/breakdown split, Receipt panel and Cloudflare Pages deploy remain. Device checks deferred.
 
 ### Tasks
 
 - [x] Stage 0: `layout.ts`, the 390x844 Playwright project, e2e and PWA in CI, the documentation sweep.
 - [x] Stage 1: versioned settings, tolerant backups, quarantine, loud history read.
 - [x] Stage 2: phone surfaces, `viewport.ts`, touch targets, narrow map.
-- [ ] Stage 3: `main.preview.ts`, recorded runs, bundle assertion, Cloudflare Pages project.
+- [x] Stage 3a: recorded runs, `main.preview.ts`, gallery/reading shell, `dist-preview`, bundle assertion.
+- [ ] Stage 3b: reading/breakdown import split, Receipt panel, preview e2e, Cloudflare Pages project.
 - [ ] Stage 4: schema module, `callModel`, token caps, repair retry, diagnostics.
 - [ ] Stage 5: OpenCode probe, bridge, error copy.
 - [ ] Stage 6: full suite, Lighthouse, release notes, tag v0.2.0.

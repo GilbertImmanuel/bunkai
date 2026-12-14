@@ -10,17 +10,17 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 2 merged to main; Stage 3 preview next**           |
-| Phase status    | **Stage 2 complete 2026-12-10; polish merged 2026-12-13 (browser verification)**; Stage 3 preview next; device checks deferred |
-| Last updated    | 2026-12-13                                                         |
+| Current phase   | **v0.2.0 Stage 3 preview in progress**                            |
+| Phase status    | **Stage 2 complete; Stage 3 preview entry/build done 2026-12-14**; reading/receipt UI then Cloudflare; device checks deferred |
+| Last updated    | 2026-12-14                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `main`; Stage 2 + polish head `db37e6b`; stage branches retained    |
-| Distribution    | App: `bun run build && bun run preview`. Preview: designed, not deployed |
+| Source          | `stage-3-preview`; code `e9c88fd`; `main` `079beb9`                |
+| Distribution    | App: `bun run build && bun run preview`. Preview: `dist-preview`, not deployed |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 3: keyless preview entry, recorded runs, bundle assertion, Cloudflare Pages |
+| Next action     | Stage 3: split reading/breakdown from AI/Tatoeba, add Receipt, then Cloudflare Pages |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,16 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-14 (Stage 3 preview entry/build)
+
+- **Branch:** `stage-3-preview`; code `e9c88fd`, pushed. `main` remains at `079beb9`.
+- **Entry:** `preview.html`, `src/main.preview.ts`, `PreviewApp`, `PreviewTopBar`, `Gallery`, and a lightweight reading view built from the pure `Sentence`, `TranslationToggle`, `SentenceMap`, `LiteralKey` and `SentenceNote` components. No AI store, no Tatoeba store, no settings, no save/history, no key input.
+- **Data:** 10 recorded OpenCode runs in `src/lib/data/preview/runs`, IDs `run-01`…`run-10`, with a passing re-parse/prompt-hash/receipt test.
+- **Build:** Vite `--mode preview` emits `dist-preview`, copies `preview.html` to `index.html`, skips the CSP meta and VitePWA, and defines `__PREVIEW__`. `scripts/write-preview-headers.mjs` writes a `connect-src 'self'` header. `scripts/assert-preview-bundle.mjs` rejects provider hosts, Tatoeba, the OpenCode session header, `bunkai.ai` and PWA markers. CI runs the preview build after the app build.
+- **Local:** `bun run preview:local` serves `dist-preview` on 4175. Manual check: 10 cards, `?s=run-01` and `?s=run-03` open the right run, receipt shows model/validation, no provider or Tatoeba requests, no service worker, no manifest, no key input.
+- **Tests:** 175 unit, 80 e2e, 2 PWA, `check`, `lint`, `build`, `build:preview` (28 files, 0 forbidden hits). CI green on run 49211647478.
+- **Remaining:** the `ReadingSheet`/`BreakdownSidebar` import split, the full Receipt panel with raw toggle, the preview e2e/incognito test, then the Cloudflare Pages project and deploy. Device checks remain deferred.
 
 ## Session checkpoint – 2026-12-13 (Stage 2 merged to main)
 

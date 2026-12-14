@@ -196,20 +196,20 @@ build: {
 define: { __PREVIEW__: JSON.stringify(process.env.BUILD_PROFILE === 'preview') }
 ```
 
-The preview build sets `outDir: 'dist-preview'`, `base: '/preview/'`, manifest `id`, `scope` and `start_url` at `/preview/`, and manifest `name: 'Bunkai Preview'`. The local preview server runs on port 4175 with `strictPort: true`, so it can never collide with the installed app on 4173.
+The preview build sets `outDir: 'dist-preview'`, `base: '/'` on its dedicated origin, and a manifest `name: 'Bunkai Preview'` if a manifest is used. `scripts/write-preview-headers.mjs` copies the authored `preview.html` to `index.html` for the Pages project root. The local preview server runs on port 4175 with `strictPort: true`, so it can never collide with the installed app on 4173.
 
-**The one extraction that makes the split cheap.** `src/lib/ui/errorCopy.ts` (new) holds `AiRequestError` and `aiErrorMessage`. `ReadingSheet.svelte:3` and `Home.svelte:2` import from there. `src/lib/ai/breakdown.ts` re-exports both so nothing else breaks. After this, the presentation layer has no dependency on transport, and `PreviewApp` can compose it without pulling in `fetch`, providers, or key storage.
+**The one extraction that makes the split cheap.** `src/lib/ui/errorCopy.ts` (new) holds `AiRequestError` and `aiErrorMessage`. `ReadingSheet.svelte:3` and `Home.svelte:2` import from there. `src/lib/ai/breakdown.ts` re-exports both so nothing else breaks. The preview shell composes the pure `Sentence`, `TranslationToggle`, `SentenceMap`, `LiteralKey` and `SentenceNote` components. Splitting `ReadingSheet` and `BreakdownSidebar` from the AI/Tatoeba stores is the next checkpoint before the Receipt panel.
 
 **Bundle assertion.** `scripts/assert-preview-bundle.mjs` walks `dist-preview`, fails on any of `api.openai.com`, `api.anthropic.com`, `openrouter.ai`, `x-opencode-session`, or the literal `bunkai.ai` storage key. It runs after the build and in continuous integration. This is G3.
 
-**Origin policy.** `public/_headers` for the preview project:
+**Origin policy.** `scripts/write-preview-headers.mjs` writes `dist-preview/_headers`:
 
 ```text
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://tatoeba.org https://*.tatoeba.org; media-src https://tatoeba.org https://*.tatoeba.org; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 ```
 
-The header intersects with whatever meta tag the document carries, so the stricter rule wins. On the preview origin, a call to a provider is a network failure even if the code were present.
+The preview document carries no CSP meta tag, so this response header is the only policy on that origin. A provider or Tatoeba call is a network failure even if the code were present.
 
 `PwaUpdate.svelte` is not rendered in `PreviewApp`, and `main.preview.ts` never imports `virtual:pwa-register`. That keeps the preview from registering a service worker at all, which is the aliasing fix from B3.
 
