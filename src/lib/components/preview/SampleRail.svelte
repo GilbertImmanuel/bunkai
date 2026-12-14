@@ -283,9 +283,9 @@
   }
 
   .sample-dots i {
-    width: 4px;
-    height: 10px;
-    border-radius: 1px;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
     background: var(--cc);
   }
 
