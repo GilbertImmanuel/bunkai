@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { requestRecordedBreakdown, SYSTEM_PROMPT } from '../src/lib/ai/breakdown'
 import { getAiProvider, isAiProviderId, type AiProviderId } from '../src/lib/ai/providers'
@@ -24,6 +24,27 @@ function option(name: string): string | undefined {
   return index >= 0 ? process.argv[index + 1] : undefined
 }
 
+function flag(name: string): boolean {
+  return process.argv.includes(`--${name}`)
+}
+
+function usage(): void {
+  console.log(`Usage:
+  bun run preview:record -- --provider opencode --model deepseek-v4.1-flash --file tmp/preview-sentences.txt
+
+Options:
+  --provider <id>       openrouter | opencode | openai | claude (default: openrouter)
+  --model <id>          provider model (default: provider default)
+  --file <path>         one sentence per line
+  --out <dir>           output directory (default: tmp/preview-runs)
+  --proxy <url>         OpenAI-compatible proxy for OpenCode
+  --key-env <name>      env var holding the key
+  --timeout <seconds>   per-request deadline (default: 180)
+  --resume              skip runs whose JSON already exists
+  --continue-on-error   record the rest after a failure
+  --help                show this message`)
+}
+
 function slug(value: string): string {
   const normalized = value
     .normalize('NFKD')
@@ -31,6 +52,15 @@ function slug(value: string): string {
     .replace(/^-+|-+$/g, '')
     .toLowerCase()
   return normalized.slice(0, 40) || 'run'
+}
+
+async function exists(file: string): Promise<boolean> {
+  try {
+    await access(file)
+    return true
+  } catch {
+    return false
+  }
 }
 
 async function readSentences(file: string | undefined): Promise<string[]> {
@@ -44,9 +74,19 @@ async function readSentences(file: string | undefined): Promise<string[]> {
 }
 
 async function main(): Promise<void> {
+  if (flag('help')) {
+    usage()
+    return
+  }
+
   const providerId = (option('provider') ?? 'openrouter') as AiProviderId
   if (!isAiProviderId(providerId)) {
     throw new Error(`Unknown provider "${providerId}". Use openrouter, opencode, openai or claude.`)
+  }
+
+  const timeoutSeconds = Number(option('timeout') ?? '180')
+  if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
+    throw new Error('--timeout must be a positive number of seconds.')
   }
 
   const provider = getAiProvider(providerId)
@@ -68,32 +108,23 @@ async function main(): Promise<void> {
   const sentences = (await readSentences(option('file'))).slice(0, 10)
   if (sentences.length < 1) throw new Error('No sentences found.')
 
+  const resume = flag('resume')
+  const continueOnError = flag('continue-on-error')
+
   await mkdir(outDir, { recursive: true })
   const promptHash = createHash('sha256').update(SYSTEM_PROMPT).digest('hex')
 
   console.log(`Recording ${sentences.length} run(s) with ${provider.label} (${model})`)
   console.log(`Prompt hash ${promptHash}`)
+  console.log(`Timeout ${timeoutSeconds}s${resume ? ' · resume' : ''}`)
   console.log(`Output ${outDir}\n`)
 
   const usedIds = new Set<string>()
+  let recordedCount = 0
+  let skippedCount = 0
+  let failedCount = 0
 
   for (const [index, sentence] of sentences.entries()) {
-    const now = new Date()
-    const recorded = await requestRecordedBreakdown({
-      providerId,
-      model,
-      key,
-      proxyUrl: proxyUrl || undefined,
-      sentence,
-      now,
-    })
-
-    if (!recorded.usage) {
-      throw new Error(
-        `${provider.label} did not return token usage for "${sentence}". Pick a model that returns usage, or extend the recorder before continuing.`,
-      )
-    }
-
     const base = `${String(index + 1).padStart(2, '0')}-${slug(sentence)}`
     let id = base
     let suffix = 2
@@ -103,32 +134,66 @@ async function main(): Promise<void> {
     }
     usedIds.add(id)
 
-    const run = {
-      id,
-      title: sentence,
-      session: recorded.session,
-      receipt: {
-        provider: provider.id,
-        model,
-        promptHash,
-        generatedAt: now.toISOString(),
-        latencyMs: recorded.latencyMs,
-        inputTokens: recorded.usage.inputTokens,
-        outputTokens: recorded.usage.outputTokens,
-        validation: 'passed' as const,
-        repairs: [],
-      },
-      raw: recorded.raw,
+    const file = path.join(outDir, `${id}.json`)
+
+    if (resume && (await exists(file))) {
+      skippedCount += 1
+      console.log(`↷ skip ${id} (already recorded)`)
+      continue
     }
 
-    const file = path.join(outDir, `${id}.json`)
-    await writeFile(file, `${JSON.stringify(run, null, 2)}\n`, 'utf8')
-    console.log(
-      `✓ ${id}  ${recorded.latencyMs}ms  ${recorded.usage.inputTokens}/${recorded.usage.outputTokens} tokens`,
-    )
+    try {
+      const now = new Date()
+      const recorded = await requestRecordedBreakdown({
+        providerId,
+        model,
+        key,
+        proxyUrl: proxyUrl || undefined,
+        sentence,
+        now,
+        timeoutMs: timeoutSeconds * 1000,
+      })
+
+      if (!recorded.usage) {
+        throw new Error(
+          `${provider.label} did not return token usage for "${sentence}". Pick a model that returns usage, or extend the recorder before continuing.`,
+        )
+      }
+
+      const run = {
+        id,
+        title: sentence,
+        session: recorded.session,
+        receipt: {
+          provider: provider.id,
+          model,
+          promptHash,
+          generatedAt: now.toISOString(),
+          latencyMs: recorded.latencyMs,
+          inputTokens: recorded.usage.inputTokens,
+          outputTokens: recorded.usage.outputTokens,
+          validation: 'passed' as const,
+          repairs: [],
+        },
+        raw: recorded.raw,
+      }
+
+      await writeFile(file, `${JSON.stringify(run, null, 2)}\n`, 'utf8')
+      recordedCount += 1
+      console.log(
+        `✓ ${id}  ${recorded.latencyMs}ms  ${recorded.usage.inputTokens}/${recorded.usage.outputTokens} tokens`,
+      )
+    } catch (error) {
+      failedCount += 1
+      console.error(`✗ ${id}: ${error instanceof Error ? error.message : error}`)
+      if (!continueOnError) throw error
+    }
   }
 
-  console.log(`\nDone. Review the JSON in ${outDir}, then move it to src/lib/data/preview/runs/.`)
+  console.log(
+    `\nRecorded ${recordedCount}, skipped ${skippedCount}, failed ${failedCount}. Review ${outDir}.`,
+  )
+  if (failedCount > 0) process.exitCode = 1
 }
 
 main().catch((error: unknown) => {

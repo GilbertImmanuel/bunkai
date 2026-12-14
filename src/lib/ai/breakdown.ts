@@ -165,6 +165,11 @@ export interface RecordedBreakdown {
   latencyMs: number
 }
 
+export interface RecordedBreakdownOptions extends AiRequestOptions {
+  /** Recording can use a longer deadline than the interactive app. */
+  timeoutMs?: number
+}
+
 interface ResponsePayload {
   text: string
   usage: AiUsage | null
@@ -868,7 +873,7 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
  * observed latency. Never call this from the app UI.
  */
 export async function requestRecordedBreakdown(
-  options: AiRequestOptions,
+  options: RecordedBreakdownOptions,
 ): Promise<RecordedBreakdown> {
   const provider = getAiProvider(options.providerId)
   const key = options.key.trim()
@@ -888,7 +893,7 @@ export async function requestRecordedBreakdown(
   )
 
   const startedAt = Date.now()
-  const payload = await withDeadline(60_000, async (signal) => {
+  const payload = await withDeadline(options.timeoutMs ?? 60_000, async (signal) => {
     const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
     return readResponse(response, provider, signal)
   })
