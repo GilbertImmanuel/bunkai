@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Session } from '../data/types'
-  import { aiErrorMessage } from '../ai/breakdown'
+  import { aiErrorMessage } from '../ui/errorCopy'
   import { activeAiReady, aiState, enrichSession } from '../stores/ai.svelte'
   import {
     appState,

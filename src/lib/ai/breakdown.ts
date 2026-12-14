@@ -8,6 +8,7 @@ import type {
   TranslationPart,
 } from '../data/types'
 import { getAiProvider, type AiProvider, type AiProviderId } from './providers'
+import { AiRequestError } from '../ui/errorCopy'
 import {
   chunksRebuildSentence,
   isKanaText,
@@ -15,6 +16,9 @@ import {
   validateJapaneseSentence,
 } from '../utils/japanese'
 import { ResponseLimitError, readLimitedText } from '../utils/limitedResponse'
+
+export { AiRequestError, aiErrorMessage } from '../ui/errorCopy'
+export type { AiErrorKind } from '../ui/errorCopy'
 
 const MAX_AI_RESPONSE_BYTES = 256 * 1024
 const MAX_AI_CHUNKS = 8
@@ -27,35 +31,6 @@ const MAX_AI_SHORT_TEXT = 500
 const MAX_AI_TEXT = 2000
 const MAX_AI_LONG_TEXT = 10_000
 const MAX_AI_ENRICHMENT_ENTRIES = 200
-
-export type AiErrorKind =
-  | 'missing-key'
-  | 'missing-proxy'
-  | 'invalid-proxy'
-  | 'invalid-key'
-  | 'rate-limit'
-  | 'model'
-  | 'network'
-  | 'provider'
-  | 'format'
-  | 'content'
-  | 'timeout'
-  | 'unknown'
-
-export class AiRequestError extends Error {
-  constructor(
-    public readonly kind: AiErrorKind,
-    message: string,
-  ) {
-    super(message)
-    this.name = 'AiRequestError'
-  }
-}
-
-export function aiErrorMessage(error: unknown): string {
-  if (error instanceof AiRequestError) return error.message
-  return 'The breakdown request failed. Try again or use the sample.'
-}
 
 function contentError(message: string): AiRequestError {
   return new AiRequestError('content', message)

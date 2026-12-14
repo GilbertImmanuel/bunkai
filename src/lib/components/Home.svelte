@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { AiRequestError, aiErrorMessage } from '../ai/breakdown'
+  import { AiRequestError, aiErrorMessage } from '../ui/errorCopy'
   import { sampleSession } from '../data/sample'
   import { createManualSession } from '../data/sessions'
   import { MAX_LONG_TEXT_LENGTH } from '../data/sessionValidation'

@@ -39,56 +39,80 @@ function cspPlugin(): Plugin {
   }
 }
 
+/**
+ * The preview entry is authored as preview.html so the app index stays
+ * untouched. `write-preview-headers.mjs` copies it to index.html for the
+ * Cloudflare Pages project root.
+ */
+
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [
-    svelte(),
-    cspPlugin(),
-    VitePWA({
-      registerType: 'prompt',
-      injectRegister: null,
-      manifest: {
-        name: 'Bunkai — Japanese sentence breakdown',
-        short_name: 'Bunkai',
-        description: 'A local-first Japanese sentence breakdown for phone and desktop.',
-        theme_color: '#e7dcc9',
-        background_color: '#e7dcc9',
-        display: 'standalone',
-        start_url: '/',
-        scope: '/',
-        id: '/',
-        lang: 'en',
-        dir: 'ltr',
-        categories: ['education', 'productivity'],
-        icons: [
-          {
-            src: '/pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: '/pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-          {
-            src: '/maskable-icon-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
+export default defineConfig(({ mode }) => {
+  const preview = mode === 'preview' || process.env.BUILD_PROFILE === 'preview'
+
+  return {
+    base: '/',
+    define: {
+      __PREVIEW__: JSON.stringify(preview),
+    },
+    plugins: preview
+      ? [svelte()]
+      : [
+          svelte(),
+          cspPlugin(),
+          VitePWA({
+            registerType: 'prompt',
+            injectRegister: null,
+            manifest: {
+              name: 'Bunkai — Japanese sentence breakdown',
+              short_name: 'Bunkai',
+              description: 'A local-first Japanese sentence breakdown for phone and desktop.',
+              theme_color: '#e7dcc9',
+              background_color: '#e7dcc9',
+              display: 'standalone',
+              start_url: '/',
+              scope: '/',
+              id: '/',
+              lang: 'en',
+              dir: 'ltr',
+              categories: ['education', 'productivity'],
+              icons: [
+                {
+                  src: '/pwa-192x192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                },
+                {
+                  src: '/pwa-512x512.png',
+                  sizes: '512x512',
+                  type: 'image/png',
+                },
+                {
+                  src: '/maskable-icon-512x512.png',
+                  sizes: '512x512',
+                  type: 'image/png',
+                  purpose: 'maskable',
+                },
+              ],
+            },
+            workbox: {
+              globPatterns: ['**/*.{js,css,html,svg,woff2}', 'apple-touch-icon-180x180.png'],
+              navigateFallback: '/index.html',
+              cleanupOutdatedCaches: true,
+              clientsClaim: false,
+              skipWaiting: false,
+            },
+            devOptions: {
+              enabled: false,
+            },
+          }),
         ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'apple-touch-icon-180x180.png'],
-        navigateFallback: '/index.html',
-        cleanupOutdatedCaches: true,
-        clientsClaim: false,
-        skipWaiting: false,
-      },
-      devOptions: {
-        enabled: false,
-      },
-    }),
-  ],
+    build: preview
+      ? {
+          outDir: 'dist-preview',
+          rollupOptions: {
+            input: { preview: 'preview.html' },
+          },
+        }
+      : undefined,
+  }
 })
