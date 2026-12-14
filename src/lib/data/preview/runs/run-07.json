@@ -1,0 +1,209 @@
+{
+  "id": "run-07",
+  "title": "こんな給料をもらうくらいなら辞めた方がましだ。",
+  "session": {
+    "id": "ai-1797217674844",
+    "sentence": "こんな給料をもらうくらいなら辞めた方がましだ。",
+    "reading": "こんなきゅうりょうを・もらうくらいなら・やめたほうが・ましだ。",
+    "natural": "I'd rather quit than receive this kind of salary.",
+    "naturalParts": [
+      {
+        "text": "I'd rather ",
+        "chunk": 4
+      },
+      {
+        "text": "quit ",
+        "chunk": 3
+      },
+      {
+        "text": "than receive ",
+        "chunk": 2
+      },
+      {
+        "text": "this kind of salary",
+        "chunk": 1
+      },
+      {
+        "text": ".",
+        "chunk": 4
+      }
+    ],
+    "raw": "this kind of salary (object) | rather than receiving | quitting would be | better.",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "こんな給料を",
+        "kana": "こんなきゅうりょうを",
+        "gloss": "this kind of salary (object)",
+        "role": "object",
+        "color": 1,
+        "note": "こんな modifies 給料, and を marks the object of もらう.",
+        "construction": [
+          {
+            "jp": "こんな",
+            "en": "this kind of / such"
+          },
+          {
+            "jp": "給料",
+            "en": "salary"
+          },
+          {
+            "jp": "を",
+            "en": "object marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "こんな給料は嫌です。",
+            "en": "I don't like this kind of salary."
+          },
+          {
+            "jp": "給料をもらう。",
+            "en": "to receive a salary"
+          }
+        ],
+        "furigana": [
+          {
+            "text": "こんな"
+          },
+          {
+            "text": "給料",
+            "reading": "きゅうりょう",
+            "kind": "word"
+          },
+          {
+            "text": "を"
+          }
+        ],
+        "lookup": "給料"
+      },
+      {
+        "n": 2,
+        "jp": "もらうくらいなら",
+        "kana": "もらうくらいなら",
+        "gloss": "rather than receiving / if it means receiving",
+        "role": "condition",
+        "color": 2,
+        "note": "Vる + くらいなら means 'rather than doing V' or 'if it means doing V'.",
+        "construction": [
+          {
+            "jp": "もらう",
+            "en": "receive"
+          },
+          {
+            "jp": "くらいなら",
+            "en": "rather than; if it means"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "お金を借りるくらいなら働いた方がましだ。",
+            "en": "Rather than borrow money, it would be better to work."
+          },
+          {
+            "jp": "こんな仕事をするくらいなら辞めたい。",
+            "en": "Rather than do this kind of job, I want to quit."
+          }
+        ],
+        "lookup": "もらう"
+      },
+      {
+        "n": 3,
+        "jp": "辞めた方が",
+        "kana": "やめたほうが",
+        "gloss": "quitting would be",
+        "role": "subject",
+        "color": 3,
+        "note": "辞めた is the past form used in 〜た方が; 方が marks the preferred side.",
+        "construction": [
+          {
+            "jp": "辞めた",
+            "en": "quit (past form used in 〜た方が)"
+          },
+          {
+            "jp": "方が",
+            "en": "the ... side is"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "辞めた方がいいです。",
+            "en": "You should quit."
+          },
+          {
+            "jp": "早く帰った方がましだ。",
+            "en": "It would be better to go home early."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "辞",
+            "reading": "や",
+            "kind": "word"
+          },
+          {
+            "text": "めた"
+          },
+          {
+            "text": "方",
+            "reading": "ほう",
+            "kind": "word"
+          },
+          {
+            "text": "が"
+          }
+        ],
+        "lookup": "辞めた"
+      },
+      {
+        "n": 4,
+        "jp": "ましだ。",
+        "kana": "ましだ。",
+        "gloss": "is better / preferable",
+        "role": "predicate",
+        "color": 4,
+        "note": "ましだ means 'better (than the alternative)' and often appears in 〜方がましだ.",
+        "construction": [
+          {
+            "jp": "まし",
+            "en": "better than the alternative"
+          },
+          {
+            "jp": "だ",
+            "en": "copula"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "何もしないよりましだ。",
+            "en": "It's better than doing nothing."
+          },
+          {
+            "jp": "ここで待つよりましだ。",
+            "en": "It's better than waiting here."
+          }
+        ],
+        "lookup": "まし"
+      }
+    ],
+    "sentenceNote": [
+      "Core: The speaker says quitting would be preferable to receiving this kind of salary.",
+      "Structure: こんな modifies 給料, を marks the object of もらう, and 〜くらいなら sets up the alternative that 辞めた方がましだ evaluates as better.",
+      "Nuance: The tone is blunt and dissatisfied; it implies the pay is unacceptable enough that staying is not worth it."
+    ],
+    "createdAt": "2026-12-14T03:07:54.844Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:07:54.844Z",
+    "latencyMs": 70726,
+    "inputTokens": 975,
+    "outputTokens": 5830,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"こんなきゅうりょうを・もらうくらいなら・やめたほうが・ましだ。\",\n  \"natural\": \"I'd rather quit than receive this kind of salary.\",\n  \"naturalParts\": [\n    { \"text\": \"I'd rather \", \"chunk\": 4 },\n    { \"text\": \"quit \", \"chunk\": 3 },\n    { \"text\": \"than receive \", \"chunk\": 2 },\n    { \"text\": \"this kind of salary\", \"chunk\": 1 },\n    { \"text\": \".\", \"chunk\": 4 }\n  ],\n  \"raw\": \"this kind of salary (object) | rather than receiving | quitting would be | better.\",\n  \"chunks\": [\n    {\n      \"jp\": \"こんな給料を\",\n      \"kana\": \"こんなきゅうりょうを\",\n      \"gloss\": \"this kind of salary (object)\",\n      \"role\": \"object\",\n      \"color\": 1,\n      \"lookup\": \"給料\",\n      \"note\": \"こんな modifies 給料, and を marks the object of もらう.\",\n      \"construction\": [\n        { \"jp\": \"こんな\", \"en\": \"this kind of / such\" },\n        { \"jp\": \"給料\", \"en\": \"salary\" },\n        { \"jp\": \"を\", \"en\": \"object marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"こんな給料は嫌です。\", \"en\": \"I don't like this kind of salary.\" },\n        { \"jp\": \"給料をもらう。\", \"en\": \"to receive a salary\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"こんな\" },\n        { \"text\": \"給料\", \"reading\": \"きゅうりょう\", \"kind\": \"word\" },\n        { \"text\": \"を\" }\n      ]\n    },\n    {\n      \"jp\": \"もらうくらいなら\",\n      \"kana\": \"もらうくらいなら\",\n      \"gloss\": \"rather than receiving / if it means receiving\",\n      \"role\": \"condition\",\n      \"color\": 2,\n      \"lookup\": \"もらう\",\n      \"note\": \"Vる + くらいなら means 'rather than doing V' or 'if it means doing V'.\",\n      \"construction\": [\n        { \"jp\": \"もらう\", \"en\": \"receive\" },\n        { \"jp\": \"くらいなら\", \"en\": \"rather than; if it means\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"お金を借りるくらいなら働いた方がましだ。\", \"en\": \"Rather than borrow money, it would be better to work.\" },\n        { \"jp\": \"こんな仕事をするくらいなら辞めたい。\", \"en\": \"Rather than do this kind of job, I want to quit.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"もらうくらいなら\" }\n      ]\n    },\n    {\n      \"jp\": \"辞めた方が\",\n      \"kana\": \"やめたほうが\",\n      \"gloss\": \"quitting would be\",\n      \"role\": \"subject\",\n      \"color\": 3,\n      \"lookup\": \"辞めた\",\n      \"note\": \"辞めた is the past form used in 〜た方が; 方が marks the preferred side.\",\n      \"construction\": [\n        { \"jp\": \"辞めた\", \"en\": \"quit (past form used in 〜た方が)\" },\n        { \"jp\": \"方が\", \"en\": \"the ... side is\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"辞めた方がいいです。\", \"en\": \"You should quit.\" },\n        { \"jp\": \"早く帰った方がましだ。\", \"en\": \"It would be better to go home early.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"辞\", \"reading\": \"や\", \"kind\": \"word\" },\n        { \"text\": \"めた\" },\n        { \"text\": \"方\", \"reading\": \"ほう\", \"kind\": \"word\" },\n        { \"text\": \"が\" }\n      ]\n    },\n    {\n      \"jp\": \"ましだ。\",\n      \"kana\": \"ましだ。\",\n      \"gloss\": \"is better / preferable\",\n      \"role\": \"predicate\",\n      \"color\": 4,\n      \"lookup\": \"まし\",\n      \"note\": \"ましだ means 'better (than the alternative)' and often appears in 〜方がましだ.\",\n      \"construction\": [\n        { \"jp\": \"まし\", \"en\": \"better than the alternative\" },\n        { \"jp\": \"だ\", \"en\": \"copula\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"何もしないよりましだ。\", \"en\": \"It's better than doing nothing.\" },\n        { \"jp\": \"ここで待つよりましだ。\", \"en\": \"It's better than waiting here.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"ましだ。\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: The speaker says quitting would be preferable to receiving this kind of salary.\",\n    \"Structure: こんな modifies 給料, を marks the object of もらう, and 〜くらいなら sets up the alternative that 辞めた方がましだ evaluates as better.\",\n    \"Nuance: The tone is blunt and dissatisfied; it implies the pay is unacceptable enough that staying is not worth it.\"\n  ]\n}"
+}

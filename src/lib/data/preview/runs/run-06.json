@@ -1,0 +1,250 @@
+{
+  "id": "run-06",
+  "title": "利男は一番大事なところでよく勉強しなかったから何も分からなくなってしまった。",
+  "session": {
+    "id": "ai-1797217613299",
+    "sentence": "利男は一番大事なところでよく勉強しなかったから何も分からなくなってしまった。",
+    "reading": "としおは・いちばんだいじなところで・よくべんきょうしなかったから・なにもわからなくなってしまった。",
+    "natural": "Because Toshio didn't study well at the most important part, he ended up understanding nothing.",
+    "naturalParts": [
+      {
+        "text": "Because ",
+        "chunk": 3
+      },
+      {
+        "text": "Toshio",
+        "chunk": 1
+      },
+      {
+        "text": " didn't study well ",
+        "chunk": 3
+      },
+      {
+        "text": "at the most important part, ",
+        "chunk": 2
+      },
+      {
+        "text": "he ended up understanding nothing.",
+        "chunk": 4
+      }
+    ],
+    "raw": "Toshio (topic) | at the most important part | because (he) did not study well | ended up understanding nothing",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "利男は",
+        "kana": "としおは",
+        "gloss": "Toshio (topic)",
+        "role": "topic",
+        "color": 1,
+        "note": "利男 is a male name; は marks it as the topic.",
+        "construction": [
+          {
+            "jp": "利男",
+            "en": "male name Toshio"
+          },
+          {
+            "jp": "は",
+            "en": "topic marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "利男は学生です。",
+            "en": "Toshio is a student."
+          },
+          {
+            "jp": "利男は東京に住んでいます。",
+            "en": "Toshio lives in Tokyo."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "利男",
+            "reading": "としお",
+            "kind": "name"
+          },
+          {
+            "text": "は"
+          }
+        ],
+        "lookup": "利男"
+      },
+      {
+        "n": 2,
+        "jp": "一番大事なところで",
+        "kana": "いちばんだいじなところで",
+        "gloss": "at the most important part",
+        "role": "location",
+        "color": 2,
+        "note": "一番 + 大事な + ところ + で marks the most important part or point as the setting.",
+        "construction": [
+          {
+            "jp": "一番",
+            "en": "number one; most"
+          },
+          {
+            "jp": "大事な",
+            "en": "important (na-adjective)"
+          },
+          {
+            "jp": "ところ",
+            "en": "part; point"
+          },
+          {
+            "jp": "で",
+            "en": "location/context particle"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "ここが一番大事なところです。",
+            "en": "This is the most important part."
+          },
+          {
+            "jp": "一番大事なところを復習した。",
+            "en": "I reviewed the most important part."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "一番",
+            "reading": "いちばん",
+            "kind": "word"
+          },
+          {
+            "text": "大事",
+            "reading": "だいじ",
+            "kind": "word"
+          },
+          {
+            "text": "なところで"
+          }
+        ],
+        "lookup": "大事"
+      },
+      {
+        "n": 3,
+        "jp": "よく勉強しなかったから",
+        "kana": "よくべんきょうしなかったから",
+        "gloss": "because (he) did not study well",
+        "role": "cause",
+        "color": 3,
+        "note": "Past negative しなかった plus から gives the reason; よく with a negative means 'not well/not enough'.",
+        "construction": [
+          {
+            "jp": "よく",
+            "en": "well; sufficiently"
+          },
+          {
+            "jp": "勉強しなかった",
+            "en": "did not study (past negative)"
+          },
+          {
+            "jp": "から",
+            "en": "because"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "勉強しなかったから、試験に落ちた。",
+            "en": "Because I didn't study, I failed the exam."
+          },
+          {
+            "jp": "よく復習しなかったから、忘れてしまった。",
+            "en": "Because I didn't review well, I forgot it."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "よく"
+          },
+          {
+            "text": "勉強",
+            "reading": "べんきょう",
+            "kind": "word"
+          },
+          {
+            "text": "しなかったから"
+          }
+        ],
+        "lookup": "勉強"
+      },
+      {
+        "n": 4,
+        "jp": "何も分からなくなってしまった。",
+        "kana": "なにもわからなくなってしまった",
+        "gloss": "ended up understanding nothing",
+        "role": "predicate",
+        "color": 4,
+        "note": "何も with a negative predicate means 'nothing'; 分からなくなって = became unable to understand; しまった adds unfortunate completion.",
+        "construction": [
+          {
+            "jp": "何も",
+            "en": "nothing (with negative)"
+          },
+          {
+            "jp": "分からなく",
+            "en": "unable to understand (negative form)"
+          },
+          {
+            "jp": "なって",
+            "en": "become (te-form)"
+          },
+          {
+            "jp": "しまった",
+            "en": "ended up; unfortunately"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "説明が難しすぎて、何も分からなくなってしまった。",
+            "en": "The explanation was too difficult, and I ended up understanding nothing."
+          },
+          {
+            "jp": "日本語が分からなくなってしまった。",
+            "en": "I ended up not understanding Japanese."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "何",
+            "reading": "なに",
+            "kind": "word"
+          },
+          {
+            "text": "も"
+          },
+          {
+            "text": "分",
+            "reading": "わ",
+            "kind": "word"
+          },
+          {
+            "text": "からなくなってしまった。"
+          }
+        ],
+        "lookup": "分から"
+      }
+    ],
+    "sentenceNote": [
+      "Core: Toshio ended up understanding nothing because he didn't study well at the most important part.",
+      "Structure: は marks Toshio as topic; 一番大事なところで sets the crucial point, and the から clause gives the reason before the main result 何も分からなくなってしまった.",
+      "Nuance: 〜てしまった adds a regretful or unfortunate nuance to the outcome."
+    ],
+    "createdAt": "2026-12-14T03:06:53.299Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:06:53.299Z",
+    "latencyMs": 61541,
+    "inputTokens": 982,
+    "outputTokens": 5544,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"としおは・いちばんだいじなところで・よくべんきょうしなかったから・なにもわからなくなってしまった。\",\n  \"natural\": \"Because Toshio didn't study well at the most important part, he ended up understanding nothing.\",\n  \"naturalParts\": [\n    { \"text\": \"Because \", \"chunk\": 3 },\n    { \"text\": \"Toshio\", \"chunk\": 1 },\n    { \"text\": \" didn't study well \", \"chunk\": 3 },\n    { \"text\": \"at the most important part, \", \"chunk\": 2 },\n    { \"text\": \"he ended up understanding nothing.\", \"chunk\": 4 }\n  ],\n  \"raw\": \"Toshio (topic) | at the most important part | because (he) did not study well | ended up understanding nothing\",\n  \"chunks\": [\n    {\n      \"jp\": \"利男は\",\n      \"kana\": \"としおは\",\n      \"gloss\": \"Toshio (topic)\",\n      \"role\": \"topic\",\n      \"color\": 1,\n      \"lookup\": \"利男\",\n      \"note\": \"利男 is a male name; は marks it as the topic.\",\n      \"construction\": [\n        { \"jp\": \"利男\", \"en\": \"male name Toshio\" },\n        { \"jp\": \"は\", \"en\": \"topic marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"利男は学生です。\", \"en\": \"Toshio is a student.\" },\n        { \"jp\": \"利男は東京に住んでいます。\", \"en\": \"Toshio lives in Tokyo.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"利男\", \"reading\": \"としお\", \"kind\": \"name\" },\n        { \"text\": \"は\" }\n      ]\n    },\n    {\n      \"jp\": \"一番大事なところで\",\n      \"kana\": \"いちばんだいじなところで\",\n      \"gloss\": \"at the most important part\",\n      \"role\": \"location\",\n      \"color\": 2,\n      \"lookup\": \"大事\",\n      \"note\": \"一番 + 大事な + ところ + で marks the most important part or point as the setting.\",\n      \"construction\": [\n        { \"jp\": \"一番\", \"en\": \"number one; most\" },\n        { \"jp\": \"大事な\", \"en\": \"important (na-adjective)\" },\n        { \"jp\": \"ところ\", \"en\": \"part; point\" },\n        { \"jp\": \"で\", \"en\": \"location/context particle\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"ここが一番大事なところです。\", \"en\": \"This is the most important part.\" },\n        { \"jp\": \"一番大事なところを復習した。\", \"en\": \"I reviewed the most important part.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"一番\", \"reading\": \"いちばん\", \"kind\": \"word\" },\n        { \"text\": \"大事\", \"reading\": \"だいじ\", \"kind\": \"word\" },\n        { \"text\": \"なところで\" }\n      ]\n    },\n    {\n      \"jp\": \"よく勉強しなかったから\",\n      \"kana\": \"よくべんきょうしなかったから\",\n      \"gloss\": \"because (he) did not study well\",\n      \"role\": \"cause\",\n      \"color\": 3,\n      \"lookup\": \"勉強\",\n      \"note\": \"Past negative しなかった plus から gives the reason; よく with a negative means 'not well/not enough'.\",\n      \"construction\": [\n        { \"jp\": \"よく\", \"en\": \"well; sufficiently\" },\n        { \"jp\": \"勉強しなかった\", \"en\": \"did not study (past negative)\" },\n        { \"jp\": \"から\", \"en\": \"because\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"勉強しなかったから、試験に落ちた。\", \"en\": \"Because I didn't study, I failed the exam.\" },\n        { \"jp\": \"よく復習しなかったから、忘れてしまった。\", \"en\": \"Because I didn't review well, I forgot it.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"よく\" },\n        { \"text\": \"勉強\", \"reading\": \"べんきょう\", \"kind\": \"word\" },\n        { \"text\": \"しなかったから\" }\n      ]\n    },\n    {\n      \"jp\": \"何も分からなくなってしまった\",\n      \"kana\": \"なにもわからなくなってしまった\",\n      \"gloss\": \"ended up understanding nothing\",\n      \"role\": \"predicate\",\n      \"color\": 4,\n      \"lookup\": \"分から\",\n      \"note\": \"何も with a negative predicate means 'nothing'; 分からなくなって = became unable to understand; しまった adds unfortunate completion.\",\n      \"construction\": [\n        { \"jp\": \"何も\", \"en\": \"nothing (with negative)\" },\n        { \"jp\": \"分からなく\", \"en\": \"unable to understand (negative form)\" },\n        { \"jp\": \"なって\", \"en\": \"become (te-form)\" },\n        { \"jp\": \"しまった\", \"en\": \"ended up; unfortunately\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"説明が難しすぎて、何も分からなくなってしまった。\", \"en\": \"The explanation was too difficult, and I ended up understanding nothing.\" },\n        { \"jp\": \"日本語が分からなくなってしまった。\", \"en\": \"I ended up not understanding Japanese.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"何\", \"reading\": \"なに\", \"kind\": \"word\" },\n        { \"text\": \"も\" },\n        { \"text\": \"分\", \"reading\": \"わ\", \"kind\": \"word\" },\n        { \"text\": \"からなくなってしまった\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: Toshio ended up understanding nothing because he didn't study well at the most important part.\",\n    \"Structure: は marks Toshio as topic; 一番大事なところで sets the crucial point, and the から clause gives the reason before the main result 何も分からなくなってしまった.\",\n    \"Nuance: 〜てしまった adds a regretful or unfortunate nuance to the outcome.\"\n  ]\n}"
+}

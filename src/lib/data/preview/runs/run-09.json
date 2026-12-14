@@ -1,0 +1,234 @@
+{
+  "id": "run-09",
+  "title": "日本語では文脈から分かることは原則として言わないのである。",
+  "session": {
+    "id": "ai-1797217856076",
+    "sentence": "日本語では文脈から分かることは原則として言わないのである。",
+    "reading": "にほんごでは・ぶんみゃくからわかることは・げんそくとして・いわないのである。",
+    "natural": "In Japanese, as a rule, what can be understood from context is not said.",
+    "naturalParts": [
+      {
+        "text": "In Japanese, ",
+        "chunk": 1
+      },
+      {
+        "text": "as a rule, ",
+        "chunk": 3
+      },
+      {
+        "text": "what can be understood from context ",
+        "chunk": 2
+      },
+      {
+        "text": "is not said.",
+        "chunk": 4
+      }
+    ],
+    "raw": "in Japanese | what is understood from context | as a rule | are not said",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "日本語では",
+        "kana": "にほんごでは",
+        "gloss": "in Japanese",
+        "role": "topic",
+        "color": 1,
+        "note": "では marks 日本語 as the topic/frame: “in Japanese.”",
+        "construction": [
+          {
+            "jp": "日本語",
+            "en": "Japanese (language)"
+          },
+          {
+            "jp": "で",
+            "en": "in / by means of"
+          },
+          {
+            "jp": "は",
+            "en": "topic marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "日本語ではこの表現をよく使います。",
+            "en": "In Japanese, this expression is often used."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "日本語",
+            "reading": "にほんご",
+            "kind": "word"
+          },
+          {
+            "text": "では"
+          }
+        ],
+        "lookup": "日本語"
+      },
+      {
+        "n": 2,
+        "jp": "文脈から分かることは",
+        "kana": "ぶんみゃくからわかることは",
+        "gloss": "what is understood from context",
+        "role": "object",
+        "color": 2,
+        "note": "は topicalizes the object of 言わない; から marks the source of understanding.",
+        "construction": [
+          {
+            "jp": "文脈",
+            "en": "context"
+          },
+          {
+            "jp": "から",
+            "en": "from"
+          },
+          {
+            "jp": "分かる",
+            "en": "be understood"
+          },
+          {
+            "jp": "こと",
+            "en": "thing / nominalizer"
+          },
+          {
+            "jp": "は",
+            "en": "topic/object marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "文脈から分かることは言わなくてもいい。",
+            "en": "Things understood from context need not be said."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "文脈",
+            "reading": "ぶんみゃく",
+            "kind": "word"
+          },
+          {
+            "text": "から"
+          },
+          {
+            "text": "分",
+            "reading": "わ",
+            "kind": "word"
+          },
+          {
+            "text": "かることは"
+          }
+        ],
+        "lookup": "文脈"
+      },
+      {
+        "n": 3,
+        "jp": "原則として",
+        "kana": "げんそくとして",
+        "gloss": "as a rule",
+        "role": "adverb",
+        "color": 3,
+        "note": "Set phrase: 原則 (principle) + として (as).",
+        "construction": [
+          {
+            "jp": "原則",
+            "en": "principle / general rule"
+          },
+          {
+            "jp": "として",
+            "en": "as"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "原則として、ここでは写真を撮れません。",
+            "en": "As a rule, photography is not allowed here."
+          },
+          {
+            "jp": "原則として、参加は自由です。",
+            "en": "As a rule, participation is optional."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "原則",
+            "reading": "げんそく",
+            "kind": "word"
+          },
+          {
+            "text": "として"
+          }
+        ],
+        "lookup": "原則"
+      },
+      {
+        "n": 4,
+        "jp": "言わないのである。",
+        "kana": "いわないのである",
+        "gloss": "are not said",
+        "role": "predicate",
+        "color": 4,
+        "note": "言わない + の + である gives a formal, explanatory statement.",
+        "construction": [
+          {
+            "jp": "言う",
+            "en": "say"
+          },
+          {
+            "jp": "言わない",
+            "en": "do not say"
+          },
+          {
+            "jp": "の",
+            "en": "explanatory nominalizer"
+          },
+          {
+            "jp": "である",
+            "en": "formal copula"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "余計なことは言わないのである。",
+            "en": "One does not say unnecessary things."
+          },
+          {
+            "jp": "彼は決して文句を言わないのである。",
+            "en": "He never complains."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "言",
+            "reading": "い",
+            "kind": "word"
+          },
+          {
+            "text": "わないのである。"
+          }
+        ],
+        "lookup": "言わない"
+      }
+    ],
+    "sentenceNote": [
+      "Core: In Japanese, information recoverable from context is generally left unsaid.",
+      "Structure: では frames the language, 文脈から分かることは marks the content not stated, 原則として sets the general rule, and 言わないのである supplies the formal predicate.",
+      "Nuance: The のである ending sounds explanatory and assertive, presenting the point as a general principle."
+    ],
+    "createdAt": "2026-12-14T03:10:56.076Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:10:56.076Z",
+    "latencyMs": 69478,
+    "inputTokens": 976,
+    "outputTokens": 6511,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"にほんごでは・ぶんみゃくからわかることは・げんそくとして・いわないのである。\",\n  \"natural\": \"In Japanese, as a rule, what can be understood from context is not said.\",\n  \"naturalParts\": [\n    { \"text\": \"In Japanese, \", \"chunk\": 1 },\n    { \"text\": \"as a rule, \", \"chunk\": 3 },\n    { \"text\": \"what can be understood from context \", \"chunk\": 2 },\n    { \"text\": \"is not said.\", \"chunk\": 4 }\n  ],\n  \"raw\": \"in Japanese | what is understood from context | as a rule | are not said\",\n  \"chunks\": [\n    {\n      \"jp\": \"日本語では\",\n      \"kana\": \"にほんごでは\",\n      \"gloss\": \"in Japanese\",\n      \"role\": \"topic\",\n      \"color\": 1,\n      \"lookup\": \"日本語\",\n      \"note\": \"では marks 日本語 as the topic/frame: “in Japanese.”\",\n      \"construction\": [\n        { \"jp\": \"日本語\", \"en\": \"Japanese (language)\" },\n        { \"jp\": \"で\", \"en\": \"in / by means of\" },\n        { \"jp\": \"は\", \"en\": \"topic marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"日本語ではこの表現をよく使います。\", \"en\": \"In Japanese, this expression is often used.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"日本語\", \"reading\": \"にほんご\", \"kind\": \"word\" },\n        { \"text\": \"では\" }\n      ]\n    },\n    {\n      \"jp\": \"文脈から分かることは\",\n      \"kana\": \"ぶんみゃくからわかることは\",\n      \"gloss\": \"what is understood from context\",\n      \"role\": \"object\",\n      \"color\": 2,\n      \"lookup\": \"文脈\",\n      \"note\": \"は topicalizes the object of 言わない; から marks the source of understanding.\",\n      \"construction\": [\n        { \"jp\": \"文脈\", \"en\": \"context\" },\n        { \"jp\": \"から\", \"en\": \"from\" },\n        { \"jp\": \"分かる\", \"en\": \"be understood\" },\n        { \"jp\": \"こと\", \"en\": \"thing / nominalizer\" },\n        { \"jp\": \"は\", \"en\": \"topic/object marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"文脈から分かることは言わなくてもいい。\", \"en\": \"Things understood from context need not be said.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"文脈\", \"reading\": \"ぶんみゃく\", \"kind\": \"word\" },\n        { \"text\": \"から\" },\n        { \"text\": \"分\", \"reading\": \"わ\", \"kind\": \"word\" },\n        { \"text\": \"かることは\" }\n      ]\n    },\n    {\n      \"jp\": \"原則として\",\n      \"kana\": \"げんそくとして\",\n      \"gloss\": \"as a rule\",\n      \"role\": \"adverb\",\n      \"color\": 3,\n      \"lookup\": \"原則\",\n      \"note\": \"Set phrase: 原則 (principle) + として (as).\",\n      \"construction\": [\n        { \"jp\": \"原則\", \"en\": \"principle / general rule\" },\n        { \"jp\": \"として\", \"en\": \"as\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"原則として、ここでは写真を撮れません。\", \"en\": \"As a rule, photography is not allowed here.\" },\n        { \"jp\": \"原則として、参加は自由です。\", \"en\": \"As a rule, participation is optional.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"原則\", \"reading\": \"げんそく\", \"kind\": \"word\" },\n        { \"text\": \"として\" }\n      ]\n    },\n    {\n      \"jp\": \"言わないのである\",\n      \"kana\": \"いわないのである\",\n      \"gloss\": \"are not said\",\n      \"role\": \"predicate\",\n      \"color\": 4,\n      \"lookup\": \"言わない\",\n      \"note\": \"言わない + の + である gives a formal, explanatory statement.\",\n      \"construction\": [\n        { \"jp\": \"言う\", \"en\": \"say\" },\n        { \"jp\": \"言わない\", \"en\": \"do not say\" },\n        { \"jp\": \"の\", \"en\": \"explanatory nominalizer\" },\n        { \"jp\": \"である\", \"en\": \"formal copula\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"余計なことは言わないのである。\", \"en\": \"One does not say unnecessary things.\" },\n        { \"jp\": \"彼は決して文句を言わないのである。\", \"en\": \"He never complains.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"言\", \"reading\": \"い\", \"kind\": \"word\" },\n        { \"text\": \"わないのである\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: In Japanese, information recoverable from context is generally left unsaid.\",\n    \"Structure: では frames the language, 文脈から分かることは marks the content not stated, 原則として sets the general rule, and 言わないのである supplies the formal predicate.\",\n    \"Nuance: The のである ending sounds explanatory and assertive, presenting the point as a general principle.\"\n  ]\n}"
+}

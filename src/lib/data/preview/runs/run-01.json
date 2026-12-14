@@ -1,0 +1,173 @@
+{
+  "id": "run-01",
+  "title": "日本語の先生は日本人だったりアメリカ人だったりします。",
+  "session": {
+    "id": "ai-1797217042368",
+    "sentence": "日本語の先生は日本人だったりアメリカ人だったりします。",
+    "reading": "にほんごのせんせいは・にほんじんだったり・アメリカじんだったりします",
+    "natural": "Japanese-language teachers are sometimes Japanese and sometimes American.",
+    "naturalParts": [
+      {
+        "text": "Japanese-language teachers ",
+        "chunk": 1
+      },
+      {
+        "text": "are sometimes Japanese ",
+        "chunk": 2
+      },
+      {
+        "text": "and sometimes American.",
+        "chunk": 3
+      }
+    ],
+    "raw": "as for Japanese-language teachers | sometimes Japanese | sometimes American (polite)",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "日本語の先生は",
+        "kana": "にほんごのせんせいは",
+        "gloss": "as for Japanese-language teachers",
+        "role": "topic",
+        "color": 1,
+        "note": "の links 日本語 to 先生, and は marks the topic of the sentence.",
+        "construction": [
+          {
+            "jp": "日本語",
+            "en": "Japanese language"
+          },
+          {
+            "jp": "の",
+            "en": "modifying particle: Japanese-language"
+          },
+          {
+            "jp": "先生",
+            "en": "teacher"
+          },
+          {
+            "jp": "は",
+            "en": "topic marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "日本語の先生はやさしいです。",
+            "en": "The Japanese-language teacher is kind."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "日本語",
+            "reading": "にほんご",
+            "kind": "word"
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "先生",
+            "reading": "せんせい",
+            "kind": "word"
+          },
+          {
+            "text": "は"
+          }
+        ],
+        "lookup": "先生"
+      },
+      {
+        "n": 2,
+        "jp": "日本人だったり",
+        "kana": "にほんじんだったり",
+        "gloss": "sometimes (they) are Japanese",
+        "role": "predicate",
+        "color": 2,
+        "note": "だったり presents one alternative state in the paired だったり…だったり pattern.",
+        "construction": [
+          {
+            "jp": "日本人",
+            "en": "Japanese person"
+          },
+          {
+            "jp": "だったり",
+            "en": "is sometimes / is one possibility"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "天気は晴れだったり雨だったりします。",
+            "en": "The weather is sometimes sunny and sometimes rainy."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "日本人",
+            "reading": "にほんじん",
+            "kind": "word"
+          },
+          {
+            "text": "だったり"
+          }
+        ],
+        "lookup": "日本人"
+      },
+      {
+        "n": 3,
+        "jp": "アメリカ人だったりします。",
+        "kana": "アメリカじんだったりします",
+        "gloss": "sometimes (they) are American; do (alternate)",
+        "role": "predicate",
+        "color": 3,
+        "note": "This second だったり pairs with します to close the polite alternating pattern.",
+        "construction": [
+          {
+            "jp": "アメリカ人",
+            "en": "American person"
+          },
+          {
+            "jp": "だったりします",
+            "en": "are sometimes (polite)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "この店の店員はアメリカ人だったりします。",
+            "en": "The staff at this shop are sometimes American."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "アメリカ"
+          },
+          {
+            "text": "人",
+            "reading": "じん",
+            "kind": "word"
+          },
+          {
+            "text": "だったりします。"
+          }
+        ],
+        "lookup": "アメリカ人"
+      }
+    ],
+    "sentenceNote": [
+      "Core: Japanese-language teachers are sometimes Japanese and sometimes American.",
+      "Structure: 日本語の先生は sets the topic, while the paired だったり…だったりします presents two alternating possibilities politely.",
+      "Nuance: This pattern describes an occasional or variable state, not a fixed rule, and sounds conversational and inclusive."
+    ],
+    "createdAt": "2026-12-14T02:57:22.368Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T02:57:22.368Z",
+    "latencyMs": 38922,
+    "inputTokens": 973,
+    "outputTokens": 3005,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"にほんごのせんせいは・にほんじんだったり・アメリカじんだったりします\",\n  \"natural\": \"Japanese-language teachers are sometimes Japanese and sometimes American.\",\n  \"naturalParts\": [\n    { \"text\": \"Japanese-language teachers \", \"chunk\": 1 },\n    { \"text\": \"are sometimes Japanese \", \"chunk\": 2 },\n    { \"text\": \"and sometimes American.\", \"chunk\": 3 }\n  ],\n  \"raw\": \"as for Japanese-language teachers | sometimes Japanese | sometimes American (polite)\",\n  \"chunks\": [\n    {\n      \"jp\": \"日本語の先生は\",\n      \"kana\": \"にほんごのせんせいは\",\n      \"gloss\": \"as for Japanese-language teachers\",\n      \"role\": \"topic\",\n      \"color\": 1,\n      \"lookup\": \"先生\",\n      \"note\": \"の links 日本語 to 先生, and は marks the topic of the sentence.\",\n      \"construction\": [\n        { \"jp\": \"日本語\", \"en\": \"Japanese language\" },\n        { \"jp\": \"の\", \"en\": \"modifying particle: Japanese-language\" },\n        { \"jp\": \"先生\", \"en\": \"teacher\" },\n        { \"jp\": \"は\", \"en\": \"topic marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"日本語の先生はやさしいです。\", \"en\": \"The Japanese-language teacher is kind.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"日本語\", \"reading\": \"にほんご\", \"kind\": \"word\" },\n        { \"text\": \"の\" },\n        { \"text\": \"先生\", \"reading\": \"せんせい\", \"kind\": \"word\" },\n        { \"text\": \"は\" }\n      ]\n    },\n    {\n      \"jp\": \"日本人だったり\",\n      \"kana\": \"にほんじんだったり\",\n      \"gloss\": \"sometimes (they) are Japanese\",\n      \"role\": \"predicate\",\n      \"color\": 2,\n      \"lookup\": \"日本人\",\n      \"note\": \"だったり presents one alternative state in the paired だったり…だったり pattern.\",\n      \"construction\": [\n        { \"jp\": \"日本人\", \"en\": \"Japanese person\" },\n        { \"jp\": \"だったり\", \"en\": \"is sometimes / is one possibility\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"天気は晴れだったり雨だったりします。\", \"en\": \"The weather is sometimes sunny and sometimes rainy.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"日本人\", \"reading\": \"にほんじん\", \"kind\": \"word\" },\n        { \"text\": \"だったり\" }\n      ]\n    },\n    {\n      \"jp\": \"アメリカ人だったりします\",\n      \"kana\": \"アメリカじんだったりします\",\n      \"gloss\": \"sometimes (they) are American; do (alternate)\",\n      \"role\": \"predicate\",\n      \"color\": 3,\n      \"lookup\": \"アメリカ人\",\n      \"note\": \"This second だったり pairs with します to close the polite alternating pattern.\",\n      \"construction\": [\n        { \"jp\": \"アメリカ人\", \"en\": \"American person\" },\n        { \"jp\": \"だったりします\", \"en\": \"are sometimes (polite)\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"この店の店員はアメリカ人だったりします。\", \"en\": \"The staff at this shop are sometimes American.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"アメリカ\" },\n        { \"text\": \"人\", \"reading\": \"じん\", \"kind\": \"word\" },\n        { \"text\": \"だったりします\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: Japanese-language teachers are sometimes Japanese and sometimes American.\",\n    \"Structure: 日本語の先生は sets the topic, while the paired だったり…だったりします presents two alternating possibilities politely.\",\n    \"Nuance: This pattern describes an occasional or variable state, not a fixed rule, and sounds conversational and inclusive.\"\n  ]\n}"
+}

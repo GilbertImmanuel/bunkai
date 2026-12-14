@@ -1,0 +1,247 @@
+{
+  "id": "run-03",
+  "title": "土田は幸子が自分を愛していることを知らなかった。",
+  "session": {
+    "id": "ai-1797217466133",
+    "sentence": "土田は幸子が自分を愛していることを知らなかった。",
+    "reading": "つちだは・さちこが・じぶんをあいしていることを・しらなかった。",
+    "natural": "Tsuchida didn't know that Sachiko loved him.",
+    "naturalParts": [
+      {
+        "text": "Tsuchida ",
+        "chunk": 1
+      },
+      {
+        "text": "didn't know ",
+        "chunk": 4
+      },
+      {
+        "text": "that ",
+        "chunk": 3
+      },
+      {
+        "text": "Sachiko ",
+        "chunk": 2
+      },
+      {
+        "text": "loved ",
+        "chunk": 3
+      },
+      {
+        "text": "him",
+        "chunk": 3
+      },
+      {
+        "text": ".",
+        "chunk": 4
+      }
+    ],
+    "raw": "Tsuchida (topic) | Sachiko (subject) | that (Sachiko) loves himself | did not know.",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "土田は",
+        "kana": "つちだは",
+        "gloss": "Tsuchida (topic)",
+        "role": "topic",
+        "color": 1,
+        "note": "Proper name marked as the main topic by は.",
+        "construction": [
+          {
+            "jp": "土田",
+            "en": "Tsuchida (surname)"
+          },
+          {
+            "jp": "は",
+            "en": "topic marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "土田は先生です。",
+            "en": "Tsuchida is a teacher."
+          },
+          {
+            "jp": "土田は来ませんでした。",
+            "en": "Tsuchida did not come."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "土田",
+            "reading": "つちだ",
+            "kind": "name"
+          },
+          {
+            "text": "は"
+          }
+        ],
+        "lookup": "土田"
+      },
+      {
+        "n": 2,
+        "jp": "幸子が",
+        "kana": "さちこが",
+        "gloss": "Sachiko (subject)",
+        "role": "subject",
+        "color": 2,
+        "note": "が marks Sachiko as the subject of the embedded clause.",
+        "construction": [
+          {
+            "jp": "幸子",
+            "en": "Sachiko (given name)"
+          },
+          {
+            "jp": "が",
+            "en": "subject marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "幸子が来た。",
+            "en": "Sachiko came."
+          },
+          {
+            "jp": "幸子が本を読んでいる。",
+            "en": "Sachiko is reading a book."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "幸子",
+            "reading": "さちこ",
+            "kind": "name"
+          },
+          {
+            "text": "が"
+          }
+        ],
+        "lookup": "幸子"
+      },
+      {
+        "n": 3,
+        "jp": "自分を愛していることを",
+        "kana": "じぶんをあいしていることを",
+        "gloss": "that (Sachiko) loves himself",
+        "role": "object",
+        "color": 3,
+        "note": "自分 refers back to the main subject Tsuchida; こと nominalizes the clause, and を marks it as the object of 知る.",
+        "construction": [
+          {
+            "jp": "自分を",
+            "en": "himself (object of 愛する)"
+          },
+          {
+            "jp": "愛している",
+            "en": "loves"
+          },
+          {
+            "jp": "こと",
+            "en": "the fact that; nominalizer"
+          },
+          {
+            "jp": "を",
+            "en": "object marker for 知る"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "私は彼が自分を愛していることを知らなかった。",
+            "en": "I didn't know that he loved me."
+          },
+          {
+            "jp": "彼女は自分が愛されていることを知っている。",
+            "en": "She knows that she is loved."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "自分",
+            "reading": "じぶん",
+            "kind": "word"
+          },
+          {
+            "text": "を"
+          },
+          {
+            "text": "愛",
+            "reading": "あい",
+            "kind": "word"
+          },
+          {
+            "text": "している"
+          },
+          {
+            "text": "こと"
+          },
+          {
+            "text": "を"
+          }
+        ],
+        "lookup": "愛している"
+      },
+      {
+        "n": 4,
+        "jp": "知らなかった。",
+        "kana": "しらなかった。",
+        "gloss": "did not know",
+        "role": "main verb",
+        "color": 4,
+        "note": "Negative past form of 知る; it is the main predicate.",
+        "construction": [
+          {
+            "jp": "知る",
+            "en": "know"
+          },
+          {
+            "jp": "なかった",
+            "en": "did not (past negative)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "私はそのことを知らなかった。",
+            "en": "I didn't know that."
+          },
+          {
+            "jp": "彼は答えを知らなかった。",
+            "en": "He didn't know the answer."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "知",
+            "reading": "し",
+            "kind": "word"
+          },
+          {
+            "text": "らなかった"
+          },
+          {
+            "text": "。"
+          }
+        ],
+        "lookup": "知らなかった"
+      }
+    ],
+    "sentenceNote": [
+      "Core: Tsuchida did not know that Sachiko loved him.",
+      "Structure: 土田は is the main topic; the clause 幸子が自分を愛している is nominalized by こと and marked by を as the object of 知らなかった.",
+      "Nuance: 自分 points back to the main subject 土田, so the embedded clause is read as Sachiko loving Tsuchida, not Sachiko loving herself."
+    ],
+    "createdAt": "2026-12-14T03:04:26.133Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:04:26.133Z",
+    "latencyMs": 62196,
+    "inputTokens": 975,
+    "outputTokens": 5509,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\"reading\":\"つちだは・さちこが・じぶんをあいしていることを・しらなかった。\",\"natural\":\"Tsuchida didn't know that Sachiko loved him.\",\"naturalParts\":[{\"text\":\"Tsuchida \",\"chunk\":1},{\"text\":\"didn't know \",\"chunk\":4},{\"text\":\"that \",\"chunk\":3},{\"text\":\"Sachiko \",\"chunk\":2},{\"text\":\"loved \",\"chunk\":3},{\"text\":\"him\",\"chunk\":3},{\"text\":\".\",\"chunk\":4}],\"raw\":\"Tsuchida (topic) | Sachiko (subject) | that (Sachiko) loves himself | did not know.\",\"chunks\":[{\"jp\":\"土田は\",\"kana\":\"つちだは\",\"gloss\":\"Tsuchida (topic)\",\"role\":\"topic\",\"color\":1,\"lookup\":\"土田\",\"note\":\"Proper name marked as the main topic by は.\",\"construction\":[{\"jp\":\"土田\",\"en\":\"Tsuchida (surname)\"},{\"jp\":\"は\",\"en\":\"topic marker\"}],\"examples\":[{\"jp\":\"土田は先生です。\",\"en\":\"Tsuchida is a teacher.\"},{\"jp\":\"土田は来ませんでした。\",\"en\":\"Tsuchida did not come.\"}],\"furigana\":[{\"text\":\"土田\",\"reading\":\"つちだ\",\"kind\":\"name\"},{\"text\":\"は\"}]},{\"jp\":\"幸子が\",\"kana\":\"さちこが\",\"gloss\":\"Sachiko (subject)\",\"role\":\"subject\",\"color\":2,\"lookup\":\"幸子\",\"note\":\"が marks Sachiko as the subject of the embedded clause.\",\"construction\":[{\"jp\":\"幸子\",\"en\":\"Sachiko (given name)\"},{\"jp\":\"が\",\"en\":\"subject marker\"}],\"examples\":[{\"jp\":\"幸子が来た。\",\"en\":\"Sachiko came.\"},{\"jp\":\"幸子が本を読んでいる。\",\"en\":\"Sachiko is reading a book.\"}],\"furigana\":[{\"text\":\"幸子\",\"reading\":\"さちこ\",\"kind\":\"name\"},{\"text\":\"が\"}]},{\"jp\":\"自分を愛していることを\",\"kana\":\"じぶんをあいしていることを\",\"gloss\":\"that (Sachiko) loves himself\",\"role\":\"object\",\"color\":3,\"lookup\":\"愛している\",\"note\":\"自分 refers back to the main subject Tsuchida; こと nominalizes the clause, and を marks it as the object of 知る.\",\"construction\":[{\"jp\":\"自分を\",\"en\":\"himself (object of 愛する)\"},{\"jp\":\"愛している\",\"en\":\"loves\"},{\"jp\":\"こと\",\"en\":\"the fact that; nominalizer\"},{\"jp\":\"を\",\"en\":\"object marker for 知る\"}],\"examples\":[{\"jp\":\"私は彼が自分を愛していることを知らなかった。\",\"en\":\"I didn't know that he loved me.\"},{\"jp\":\"彼女は自分が愛されていることを知っている。\",\"en\":\"She knows that she is loved.\"}],\"furigana\":[{\"text\":\"自分\",\"reading\":\"じぶん\",\"kind\":\"word\"},{\"text\":\"を\"},{\"text\":\"愛\",\"reading\":\"あい\",\"kind\":\"word\"},{\"text\":\"している\"},{\"text\":\"こと\"},{\"text\":\"を\"}]},{\"jp\":\"知らなかった。\",\"kana\":\"しらなかった。\",\"gloss\":\"did not know\",\"role\":\"main verb\",\"color\":4,\"lookup\":\"知らなかった\",\"note\":\"Negative past form of 知る; it is the main predicate.\",\"construction\":[{\"jp\":\"知る\",\"en\":\"know\"},{\"jp\":\"なかった\",\"en\":\"did not (past negative)\"}],\"examples\":[{\"jp\":\"私はそのことを知らなかった。\",\"en\":\"I didn't know that.\"},{\"jp\":\"彼は答えを知らなかった。\",\"en\":\"He didn't know the answer.\"}],\"furigana\":[{\"text\":\"知\",\"reading\":\"し\",\"kind\":\"word\"},{\"text\":\"らなかった\"},{\"text\":\"。\"}]}],\"sentenceNote\":[\"Core: Tsuchida did not know that Sachiko loved him.\",\"Structure: 土田は is the main topic; the clause 幸子が自分を愛している is nominalized by こと and marked by を as the object of 知らなかった.\",\"Nuance: 自分 points back to the main subject 土田, so the embedded clause is read as Sachiko loving Tsuchida, not Sachiko loving herself.\"]}"
+}

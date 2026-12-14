@@ -1,0 +1,148 @@
+{
+  "id": "run-04",
+  "title": "ここのところ書籍の価格が上がっている。",
+  "session": {
+    "id": "ai-1797217528338",
+    "sentence": "ここのところ書籍の価格が上がっている。",
+    "reading": "ここのところ・しょせきのかかくが・あがっている。",
+    "natural": "Book prices have been rising lately.",
+    "naturalParts": [
+      {
+        "text": "Book prices ",
+        "chunk": 2
+      },
+      {
+        "text": "have been rising ",
+        "chunk": 3
+      },
+      {
+        "text": "lately.",
+        "chunk": 1
+      }
+    ],
+    "raw": "recently | book prices (subject) | are rising",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "ここのところ",
+        "kana": "ここのところ",
+        "gloss": "recently / these days",
+        "role": "adverb",
+        "color": 1,
+        "note": "Set adverbial phrase meaning 'recently' or 'these days'; it modifies the whole situation.",
+        "construction": [
+          {
+            "jp": "ここのところ",
+            "en": "recently; these days (set adverbial phrase)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "ここのところ忙しいです。",
+            "en": "I have been busy lately."
+          }
+        ],
+        "lookup": "ここのところ"
+      },
+      {
+        "n": 2,
+        "jp": "書籍の価格が",
+        "kana": "しょせきのかかくが",
+        "gloss": "book prices (subject)",
+        "role": "subject",
+        "color": 2,
+        "note": "の links 書籍 to 価格, and が marks the subject of the rise.",
+        "construction": [
+          {
+            "jp": "書籍の価格",
+            "en": "the price(s) of books"
+          },
+          {
+            "jp": "が",
+            "en": "subject marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "書籍の価格が高い。",
+            "en": "Book prices are high."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "書籍",
+            "reading": "しょせき",
+            "kind": "word"
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "価格",
+            "reading": "かかく",
+            "kind": "word"
+          },
+          {
+            "text": "が"
+          }
+        ],
+        "lookup": "書籍"
+      },
+      {
+        "n": 3,
+        "jp": "上がっている。",
+        "kana": "あがっている",
+        "gloss": "are rising / have been rising",
+        "role": "predicate",
+        "color": 3,
+        "note": "上がる 'rise' + ている gives an ongoing state or continuing upward trend.",
+        "construction": [
+          {
+            "jp": "上がる",
+            "en": "to rise; to go up"
+          },
+          {
+            "jp": "〜ている",
+            "en": "ongoing/progressive state"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "物価が上がっている。",
+            "en": "Prices are rising."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "上",
+            "reading": "あ",
+            "kind": "word"
+          },
+          {
+            "text": "がっている。"
+          }
+        ],
+        "lookup": "上がって"
+      }
+    ],
+    "sentenceNote": [
+      "Core: The sentence reports that book prices have been increasing in the recent period.",
+      "Structure: ここのところ sets the recent timeframe, 書籍の価格が marks the subject, and 上がっている presents the ongoing rise.",
+      "Nuance: It is a neutral, factual observation of an ongoing trend, common in news or everyday commentary."
+    ],
+    "createdAt": "2026-12-14T03:05:28.338Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:05:28.338Z",
+    "latencyMs": 41371,
+    "inputTokens": 971,
+    "outputTokens": 3531,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"ここのところ・しょせきのかかくが・あがっている。\",\n  \"natural\": \"Book prices have been rising lately.\",\n  \"naturalParts\": [\n    { \"text\": \"Book prices \", \"chunk\": 2 },\n    { \"text\": \"have been rising \", \"chunk\": 3 },\n    { \"text\": \"lately.\", \"chunk\": 1 }\n  ],\n  \"raw\": \"recently | book prices (subject) | are rising\",\n  \"chunks\": [\n    {\n      \"jp\": \"ここのところ\",\n      \"kana\": \"ここのところ\",\n      \"gloss\": \"recently / these days\",\n      \"role\": \"adverb\",\n      \"color\": 1,\n      \"lookup\": \"ここのところ\",\n      \"note\": \"Set adverbial phrase meaning 'recently' or 'these days'; it modifies the whole situation.\",\n      \"construction\": [\n        { \"jp\": \"ここのところ\", \"en\": \"recently; these days (set adverbial phrase)\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"ここのところ忙しいです。\", \"en\": \"I have been busy lately.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"ここのところ\" }\n      ]\n    },\n    {\n      \"jp\": \"書籍の価格が\",\n      \"kana\": \"しょせきのかかくが\",\n      \"gloss\": \"book prices (subject)\",\n      \"role\": \"subject\",\n      \"color\": 2,\n      \"lookup\": \"書籍\",\n      \"note\": \"の links 書籍 to 価格, and が marks the subject of the rise.\",\n      \"construction\": [\n        { \"jp\": \"書籍の価格\", \"en\": \"the price(s) of books\" },\n        { \"jp\": \"が\", \"en\": \"subject marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"書籍の価格が高い。\", \"en\": \"Book prices are high.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"書籍\", \"reading\": \"しょせき\", \"kind\": \"word\" },\n        { \"text\": \"の\" },\n        { \"text\": \"価格\", \"reading\": \"かかく\", \"kind\": \"word\" },\n        { \"text\": \"が\" }\n      ]\n    },\n    {\n      \"jp\": \"上がっている\",\n      \"kana\": \"あがっている\",\n      \"gloss\": \"are rising / have been rising\",\n      \"role\": \"predicate\",\n      \"color\": 3,\n      \"lookup\": \"上がって\",\n      \"note\": \"上がる 'rise' + ている gives an ongoing state or continuing upward trend.\",\n      \"construction\": [\n        { \"jp\": \"上がる\", \"en\": \"to rise; to go up\" },\n        { \"jp\": \"〜ている\", \"en\": \"ongoing/progressive state\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"物価が上がっている。\", \"en\": \"Prices are rising.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"上\", \"reading\": \"あ\", \"kind\": \"word\" },\n        { \"text\": \"がっている\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: The sentence reports that book prices have been increasing in the recent period.\",\n    \"Structure: ここのところ sets the recent timeframe, 書籍の価格が marks the subject, and 上がっている presents the ongoing rise.\",\n    \"Nuance: It is a neutral, factual observation of an ongoing trend, common in news or everyday commentary.\"\n  ]\n}"
+}

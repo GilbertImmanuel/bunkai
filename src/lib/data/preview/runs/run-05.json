@@ -1,0 +1,258 @@
+{
+  "id": "run-05",
+  "title": "子供が本を読むように面白そうな本を買って来た。",
+  "session": {
+    "id": "ai-1797217569716",
+    "sentence": "子供が本を読むように面白そうな本を買って来た。",
+    "reading": "こどもが・ほんをよむように・おもしろそうなほんを・かってきた。",
+    "natural": "I bought an interesting-looking book so that my child would read it.",
+    "naturalParts": [
+      {
+        "text": "I bought ",
+        "chunk": 4
+      },
+      {
+        "text": "an interesting-looking book ",
+        "chunk": 3
+      },
+      {
+        "text": "so that ",
+        "chunk": 2
+      },
+      {
+        "text": "my child ",
+        "chunk": 1
+      },
+      {
+        "text": "would read it.",
+        "chunk": 2
+      }
+    ],
+    "raw": "child | so that [the child] reads a book | interesting-looking book | bought and came",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "子供が",
+        "kana": "こどもが",
+        "gloss": "child (subject)",
+        "role": "subject",
+        "color": 1,
+        "note": "が marks the subject of 読む inside the ように clause.",
+        "construction": [
+          {
+            "jp": "子供",
+            "en": "child"
+          },
+          {
+            "jp": "が",
+            "en": "subject marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "子供が本を読む。",
+            "en": "The child reads a book."
+          },
+          {
+            "jp": "子供が公園で遊ぶ。",
+            "en": "The child plays in the park."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "子供",
+            "reading": "こども",
+            "kind": "word"
+          },
+          {
+            "text": "が"
+          }
+        ],
+        "lookup": "子供"
+      },
+      {
+        "n": 2,
+        "jp": "本を読むように",
+        "kana": "ほんをよむように",
+        "gloss": "so that [someone] reads a book",
+        "role": "purpose clause",
+        "color": 2,
+        "note": "ように after a verb expresses purpose: 'so that ...'. Here the subject of 読む is 子供.",
+        "construction": [
+          {
+            "jp": "本を",
+            "en": "book (object)"
+          },
+          {
+            "jp": "読む",
+            "en": "read"
+          },
+          {
+            "jp": "ように",
+            "en": "so that"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "子供が読めるように本を買った。",
+            "en": "I bought a book so that my child could read."
+          },
+          {
+            "jp": "忘れないようにメモする。",
+            "en": "I take notes so I don't forget."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "本",
+            "reading": "ほん",
+            "kind": "word"
+          },
+          {
+            "text": "を"
+          },
+          {
+            "text": "読",
+            "reading": "よ",
+            "kind": "word"
+          },
+          {
+            "text": "むように"
+          }
+        ],
+        "lookup": "読む"
+      },
+      {
+        "n": 3,
+        "jp": "面白そうな本を",
+        "kana": "おもしろそうなほんを",
+        "gloss": "an interesting-looking book (object)",
+        "role": "object",
+        "color": 3,
+        "note": "そうな before a noun means 'looks/seems'; を marks the object of 買って来た.",
+        "construction": [
+          {
+            "jp": "面白い",
+            "en": "interesting"
+          },
+          {
+            "jp": "〜そう",
+            "en": "looks ~"
+          },
+          {
+            "jp": "な",
+            "en": "before a noun"
+          },
+          {
+            "jp": "本",
+            "en": "book"
+          },
+          {
+            "jp": "を",
+            "en": "object marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "面白そうな本を買った。",
+            "en": "I bought an interesting-looking book."
+          },
+          {
+            "jp": "おいしそうなケーキを食べたい。",
+            "en": "I want to eat a delicious-looking cake."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "面白",
+            "reading": "おもしろ",
+            "kind": "word"
+          },
+          {
+            "text": "そうな"
+          },
+          {
+            "text": "本",
+            "reading": "ほん",
+            "kind": "word"
+          },
+          {
+            "text": "を"
+          }
+        ],
+        "lookup": "面白そう"
+      },
+      {
+        "n": 4,
+        "jp": "買って来た。",
+        "kana": "かってきた",
+        "gloss": "bought and came (bought and brought back)",
+        "role": "main predicate",
+        "color": 4,
+        "note": "〜て来た indicates doing something and coming back, often 'went and bought / brought'.",
+        "construction": [
+          {
+            "jp": "買って",
+            "en": "buy (te-form)"
+          },
+          {
+            "jp": "来た",
+            "en": "came"
+          },
+          {
+            "jp": "買って来た",
+            "en": "bought and brought back"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "店でパンを買って来た。",
+            "en": "I went to the store and bought bread."
+          },
+          {
+            "jp": "友達を呼んできた。",
+            "en": "I brought my friend."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "買",
+            "reading": "か",
+            "kind": "word"
+          },
+          {
+            "text": "って"
+          },
+          {
+            "text": "来",
+            "reading": "き",
+            "kind": "word"
+          },
+          {
+            "text": "た。"
+          }
+        ],
+        "lookup": "買って来た"
+      }
+    ],
+    "sentenceNote": [
+      "Core: I bought an interesting-looking book so that my child would read it.",
+      "Structure: 子供が本を読むように is a purpose clause ('so that the child reads books'), and 面白そうな本を is the object of 買って来た.",
+      "Nuance: This sounds like a casual, spoken explanation; 買って来た adds the sense of going out and bringing the book back."
+    ],
+    "createdAt": "2026-12-14T03:06:09.716Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:06:09.716Z",
+    "latencyMs": 43572,
+    "inputTokens": 978,
+    "outputTokens": 3814,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\"reading\":\"こどもが・ほんをよむように・おもしろそうなほんを・かってきた。\",\"natural\":\"I bought an interesting-looking book so that my child would read it.\",\"naturalParts\":[{\"text\":\"I bought \",\"chunk\":4},{\"text\":\"an interesting-looking book \",\"chunk\":3},{\"text\":\"so that \",\"chunk\":2},{\"text\":\"my child \",\"chunk\":1},{\"text\":\"would read it.\",\"chunk\":2}],\"raw\":\"child | so that [the child] reads a book | interesting-looking book | bought and came\",\"chunks\":[{\"jp\":\"子供が\",\"kana\":\"こどもが\",\"gloss\":\"child (subject)\",\"role\":\"subject\",\"color\":1,\"lookup\":\"子供\",\"note\":\"が marks the subject of 読む inside the ように clause.\",\"construction\":[{\"jp\":\"子供\",\"en\":\"child\"},{\"jp\":\"が\",\"en\":\"subject marker\"}],\"examples\":[{\"jp\":\"子供が本を読む。\",\"en\":\"The child reads a book.\"},{\"jp\":\"子供が公園で遊ぶ。\",\"en\":\"The child plays in the park.\"}],\"furigana\":[{\"text\":\"子供\",\"reading\":\"こども\",\"kind\":\"word\"},{\"text\":\"が\"}]},{\"jp\":\"本を読むように\",\"kana\":\"ほんをよむように\",\"gloss\":\"so that [someone] reads a book\",\"role\":\"purpose clause\",\"color\":2,\"lookup\":\"読む\",\"note\":\"ように after a verb expresses purpose: 'so that ...'. Here the subject of 読む is 子供.\",\"construction\":[{\"jp\":\"本を\",\"en\":\"book (object)\"},{\"jp\":\"読む\",\"en\":\"read\"},{\"jp\":\"ように\",\"en\":\"so that\"}],\"examples\":[{\"jp\":\"子供が読めるように本を買った。\",\"en\":\"I bought a book so that my child could read.\"},{\"jp\":\"忘れないようにメモする。\",\"en\":\"I take notes so I don't forget.\"}],\"furigana\":[{\"text\":\"本\",\"reading\":\"ほん\",\"kind\":\"word\"},{\"text\":\"を\"},{\"text\":\"読\",\"reading\":\"よ\",\"kind\":\"word\"},{\"text\":\"むように\"}]},{\"jp\":\"面白そうな本を\",\"kana\":\"おもしろそうなほんを\",\"gloss\":\"an interesting-looking book (object)\",\"role\":\"object\",\"color\":3,\"lookup\":\"面白そう\",\"note\":\"そうな before a noun means 'looks/seems'; を marks the object of 買って来た.\",\"construction\":[{\"jp\":\"面白い\",\"en\":\"interesting\"},{\"jp\":\"〜そう\",\"en\":\"looks ~\"},{\"jp\":\"な\",\"en\":\"before a noun\"},{\"jp\":\"本\",\"en\":\"book\"},{\"jp\":\"を\",\"en\":\"object marker\"}],\"examples\":[{\"jp\":\"面白そうな本を買った。\",\"en\":\"I bought an interesting-looking book.\"},{\"jp\":\"おいしそうなケーキを食べたい。\",\"en\":\"I want to eat a delicious-looking cake.\"}],\"furigana\":[{\"text\":\"面白\",\"reading\":\"おもしろ\",\"kind\":\"word\"},{\"text\":\"そうな\"},{\"text\":\"本\",\"reading\":\"ほん\",\"kind\":\"word\"},{\"text\":\"を\"}]},{\"jp\":\"買って来た\",\"kana\":\"かってきた\",\"gloss\":\"bought and came (bought and brought back)\",\"role\":\"main predicate\",\"color\":4,\"lookup\":\"買って来た\",\"note\":\"〜て来た indicates doing something and coming back, often 'went and bought / brought'.\",\"construction\":[{\"jp\":\"買って\",\"en\":\"buy (te-form)\"},{\"jp\":\"来た\",\"en\":\"came\"},{\"jp\":\"買って来た\",\"en\":\"bought and brought back\"}],\"examples\":[{\"jp\":\"店でパンを買って来た。\",\"en\":\"I went to the store and bought bread.\"},{\"jp\":\"友達を呼んできた。\",\"en\":\"I brought my friend.\"}],\"furigana\":[{\"text\":\"買\",\"reading\":\"か\",\"kind\":\"word\"},{\"text\":\"って\"},{\"text\":\"来\",\"reading\":\"き\",\"kind\":\"word\"},{\"text\":\"た\"}]}],\"sentenceNote\":[\"Core: I bought an interesting-looking book so that my child would read it.\",\"Structure: 子供が本を読むように is a purpose clause ('so that the child reads books'), and 面白そうな本を is the object of 買って来た.\",\"Nuance: This sounds like a casual, spoken explanation; 買って来た adds the sense of going out and bringing the book back.\"]}"
+}

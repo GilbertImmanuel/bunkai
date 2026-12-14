@@ -1,0 +1,247 @@
+{
+  "id": "run-08",
+  "title": "暴動すら起こりかねないような緊迫した情況だった。",
+  "session": {
+    "id": "ai-1797217745573",
+    "sentence": "暴動すら起こりかねないような緊迫した情況だった。",
+    "reading": "ぼうどうすら・おこりかねないような・きんぱくした・じょうきょうだった。",
+    "natural": "It was such a tense situation that even a riot could break out.",
+    "naturalParts": [
+      {
+        "text": "It was ",
+        "chunk": 4
+      },
+      {
+        "text": "such a ",
+        "chunk": 2
+      },
+      {
+        "text": "tense ",
+        "chunk": 3
+      },
+      {
+        "text": "situation ",
+        "chunk": 4
+      },
+      {
+        "text": "that ",
+        "chunk": 2
+      },
+      {
+        "text": "even a riot ",
+        "chunk": 1
+      },
+      {
+        "text": "could break out.",
+        "chunk": 2
+      }
+    ],
+    "raw": "even a riot | could possibly happen, such that | tense | was a situation",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "暴動すら",
+        "kana": "ぼうどうすら",
+        "gloss": "even a riot",
+        "role": "subject",
+        "color": 1,
+        "note": "すら means 'even' and here replaces が, making 暴動 the focus/subject of the potential clause.",
+        "construction": [
+          {
+            "jp": "暴動",
+            "en": "riot"
+          },
+          {
+            "jp": "すら",
+            "en": "even (focus particle replacing が)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "子どもすら知っている。",
+            "en": "Even a child knows."
+          },
+          {
+            "jp": "彼は自分の名前すら書けない。",
+            "en": "He cannot even write his own name."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "暴",
+            "reading": "ぼう",
+            "kind": "word"
+          },
+          {
+            "text": "動",
+            "reading": "どう",
+            "kind": "word"
+          },
+          {
+            "text": "すら"
+          }
+        ],
+        "lookup": "暴動"
+      },
+      {
+        "n": 2,
+        "jp": "起こりかねないような",
+        "kana": "おこりかねないような",
+        "gloss": "could possibly happen, such that",
+        "role": "embedded predicate",
+        "color": 2,
+        "note": "〜かねない means 'there is a risk that...'; ような makes the whole clause modify 緊迫した情況.",
+        "construction": [
+          {
+            "jp": "起こる → 起こり",
+            "en": "stem of 'to happen'"
+          },
+          {
+            "jp": "かねない",
+            "en": "there is a risk/possibility that..."
+          },
+          {
+            "jp": "ような",
+            "en": "such that; links to the following noun phrase"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "このままでは事故が起こりかねない。",
+            "en": "If things continue like this, an accident could happen."
+          },
+          {
+            "jp": "誰でもできるような問題だ。",
+            "en": "It is a problem that anyone could solve."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "起",
+            "reading": "お",
+            "kind": "word"
+          },
+          {
+            "text": "こり"
+          },
+          {
+            "text": "かねない"
+          },
+          {
+            "text": "ような"
+          }
+        ],
+        "lookup": "起こり"
+      },
+      {
+        "n": 3,
+        "jp": "緊迫した",
+        "kana": "きんぱくした",
+        "gloss": "tense; strained",
+        "role": "modifier",
+        "color": 3,
+        "note": "緊迫した is the past/attributive form of 緊迫する, modifying 情況.",
+        "construction": [
+          {
+            "jp": "緊迫する",
+            "en": "to become tense/strained"
+          },
+          {
+            "jp": "した",
+            "en": "past/attributive form modifying a noun"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "緊迫した空気が流れている。",
+            "en": "A tense atmosphere hangs in the air."
+          },
+          {
+            "jp": "両国の関係は緊迫している。",
+            "en": "Relations between the two countries are tense."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "緊",
+            "reading": "きん",
+            "kind": "word"
+          },
+          {
+            "text": "迫",
+            "reading": "ぱく",
+            "kind": "word"
+          },
+          {
+            "text": "した"
+          }
+        ],
+        "lookup": "緊迫"
+      },
+      {
+        "n": 4,
+        "jp": "情況だった。",
+        "kana": "じょうきょうだった",
+        "gloss": "was a situation",
+        "role": "main predicate",
+        "color": 4,
+        "note": "情況だった is the main clause: 'was a situation'; だった is the past copula.",
+        "construction": [
+          {
+            "jp": "情況",
+            "en": "situation"
+          },
+          {
+            "jp": "だった",
+            "en": "was (past copula)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "当時の情況は厳しかった。",
+            "en": "The situation at that time was severe."
+          },
+          {
+            "jp": "それは特殊な情況だった。",
+            "en": "That was a special situation."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "情",
+            "reading": "じょう",
+            "kind": "word"
+          },
+          {
+            "text": "況",
+            "reading": "きょう",
+            "kind": "word"
+          },
+          {
+            "text": "だった。"
+          }
+        ],
+        "lookup": "情況"
+      }
+    ],
+    "sentenceNote": [
+      "Core: The speaker describes a moment so strained that a riot is a real possibility.",
+      "Structure: 暴動すら marks 'even a riot' as the subject/focus of 起こりかねない; ような links that potential clause to 緊迫した情況, and 情況だった closes with the past copula.",
+      "Nuance: かねない carries a warning-like sense of undesirable possibility, so the tone is anxious rather than neutral."
+    ],
+    "createdAt": "2026-12-14T03:09:05.573Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:09:05.573Z",
+    "latencyMs": 110500,
+    "inputTokens": 976,
+    "outputTokens": 9420,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"ぼうどうすら・おこりかねないような・きんぱくした・じょうきょうだった。\",\n  \"natural\": \"It was such a tense situation that even a riot could break out.\",\n  \"naturalParts\": [\n    { \"text\": \"It was \", \"chunk\": 4 },\n    { \"text\": \"such a \", \"chunk\": 2 },\n    { \"text\": \"tense \", \"chunk\": 3 },\n    { \"text\": \"situation \", \"chunk\": 4 },\n    { \"text\": \"that \", \"chunk\": 2 },\n    { \"text\": \"even a riot \", \"chunk\": 1 },\n    { \"text\": \"could break out.\", \"chunk\": 2 }\n  ],\n  \"raw\": \"even a riot | could possibly happen, such that | tense | was a situation\",\n  \"chunks\": [\n    {\n      \"jp\": \"暴動すら\",\n      \"kana\": \"ぼうどうすら\",\n      \"gloss\": \"even a riot\",\n      \"role\": \"subject\",\n      \"color\": 1,\n      \"lookup\": \"暴動\",\n      \"note\": \"すら means 'even' and here replaces が, making 暴動 the focus/subject of the potential clause.\",\n      \"construction\": [\n        { \"jp\": \"暴動\", \"en\": \"riot\" },\n        { \"jp\": \"すら\", \"en\": \"even (focus particle replacing が)\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"子どもすら知っている。\", \"en\": \"Even a child knows.\" },\n        { \"jp\": \"彼は自分の名前すら書けない。\", \"en\": \"He cannot even write his own name.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"暴\", \"reading\": \"ぼう\", \"kind\": \"word\" },\n        { \"text\": \"動\", \"reading\": \"どう\", \"kind\": \"word\" },\n        { \"text\": \"すら\" }\n      ]\n    },\n    {\n      \"jp\": \"起こりかねないような\",\n      \"kana\": \"おこりかねないような\",\n      \"gloss\": \"could possibly happen, such that\",\n      \"role\": \"embedded predicate\",\n      \"color\": 2,\n      \"lookup\": \"起こり\",\n      \"note\": \"〜かねない means 'there is a risk that...'; ような makes the whole clause modify 緊迫した情況.\",\n      \"construction\": [\n        { \"jp\": \"起こる → 起こり\", \"en\": \"stem of 'to happen'\" },\n        { \"jp\": \"かねない\", \"en\": \"there is a risk/possibility that...\" },\n        { \"jp\": \"ような\", \"en\": \"such that; links to the following noun phrase\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"このままでは事故が起こりかねない。\", \"en\": \"If things continue like this, an accident could happen.\" },\n        { \"jp\": \"誰でもできるような問題だ。\", \"en\": \"It is a problem that anyone could solve.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"起\", \"reading\": \"お\", \"kind\": \"word\" },\n        { \"text\": \"こり\" },\n        { \"text\": \"かねない\" },\n        { \"text\": \"ような\" }\n      ]\n    },\n    {\n      \"jp\": \"緊迫した\",\n      \"kana\": \"きんぱくした\",\n      \"gloss\": \"tense; strained\",\n      \"role\": \"modifier\",\n      \"color\": 3,\n      \"lookup\": \"緊迫\",\n      \"note\": \"緊迫した is the past/attributive form of 緊迫する, modifying 情況.\",\n      \"construction\": [\n        { \"jp\": \"緊迫する\", \"en\": \"to become tense/strained\" },\n        { \"jp\": \"した\", \"en\": \"past/attributive form modifying a noun\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"緊迫した空気が流れている。\", \"en\": \"A tense atmosphere hangs in the air.\" },\n        { \"jp\": \"両国の関係は緊迫している。\", \"en\": \"Relations between the two countries are tense.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"緊\", \"reading\": \"きん\", \"kind\": \"word\" },\n        { \"text\": \"迫\", \"reading\": \"ぱく\", \"kind\": \"word\" },\n        { \"text\": \"した\" }\n      ]\n    },\n    {\n      \"jp\": \"情況だった\",\n      \"kana\": \"じょうきょうだった\",\n      \"gloss\": \"was a situation\",\n      \"role\": \"main predicate\",\n      \"color\": 4,\n      \"lookup\": \"情況\",\n      \"note\": \"情況だった is the main clause: 'was a situation'; だった is the past copula.\",\n      \"construction\": [\n        { \"jp\": \"情況\", \"en\": \"situation\" },\n        { \"jp\": \"だった\", \"en\": \"was (past copula)\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"当時の情況は厳しかった。\", \"en\": \"The situation at that time was severe.\" },\n        { \"jp\": \"それは特殊な情況だった。\", \"en\": \"That was a special situation.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"情\", \"reading\": \"じょう\", \"kind\": \"word\" },\n        { \"text\": \"況\", \"reading\": \"きょう\", \"kind\": \"word\" },\n        { \"text\": \"だった\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: The speaker describes a moment so strained that a riot is a real possibility.\",\n    \"Structure: 暴動すら marks 'even a riot' as the subject/focus of 起こりかねない; ような links that potential clause to 緊迫した情況, and 情況だった closes with the past copula.\",\n    \"Nuance: かねない carries a warning-like sense of undesirable possibility, so the tone is anxious rather than neutral.\"\n  ]\n}"
+}

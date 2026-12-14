@@ -1,0 +1,236 @@
+{
+  "id": "run-02",
+  "title": "手紙を書くか電話をかけるかどちらかして下さい。",
+  "session": {
+    "id": "ai-1797217404406",
+    "sentence": "手紙を書くか電話をかけるかどちらかして下さい。",
+    "reading": "てがみをかくか・でんわをかけるか・どちらか・してください。",
+    "natural": "Please either write a letter or make a phone call.",
+    "naturalParts": [
+      {
+        "text": "Please ",
+        "chunk": 4
+      },
+      {
+        "text": "either ",
+        "chunk": 3
+      },
+      {
+        "text": "write a letter ",
+        "chunk": 1
+      },
+      {
+        "text": "or ",
+        "chunk": 2
+      },
+      {
+        "text": "make a phone call",
+        "chunk": 2
+      },
+      {
+        "text": ".",
+        "chunk": 4
+      }
+    ],
+    "raw": "write a letter or | make a phone call or | either one | please do",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "手紙を書くか",
+        "kana": "てがみをかくか",
+        "gloss": "write a letter or",
+        "role": "alternative clause",
+        "color": 1,
+        "note": "か after a verb lists one alternative; を marks the object of 書く.",
+        "construction": [
+          {
+            "jp": "手紙を",
+            "en": "a letter (object)"
+          },
+          {
+            "jp": "書く",
+            "en": "write (dictionary form)"
+          },
+          {
+            "jp": "か",
+            "en": "or / whether (alternative particle)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "毎日手紙を書く。",
+            "en": "I write a letter every day."
+          },
+          {
+            "jp": "友達に手紙を書いた。",
+            "en": "I wrote a letter to a friend."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "手紙",
+            "reading": "てがみ",
+            "kind": "word"
+          },
+          {
+            "text": "を"
+          },
+          {
+            "text": "書",
+            "reading": "か",
+            "kind": "word"
+          },
+          {
+            "text": "く"
+          },
+          {
+            "text": "か"
+          }
+        ],
+        "lookup": "手紙"
+      },
+      {
+        "n": 2,
+        "jp": "電話をかけるか",
+        "kana": "でんわをかけるか",
+        "gloss": "make a phone call or",
+        "role": "alternative clause",
+        "color": 2,
+        "note": "電話をかける is a set phrase meaning 'to make a phone call'; this second か pairs with the first.",
+        "construction": [
+          {
+            "jp": "電話を",
+            "en": "a phone call (object)"
+          },
+          {
+            "jp": "かける",
+            "en": "make / place (a call)"
+          },
+          {
+            "jp": "か",
+            "en": "or (alternative particle)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "母に電話をかける。",
+            "en": "I call my mother."
+          },
+          {
+            "jp": "後で電話をかけます。",
+            "en": "I will make a phone call later."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "電話",
+            "reading": "でんわ",
+            "kind": "word"
+          },
+          {
+            "text": "を"
+          },
+          {
+            "text": "かける"
+          },
+          {
+            "text": "か"
+          }
+        ],
+        "lookup": "電話"
+      },
+      {
+        "n": 3,
+        "jp": "どちらか",
+        "kana": "どちらか",
+        "gloss": "either one",
+        "role": "object",
+        "color": 3,
+        "note": "どちらか means 'either one (of the two)' and summarizes the two か alternatives.",
+        "construction": [
+          {
+            "jp": "どちら",
+            "en": "which one (of two)"
+          },
+          {
+            "jp": "か",
+            "en": "some / either"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "どちらか一つを選んでください。",
+            "en": "Please choose one of the two."
+          },
+          {
+            "jp": "どちらか好きな方を取ってください。",
+            "en": "Please take whichever one you like."
+          }
+        ],
+        "lookup": "どちらか"
+      },
+      {
+        "n": 4,
+        "jp": "して下さい。",
+        "kana": "してください",
+        "gloss": "please do",
+        "role": "predicate",
+        "color": 4,
+        "note": "して is the て-form of する; 下さい makes a polite request.",
+        "construction": [
+          {
+            "jp": "して",
+            "en": "do (て-form of する)"
+          },
+          {
+            "jp": "下さい",
+            "en": "please (polite request)"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "ここに名前を書いて下さい。",
+            "en": "Please write your name here."
+          },
+          {
+            "jp": "静かにして下さい。",
+            "en": "Please be quiet."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "して"
+          },
+          {
+            "text": "下",
+            "reading": "くだ",
+            "kind": "word"
+          },
+          {
+            "text": "さい。"
+          }
+        ],
+        "lookup": "して下さい"
+      }
+    ],
+    "sentenceNote": [
+      "Core: The speaker politely asks the listener to choose one of two actions: write a letter or make a phone call.",
+      "Structure: The two clauses ending in か present alternatives; どちらか summarizes them as 'either one,' and して下さい is the polite request to do it.",
+      "Nuance: The wording is polite but fairly direct, like telling someone to do whichever of the two is suitable."
+    ],
+    "createdAt": "2026-12-14T03:03:24.406Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:03:24.406Z",
+    "latencyMs": 61705,
+    "inputTokens": 978,
+    "outputTokens": 5159,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"てがみをかくか・でんわをかけるか・どちらか・してください。\",\n  \"natural\": \"Please either write a letter or make a phone call.\",\n  \"naturalParts\": [\n    { \"text\": \"Please \", \"chunk\": 4 },\n    { \"text\": \"either \", \"chunk\": 3 },\n    { \"text\": \"write a letter \", \"chunk\": 1 },\n    { \"text\": \"or \", \"chunk\": 2 },\n    { \"text\": \"make a phone call\", \"chunk\": 2 },\n    { \"text\": \".\", \"chunk\": 4 }\n  ],\n  \"raw\": \"write a letter or | make a phone call or | either one | please do\",\n  \"chunks\": [\n    {\n      \"jp\": \"手紙を書くか\",\n      \"kana\": \"てがみをかくか\",\n      \"gloss\": \"write a letter or\",\n      \"role\": \"alternative clause\",\n      \"color\": 1,\n      \"lookup\": \"手紙\",\n      \"note\": \"か after a verb lists one alternative; を marks the object of 書く.\",\n      \"construction\": [\n        { \"jp\": \"手紙を\", \"en\": \"a letter (object)\" },\n        { \"jp\": \"書く\", \"en\": \"write (dictionary form)\" },\n        { \"jp\": \"か\", \"en\": \"or / whether (alternative particle)\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"毎日手紙を書く。\", \"en\": \"I write a letter every day.\" },\n        { \"jp\": \"友達に手紙を書いた。\", \"en\": \"I wrote a letter to a friend.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"手紙\", \"reading\": \"てがみ\", \"kind\": \"word\" },\n        { \"text\": \"を\" },\n        { \"text\": \"書\", \"reading\": \"か\", \"kind\": \"word\" },\n        { \"text\": \"く\" },\n        { \"text\": \"か\" }\n      ]\n    },\n    {\n      \"jp\": \"電話をかけるか\",\n      \"kana\": \"でんわをかけるか\",\n      \"gloss\": \"make a phone call or\",\n      \"role\": \"alternative clause\",\n      \"color\": 2,\n      \"lookup\": \"電話\",\n      \"note\": \"電話をかける is a set phrase meaning 'to make a phone call'; this second か pairs with the first.\",\n      \"construction\": [\n        { \"jp\": \"電話を\", \"en\": \"a phone call (object)\" },\n        { \"jp\": \"かける\", \"en\": \"make / place (a call)\" },\n        { \"jp\": \"か\", \"en\": \"or (alternative particle)\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"母に電話をかける。\", \"en\": \"I call my mother.\" },\n        { \"jp\": \"後で電話をかけます。\", \"en\": \"I will make a phone call later.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"電話\", \"reading\": \"でんわ\", \"kind\": \"word\" },\n        { \"text\": \"を\" },\n        { \"text\": \"かける\" },\n        { \"text\": \"か\" }\n      ]\n    },\n    {\n      \"jp\": \"どちらか\",\n      \"kana\": \"どちらか\",\n      \"gloss\": \"either one\",\n      \"role\": \"object\",\n      \"color\": 3,\n      \"lookup\": \"どちらか\",\n      \"note\": \"どちらか means 'either one (of the two)' and summarizes the two か alternatives.\",\n      \"construction\": [\n        { \"jp\": \"どちら\", \"en\": \"which one (of two)\" },\n        { \"jp\": \"か\", \"en\": \"some / either\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"どちらか一つを選んでください。\", \"en\": \"Please choose one of the two.\" },\n        { \"jp\": \"どちらか好きな方を取ってください。\", \"en\": \"Please take whichever one you like.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"どちらか\" }\n      ]\n    },\n    {\n      \"jp\": \"して下さい\",\n      \"kana\": \"してください\",\n      \"gloss\": \"please do\",\n      \"role\": \"predicate\",\n      \"color\": 4,\n      \"lookup\": \"して下さい\",\n      \"note\": \"して is the て-form of する; 下さい makes a polite request.\",\n      \"construction\": [\n        { \"jp\": \"して\", \"en\": \"do (て-form of する)\" },\n        { \"jp\": \"下さい\", \"en\": \"please (polite request)\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"ここに名前を書いて下さい。\", \"en\": \"Please write your name here.\" },\n        { \"jp\": \"静かにして下さい。\", \"en\": \"Please be quiet.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"して\" },\n        { \"text\": \"下\", \"reading\": \"くだ\", \"kind\": \"word\" },\n        { \"text\": \"さい\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: The speaker politely asks the listener to choose one of two actions: write a letter or make a phone call.\",\n    \"Structure: The two clauses ending in か present alternatives; どちらか summarizes them as 'either one,' and して下さい is the polite request to do it.\",\n    \"Nuance: The wording is polite but fairly direct, like telling someone to do whichever of the two is suitable.\"\n  ]\n}"
+}

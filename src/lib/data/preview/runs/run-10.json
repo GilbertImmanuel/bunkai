@@ -1,0 +1,233 @@
+{
+  "id": "run-10",
+  "title": "学校当局は諸経費の増加分を授業料の値上げでカバーしようとしている。",
+  "session": {
+    "id": "ai-1797217925561",
+    "sentence": "学校当局は諸経費の増加分を授業料の値上げでカバーしようとしている。",
+    "reading": "がっこうとうきょくは・しょけいひのぞうかぶんを・じゅぎょうりょうのねあげで・カバーしようとしている。",
+    "natural": "The school authorities are trying to cover the increase in miscellaneous expenses by raising tuition.",
+    "naturalParts": [
+      {
+        "text": "The school authorities ",
+        "chunk": 1
+      },
+      {
+        "text": "are trying to cover ",
+        "chunk": 4
+      },
+      {
+        "text": "the increase in miscellaneous expenses ",
+        "chunk": 2
+      },
+      {
+        "text": "by raising tuition.",
+        "chunk": 3
+      }
+    ],
+    "raw": "school authorities (topic) | the increase in miscellaneous expenses (object) | by a tuition-fee increase (means) | are trying to cover.",
+    "chunks": [
+      {
+        "n": 1,
+        "jp": "学校当局は",
+        "kana": "がっこうとうきょくは",
+        "gloss": "school authorities (topic)",
+        "role": "topic",
+        "color": 1,
+        "note": "は marks 学校当局 as the topic of the sentence.",
+        "construction": [
+          {
+            "jp": "学校当局",
+            "en": "school authorities"
+          },
+          {
+            "jp": "は",
+            "en": "topic marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "学校当局は新しい規則を発表した。",
+            "en": "The school authorities announced new rules."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "学校",
+            "reading": "がっこう",
+            "kind": "word"
+          },
+          {
+            "text": "当局",
+            "reading": "とうきょく",
+            "kind": "word"
+          },
+          {
+            "text": "は"
+          }
+        ],
+        "lookup": "学校当局"
+      },
+      {
+        "n": 2,
+        "jp": "諸経費の増加分を",
+        "kana": "しょけいひのぞうかぶんを",
+        "gloss": "the increase in miscellaneous expenses (object)",
+        "role": "object",
+        "color": 2,
+        "note": "の links 諸経費 to 増加分, and を marks the whole phrase as the object of カバーする.",
+        "construction": [
+          {
+            "jp": "諸経費",
+            "en": "miscellaneous expenses"
+          },
+          {
+            "jp": "の",
+            "en": "of / for"
+          },
+          {
+            "jp": "増加分",
+            "en": "amount of increase"
+          },
+          {
+            "jp": "を",
+            "en": "object marker"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "諸経費の増加分を計算した。",
+            "en": "I calculated the increase in miscellaneous expenses."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "諸経費",
+            "reading": "しょけいひ",
+            "kind": "word"
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "増加分",
+            "reading": "ぞうかぶん",
+            "kind": "word"
+          },
+          {
+            "text": "を"
+          }
+        ],
+        "lookup": "増加分"
+      },
+      {
+        "n": 3,
+        "jp": "授業料の値上げで",
+        "kana": "じゅぎょうりょうのねあげで",
+        "gloss": "by a tuition increase (means)",
+        "role": "means",
+        "color": 3,
+        "note": "で marks the method or means used to achieve the covering.",
+        "construction": [
+          {
+            "jp": "授業料",
+            "en": "tuition fee"
+          },
+          {
+            "jp": "の",
+            "en": "of / for"
+          },
+          {
+            "jp": "値上げ",
+            "en": "price increase"
+          },
+          {
+            "jp": "で",
+            "en": "by means of"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "授業料の値上げで家計が苦しくなった。",
+            "en": "The household budget became tight because of the tuition increase."
+          }
+        ],
+        "furigana": [
+          {
+            "text": "授業料",
+            "reading": "じゅぎょうりょう",
+            "kind": "word"
+          },
+          {
+            "text": "の"
+          },
+          {
+            "text": "値",
+            "reading": "ね",
+            "kind": "word"
+          },
+          {
+            "text": "上",
+            "reading": "あ",
+            "kind": "word"
+          },
+          {
+            "text": "げ"
+          },
+          {
+            "text": "で"
+          }
+        ],
+        "lookup": "値上げ"
+      },
+      {
+        "n": 4,
+        "jp": "カバーしようとしている。",
+        "kana": "カバーしようとしている。",
+        "gloss": "are trying to cover.",
+        "role": "main verb",
+        "color": 4,
+        "note": "しようとする expresses an attempt or intention; としている makes it progressive: are trying to cover.",
+        "construction": [
+          {
+            "jp": "カバーする",
+            "en": "to cover"
+          },
+          {
+            "jp": "しよう",
+            "en": "volitional form: try to / intend to"
+          },
+          {
+            "jp": "～しようとしている",
+            "en": "is trying to / is attempting to"
+          }
+        ],
+        "examples": [
+          {
+            "jp": "彼らは損失をカバーしようとしている。",
+            "en": "They are trying to cover the loss."
+          }
+        ],
+        "lookup": "カバー"
+      }
+    ],
+    "sentenceNote": [
+      "Core: The school authorities are attempting to cover the rise in miscellaneous expenses through a tuition increase.",
+      "Structure: は marks 学校当局 as topic; を marks 諸経費の増加分 as the object; で marks 授業料の値上げ as the means; カバーしようとしている is the main predicate expressing an ongoing attempt.",
+      "Nuance: The sentence has a formal, administrative tone because of 当局 and 諸経費."
+    ],
+    "createdAt": "2026-12-14T03:12:05.561Z",
+    "source": "ai"
+  },
+  "receipt": {
+    "provider": "opencode",
+    "model": "deepseek-v4.1-flash",
+    "promptHash": "60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae",
+    "generatedAt": "2026-12-14T03:12:05.561Z",
+    "latencyMs": 69562,
+    "inputTokens": 983,
+    "outputTokens": 6133,
+    "validation": "passed",
+    "repairs": []
+  },
+  "raw": "{\n  \"reading\": \"がっこうとうきょくは・しょけいひのぞうかぶんを・じゅぎょうりょうのねあげで・カバーしようとしている。\",\n  \"natural\": \"The school authorities are trying to cover the increase in miscellaneous expenses by raising tuition.\",\n  \"naturalParts\": [\n    { \"text\": \"The school authorities \", \"chunk\": 1 },\n    { \"text\": \"are trying to cover \", \"chunk\": 4 },\n    { \"text\": \"the increase in miscellaneous expenses \", \"chunk\": 2 },\n    { \"text\": \"by raising tuition.\", \"chunk\": 3 }\n  ],\n  \"raw\": \"school authorities (topic) | the increase in miscellaneous expenses (object) | by a tuition-fee increase (means) | are trying to cover.\",\n  \"chunks\": [\n    {\n      \"jp\": \"学校当局は\",\n      \"kana\": \"がっこうとうきょくは\",\n      \"gloss\": \"school authorities (topic)\",\n      \"role\": \"topic\",\n      \"color\": 1,\n      \"lookup\": \"学校当局\",\n      \"note\": \"は marks 学校当局 as the topic of the sentence.\",\n      \"construction\": [\n        { \"jp\": \"学校当局\", \"en\": \"school authorities\" },\n        { \"jp\": \"は\", \"en\": \"topic marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"学校当局は新しい規則を発表した。\", \"en\": \"The school authorities announced new rules.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"学校\", \"reading\": \"がっこう\", \"kind\": \"word\" },\n        { \"text\": \"当局\", \"reading\": \"とうきょく\", \"kind\": \"word\" },\n        { \"text\": \"は\" }\n      ]\n    },\n    {\n      \"jp\": \"諸経費の増加分を\",\n      \"kana\": \"しょけいひのぞうかぶんを\",\n      \"gloss\": \"the increase in miscellaneous expenses (object)\",\n      \"role\": \"object\",\n      \"color\": 2,\n      \"lookup\": \"増加分\",\n      \"note\": \"の links 諸経費 to 増加分, and を marks the whole phrase as the object of カバーする.\",\n      \"construction\": [\n        { \"jp\": \"諸経費\", \"en\": \"miscellaneous expenses\" },\n        { \"jp\": \"の\", \"en\": \"of / for\" },\n        { \"jp\": \"増加分\", \"en\": \"amount of increase\" },\n        { \"jp\": \"を\", \"en\": \"object marker\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"諸経費の増加分を計算した。\", \"en\": \"I calculated the increase in miscellaneous expenses.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"諸経費\", \"reading\": \"しょけいひ\", \"kind\": \"word\" },\n        { \"text\": \"の\" },\n        { \"text\": \"増加分\", \"reading\": \"ぞうかぶん\", \"kind\": \"word\" },\n        { \"text\": \"を\" }\n      ]\n    },\n    {\n      \"jp\": \"授業料の値上げで\",\n      \"kana\": \"じゅぎょうりょうのねあげで\",\n      \"gloss\": \"by a tuition increase (means)\",\n      \"role\": \"means\",\n      \"color\": 3,\n      \"lookup\": \"値上げ\",\n      \"note\": \"で marks the method or means used to achieve the covering.\",\n      \"construction\": [\n        { \"jp\": \"授業料\", \"en\": \"tuition fee\" },\n        { \"jp\": \"の\", \"en\": \"of / for\" },\n        { \"jp\": \"値上げ\", \"en\": \"price increase\" },\n        { \"jp\": \"で\", \"en\": \"by means of\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"授業料の値上げで家計が苦しくなった。\", \"en\": \"The household budget became tight because of the tuition increase.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"授業料\", \"reading\": \"じゅぎょうりょう\", \"kind\": \"word\" },\n        { \"text\": \"の\" },\n        { \"text\": \"値\", \"reading\": \"ね\", \"kind\": \"word\" },\n        { \"text\": \"上\", \"reading\": \"あ\", \"kind\": \"word\" },\n        { \"text\": \"げ\" },\n        { \"text\": \"で\" }\n      ]\n    },\n    {\n      \"jp\": \"カバーしようとしている。\",\n      \"kana\": \"カバーしようとしている。\",\n      \"gloss\": \"are trying to cover.\",\n      \"role\": \"main verb\",\n      \"color\": 4,\n      \"lookup\": \"カバー\",\n      \"note\": \"しようとする expresses an attempt or intention; としている makes it progressive: are trying to cover.\",\n      \"construction\": [\n        { \"jp\": \"カバーする\", \"en\": \"to cover\" },\n        { \"jp\": \"しよう\", \"en\": \"volitional form: try to / intend to\" },\n        { \"jp\": \"～しようとしている\", \"en\": \"is trying to / is attempting to\" }\n      ],\n      \"examples\": [\n        { \"jp\": \"彼らは損失をカバーしようとしている。\", \"en\": \"They are trying to cover the loss.\" }\n      ],\n      \"furigana\": [\n        { \"text\": \"カバーしようとしている。\" }\n      ]\n    }\n  ],\n  \"sentenceNote\": [\n    \"Core: The school authorities are attempting to cover the rise in miscellaneous expenses through a tuition increase.\",\n    \"Structure: は marks 学校当局 as topic; を marks 諸経費の増加分 as the object; で marks 授業料の値上げ as the means; カバーしようとしている is the main predicate expressing an ongoing attempt.\",\n    \"Nuance: The sentence has a formal, administrative tone because of 当局 and 諸経費.\"\n  ]\n}"
+}
