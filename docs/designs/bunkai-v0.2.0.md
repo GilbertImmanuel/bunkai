@@ -14,7 +14,7 @@ v0.2.0 changes three things.
 
 It makes the app usable on a phone. Today the layout is a fixed three-column desk (history rail, reading page, breakdown sidebar) with a hard floor at 900 pixels and a guard below it. v0.2.0 keeps the three regions at every width and adapts them: the reading surface persists, the breakdown opens in a non-modal sheet, and history opens in a drawer.
 
-It publishes a preview. A separate static site on Cloudflare Pages shows a set of recorded breakdowns with receipts, so a visitor can see what the product does without installing anything and without anywhere to enter a key. The preview is built from a second entry point that never imports the AI module, and its origin sends a policy header that blocks provider hosts.
+It publishes a preview. A separate static site on Cloudflare Workers static assets shows a set of recorded breakdowns with receipts, so a visitor can see what the product does without installing anything and without anywhere to enter a key. The preview is built from a second entry point that never imports the AI module, and its origin sends a policy header that blocks provider hosts.
 
 It makes the AI layer recover. A malformed model response currently ends the request. v0.2.0 validates against one schema, repairs once when the failure is structural, and reports a specific diagnostic when it cannot.
 
@@ -196,7 +196,7 @@ build: {
 define: { __PREVIEW__: JSON.stringify(process.env.BUILD_PROFILE === 'preview') }
 ```
 
-The preview build sets `outDir: 'dist-preview'`, `base: '/'` on its dedicated origin, and a manifest `name: 'Bunkai Preview'` if a manifest is used. `scripts/write-preview-headers.mjs` copies the authored `preview.html` to `index.html` for the Pages project root. The local preview server runs on port 4175 with `strictPort: true`, so it can never collide with the installed app on 4173.
+The preview build sets `outDir: 'dist-preview'`, `base: '/'` on its dedicated origin, and a manifest `name: 'Bunkai Preview'` if a manifest is used. `scripts/write-preview-headers.mjs` copies the authored `preview.html` to `index.html` for the static origin root. The local preview server runs on port 4175 with `strictPort: true`, so it can never collide with the installed app on 4173.
 
 **The one extraction that makes the split cheap.** `src/lib/ui/errorCopy.ts` (new) holds `AiRequestError` and `aiErrorMessage`. `ReadingSheet.svelte:3` and `Home.svelte:2` import from there. `src/lib/ai/breakdown.ts` re-exports both so nothing else breaks. The preview shell composes the pure `Sentence`, `TranslationToggle`, `SentenceMap`, `LiteralKey` and `SentenceNote` components. Splitting `ReadingSheet` and `BreakdownSidebar` from the AI/Tatoeba stores is the next checkpoint before the Receipt panel.
 
@@ -490,7 +490,7 @@ The e2e matrix gains a 390 by 844 project that asserts the layout contract and t
 
 * The local app keeps the prompt-based service worker update. Users see the update and choose when to apply it.
 * Settings migrate on read and are written with `schema: 1`. Backups accept every version at or below the current maximum, so a user can export before upgrading and import after a rollback.
-* The preview is a separate origin with no service worker and no stored user data. Rolling it back means redeploying the previous Cloudflare Pages deployment.
+* The preview is a separate origin with no service worker and no stored user data. Rolling it back means redeploying the previous Cloudflare Worker deployment.
 * No feature flags. The build profile selects the entry point, and the entry point selects the capability.
 * v0.2.0 is tagged with upgrade notes in `RELEASE.md`: settings preserved, history preserved, backup compatible, preview is a different origin and a different store.
 
@@ -933,13 +933,14 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 
 **Stage 3: preview.** First public artifact.
 
-- [ ] `src/lib/ui/errorCopy.ts` and the re-export.
-- [ ] `preview.html`, `main.preview.ts`, `PreviewApp.svelte`.
-- [ ] `PreviewTopBar`, `Gallery`, `ReceiptPanel`, `runs.ts`, the run JSON files, `runs.test.ts`.
-- [ ] `vite.config.ts` preview profile and `__PREVIEW__`.
-- [ ] `assert-preview-bundle.mjs` and `write-preview-headers.mjs`.
-- [ ] Cloudflare Pages project on a separate origin.
-- [ ] `tests/e2e/preview.spec.ts` and the incognito check.
+- [x] `src/lib/ui/errorCopy.ts` and the re-export.
+- [x] `preview.html`, `main.preview.ts`, `PreviewApp.svelte`.
+- [x] `PreviewTopBar`, the sample rail (in place of Gallery), `PreviewAside` (Breakdown/Receipt), `runs.ts`, the run JSON files, `runs.test.ts`.
+- [x] `vite.config.ts` preview profile and `__PREVIEW__`.
+- [x] `assert-preview-bundle.mjs` and `write-preview-headers.mjs`.
+- [x] Cloudflare static origin (deployed as a Worker with static assets).
+- [x] `tests/preview/preview.spec.ts`, the mobile preview spec and the incognito check.
+- [ ] Re-record run-07 with `辞めた方がましだ` when the OpenCode proxy is available.
 
 **Stage 4: AI layer.** No layout change.
 

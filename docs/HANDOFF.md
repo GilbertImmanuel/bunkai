@@ -10,17 +10,17 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 3 preview in progress**                            |
-| Phase status    | **Stage 2 complete; Stage 3 preview entry/build done 2026-12-14**; reading/receipt UI then Cloudflare; device checks deferred |
-| Last updated    | 2026-12-14                                                         |
+| Current phase   | **v0.2.0 Stage 3 complete and merged to main; Stage 4 AI layer next** |
+| Phase status    | **Stage 3 complete 2026-12-15 (live Worker, merged to main)**; run-07 content re-record pending; Stage 4 next; device checks deferred |
+| Last updated    | 2026-12-15                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-3-preview`; code `e9c88fd`; `main` `079beb9`                |
-| Distribution    | App: `bun run build && bun run preview`. Preview: `dist-preview`, not deployed |
+| Source          | `main` (fast-forward merge of `stage-3-preview`); code `4092773`   |
+| Distribution    | App: `bun run build && bun run preview`. Preview: https://bunkai-preview.gilbertimmanuel13.workers.dev |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 3: split reading/breakdown from AI/Tatoeba, add Receipt, then Cloudflare Pages |
+| Next action     | Stage 4: schema, callModel, token caps, repair retry, diagnostics   |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -49,6 +49,17 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-15 (Stage 3 preview complete)
+
+- **Live:** https://bunkai-preview.gilbertimmanuel13.workers.dev. A Cloudflare **Worker with static assets** (the dashboard's Upload static files flow), not a Pages project. It is a separate static origin and the generated `_headers` policy is live: `connect-src 'self'`, no provider/Tatoeba hosts.
+- **UI:** the preview now uses the app's workspace shape: a 240px sample rail with 6×6 chunk dots and filter, the READING header and centred paper, and a 300px Breakdown/Receipt panel. Phone uses the sample drawer and a bottom breakdown sheet. The Receipt tab includes validation, repairs, a rendered chunk list and the raw model output toggle.
+- **Data:** 10 recorded OpenCode runs, `run-01`…`run-10`, stable ASCII IDs, complete receipts and raw output. Run-07 still carries the old `ました` ending; re-record it with `辞めた方がましだ` when the proxy is available. The other nine read correctly.
+- **Tests:** 175 unit, 80 app e2e, 4 preview e2e, 2 PWA; `check`, `lint`, `build`, `build:preview` (28 files, 0 forbidden hits). Preview e2e covers the workspace, sample rail, `?s=` deep links, tabs, raw toggle, phone drawer/sheet and a fresh incognito context with zero storage, cookies, databases, service workers or manifest.
+- **Live verification:** 10 samples, `?s=run-01`/`run-03`, raw output visible, validation/repairs present, no provider or Tatoeba requests, no key/password fields, no install prompt, no console errors, no mobile overflow, CSP header correct.
+- **Repository decision:** the preview shell composes the pure `Sentence`, `TranslationToggle`, `SentenceMap`, `LiteralKey`, `SentenceNote`, `ConstructionTrace`, `GrammarNote` and `Examples` components plus preview-specific `SampleRail`/`PreviewAside`. The `ReadingSheet`/`BreakdownSidebar` split is not required for isolation; the bundle assertion enforces it.
+- **Merge:** `stage-3-preview` fast-forwarded to `main` on 2026-12-15; `main` now carries Stages 0 to 3.
+- **Next:** Stage 4, the AI schema/transport/repair/diagnostics layer. Real-device checks remain deferred.
 
 ## Session checkpoint – 2026-12-14 (Stage 3 preview entry/build)
 

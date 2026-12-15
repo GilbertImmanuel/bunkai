@@ -35,7 +35,7 @@ to those services. A keyless preview shows recorded breakdowns at a separate add
 cannot call a provider. It is a reading desk, not a dictionary, chatbot, flashcard app, or
 course.
 
-**Release:** v0.1.0 is the current release. v0.2.0 is in design; see the [design record](./docs/designs/bunkai-v0.2.0.md).
+**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live); see the [design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 
@@ -143,10 +143,10 @@ clear site data, reinstall from the preview URL.
 ## Preview
 
 v0.2.0 adds a keyless public preview. It is a separate static build from
-`bun run build:preview`, served at its own address. It shows recorded breakdowns with a
-receipt: model, prompt hash, date, latency, token count and validation result. It has no
-AI module, no key input, no service worker and no writable history, and its origin blocks
-provider hosts with a response header.
+`bun run build:preview`, live at https://bunkai-preview.gilbertimmanuel13.workers.dev. It
+shows recorded breakdowns with a receipt: model, prompt hash, date, latency, token count
+and validation result. It has no AI module, no key input, no service worker and no
+writable history, and its origin blocks provider hosts with a response header.
 
 The preview is not the app. To break down your own sentences, run the app locally as above.
 

@@ -364,7 +364,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 2 complete/merged; Stage 3 preview entry/build on `stage-3-preview` (e9c88fd): 10 recorded runs, gallery/reading shell, `dist-preview`, headers, bundle assertion; reading/receipt split + Cloudflare next |
+| 10 v0.2.0    | Stage 3 complete, merged to `main`, and live at https://bunkai-preview.gilbertimmanuel13.workers.dev (Worker static assets); 10 recorded runs, app-shaped workspace, raw Receipt toggle, preview e2e; run-07 content re-record pending; Stage 4 next |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -387,7 +387,7 @@ node scripts/assert-preview-bundle.mjs
 
 Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests, and
 the production build pass. Run the two browser suites sequentially.
-v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 e2e, 2 PWA, `build:preview` 0 forbidden hits.
+v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 app e2e, 4 preview e2e, 2 PWA, `build:preview` 0 forbidden hits.
 
 Accessibility checks:
 
