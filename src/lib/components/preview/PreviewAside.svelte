@@ -19,6 +19,7 @@
   } = $props()
 
   let tab = $state<'breakdown' | 'receipt'>('breakdown')
+  let showRaw = $state(false)
 
   const chunk = $derived(
     run.session.chunks.find((item) => item.n === selectedChunk) ?? run.session.chunks[0],
@@ -185,15 +186,59 @@
           <dt>Prompt</dt>
           <dd class="mono">{run.receipt.promptHash.slice(0, 16)}…</dd>
         </div>
+        <div>
+          <dt>Validation</dt>
+          <dd>{run.receipt.validation}</dd>
+        </div>
+        <div>
+          <dt>Repairs</dt>
+          <dd>{run.receipt.repairs.length > 0 ? run.receipt.repairs.join('; ') : 'none'}</dd>
+        </div>
       </dl>
 
-      <div class="receipt-note">
-        <p class="panel-label">Provenance</p>
-        <p>
-          This breakdown is a stored model run. The raw output and repair log stay with the run;
-          the full receipt toggle is the next preview checkpoint.
-        </p>
+      <div class="output-block">
+        <div class="output-head">
+          <p class="panel-label">Model output</p>
+          <div class="output-toggle" role="group" aria-label="Model output">
+            <button
+              type="button"
+              class:is-on={!showRaw}
+              aria-pressed={!showRaw}
+              data-testid="preview-output-rendered"
+              onclick={() => (showRaw = false)}
+            >
+              Rendered
+            </button>
+            <button
+              type="button"
+              class:is-on={showRaw}
+              aria-pressed={showRaw}
+              data-testid="preview-output-raw"
+              onclick={() => (showRaw = true)}
+            >
+              Raw
+            </button>
+          </div>
+        </div>
+
+        {#if showRaw}
+          <pre class="raw-output" data-testid="preview-raw-output">{run.raw}</pre>
+        {:else}
+          <ul class="rendered-output" data-testid="preview-rendered-output">
+            {#each run.session.chunks as chunk (chunk.n)}
+              <li class="rendered-row c{chunk.color}">
+                <span class="swatch" aria-hidden="true"></span>
+                <span class="rendered-jp" lang="ja">{chunk.jp}</span>
+                <span class="rendered-gloss">{chunk.gloss}</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </div>
+
+      <p class="receipt-note">
+        Stored model run. No provider call. The prompt hash verifies the recorded prompt.
+      </p>
     </div>
   {/if}
 </aside>
@@ -469,18 +514,97 @@
     font-size: 9.5px;
   }
 
-  .receipt-note {
+  .output-block {
     margin-top: 18px;
-    padding: 12px;
-    border: 1px dashed var(--line);
-    border-radius: 8px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
   }
 
-  .receipt-note p:last-child {
-    margin-top: 5px;
+  .output-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .output-toggle {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--bg);
+  }
+
+  .output-toggle button {
+    min-height: 30px;
+    padding: 0 8px;
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: 10px;
+  }
+
+  .output-toggle button.is-on {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  .rendered-output {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .rendered-row {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr);
+    gap: 1px 8px;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface);
+  }
+
+  .rendered-row .swatch {
+    grid-row: 1 / span 2;
+    margin-top: 4px;
+  }
+
+  .rendered-jp {
+    font-family: var(--font-jp);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .rendered-gloss {
     color: var(--muted);
     font-size: 10.5px;
+    line-height: 1.35;
+  }
+
+  .raw-output {
+    max-height: 380px;
+    margin-top: 10px;
+    padding: 10px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-data);
+    font-size: 10px;
     line-height: 1.5;
+    tab-size: 2;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .receipt-note {
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.45;
     text-wrap: pretty;
   }
 
@@ -558,6 +682,10 @@
     .tab,
     .pager button {
       min-height: 44px;
+    }
+
+    .output-toggle button {
+      min-height: 36px;
     }
   }
 

@@ -44,6 +44,9 @@ jobs:
       - name: Install Chrome for Playwright
         run: bunx playwright install --with-deps chrome
 
+      - name: Preview end-to-end tests
+        run: bun run test:preview
+
       - name: End-to-end tests
         run: bun run test:e2e
 
