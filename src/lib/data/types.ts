@@ -1,8 +1,20 @@
-export type ChunkColor = 1 | 2 | 3 | 4 | 5 | 6
+import type { z } from 'zod'
+import type {
+  ChunkColorSchema,
+  ConstructionStepSchema,
+  ExampleSchema,
+  FuriganaKindSchema,
+  FuriganaSegmentSchema,
+  StoredChunkSchema,
+  StoredSession,
+  TranslationPartSchema,
+} from './schema'
+
+export type ChunkColor = z.infer<typeof ChunkColorSchema>
 
 export type TranslationMode = 'natural' | 'raw'
 
-export type FuriganaKind = 'name' | 'word'
+export type FuriganaKind = z.infer<typeof FuriganaKindSchema>
 
 export interface FuriganaSettings {
   name: boolean
@@ -15,43 +27,13 @@ export type View = 'home' | 'workspace'
 
 export type PanelState = 'open' | 'collapsed'
 
-export interface ConstructionStep {
-  jp: string
-  en: string
-}
+export type ConstructionStep = z.infer<typeof ConstructionStepSchema>
 
-export interface Example {
-  jp: string
-  en: string
-  source?: 'ai' | 'tatoeba'
-  id?: number
-  url?: string
-  author?: string
-  license?: string
-  audioUrl?: string
-  audioAuthor?: string
-  audioLicense?: string
-}
+export type Example = z.infer<typeof ExampleSchema>
 
-export interface FuriganaSegment {
-  text: string
-  reading?: string
-  kind?: FuriganaKind
-}
+export type FuriganaSegment = z.infer<typeof FuriganaSegmentSchema>
 
-export interface Chunk {
-  n: number
-  jp: string
-  kana: string
-  gloss: string
-  role: string
-  color: ChunkColor
-  note: string
-  construction: ConstructionStep[]
-  examples: Example[]
-  furigana?: FuriganaSegment[]
-  lookup?: string
-}
+export type Chunk = z.infer<typeof StoredChunkSchema>
 
 export type ReferenceSource = 'Cure Dolly' | 'Tae Kim'
 
@@ -62,23 +44,9 @@ export interface GrammarReference {
   url?: string
 }
 
-export interface TranslationPart {
-  text: string
-  chunk?: number
-}
+export type TranslationPart = z.infer<typeof TranslationPartSchema>
 
-export interface Session {
-  id: string
-  sentence: string
-  reading: string
-  natural: string
-  naturalParts?: TranslationPart[]
-  raw: string
-  chunks: Chunk[]
-  sentenceNote: string[]
-  createdAt: string
-  source?: 'sample' | 'manual' | 'ai'
-}
+export type Session = z.infer<typeof StoredSession>
 
 export interface HistoryItem {
   id: string

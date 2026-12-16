@@ -1,5 +1,5 @@
 import type { Chunk, Session } from '../data/types'
-import { MAX_CHUNKS_PER_SESSION } from './sessionValidation'
+import { MAX_CHUNKS_PER_SESSION } from './limits'
 
 export interface MapSpan {
   jp: string

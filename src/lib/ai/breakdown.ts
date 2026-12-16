@@ -10,6 +10,18 @@ import type {
 import { getAiProvider, type AiProvider, type AiProviderId } from './providers'
 import { AiRequestError } from '../ui/errorCopy'
 import {
+  MAX_AI_CHUNKS,
+  MAX_AI_CONSTRUCTION_STEPS,
+  MAX_AI_EXAMPLES,
+  MAX_AI_FURIGANA_SEGMENTS,
+  MAX_AI_NATURAL_PARTS,
+  MAX_AI_SENTENCE_NOTES,
+  MAX_LONG_TEXT_LENGTH,
+  MAX_LOOKUP_LENGTH,
+  MAX_SHORT_TEXT_LENGTH,
+  MAX_TEXT_LENGTH,
+} from '../data/schema'
+import {
   chunksRebuildSentence,
   isKanaText,
   isMostlyJapanese,
@@ -21,15 +33,6 @@ export { AiRequestError, aiErrorMessage } from '../ui/errorCopy'
 export type { AiErrorKind } from '../ui/errorCopy'
 
 const MAX_AI_RESPONSE_BYTES = 256 * 1024
-const MAX_AI_CHUNKS = 8
-const MAX_AI_EXAMPLES = 6
-const MAX_AI_CONSTRUCTION_STEPS = 12
-const MAX_AI_FURIGANA_SEGMENTS = 200
-const MAX_AI_NATURAL_PARTS = 100
-const MAX_AI_SENTENCE_NOTES = 8
-const MAX_AI_SHORT_TEXT = 500
-const MAX_AI_TEXT = 2000
-const MAX_AI_LONG_TEXT = 10_000
 const MAX_AI_ENRICHMENT_ENTRIES = 200
 
 function contentError(message: string): AiRequestError {
@@ -407,10 +410,8 @@ function usageFromResponse(data: unknown): AiUsage | null {
   if (!usage || typeof usage !== 'object') return null
 
   const record = usage as Record<string, unknown>
-  const inputTokens =
-    usageNumber(record.prompt_tokens) ?? usageNumber(record.input_tokens)
-  const outputTokens =
-    usageNumber(record.completion_tokens) ?? usageNumber(record.output_tokens)
+  const inputTokens = usageNumber(record.prompt_tokens) ?? usageNumber(record.input_tokens)
+  const outputTokens = usageNumber(record.completion_tokens) ?? usageNumber(record.output_tokens)
 
   if (inputTokens === null && outputTokens === null) return null
   return { inputTokens: inputTokens ?? 0, outputTokens: outputTokens ?? 0 }
@@ -486,7 +487,7 @@ async function readResponse(
   return { text, usage: usageFromResponse(data) }
 }
 
-function stringValue(value: unknown, max = MAX_AI_TEXT): string {
+function stringValue(value: unknown, max = MAX_TEXT_LENGTH): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
 
@@ -510,8 +511,8 @@ function constructionSteps(value: unknown): ConstructionStep[] {
     .map((step) => {
       if (!step || typeof step !== 'object') return null
       const raw = step as Record<string, unknown>
-      const jp = stringValue(raw.jp, MAX_AI_SHORT_TEXT)
-      const en = stringValue(raw.en, MAX_AI_SHORT_TEXT)
+      const jp = stringValue(raw.jp, MAX_SHORT_TEXT_LENGTH)
+      const en = stringValue(raw.en, MAX_SHORT_TEXT_LENGTH)
       return jp && en ? { jp, en } : null
     })
     .filter((step): step is ConstructionStep => Boolean(step))
@@ -525,8 +526,8 @@ function examples(value: unknown): Example[] {
     .map((example) => {
       if (!example || typeof example !== 'object') return null
       const raw = example as Record<string, unknown>
-      const jp = stringValue(raw.jp, MAX_AI_SHORT_TEXT)
-      const en = stringValue(raw.en, MAX_AI_SHORT_TEXT)
+      const jp = stringValue(raw.jp, MAX_SHORT_TEXT_LENGTH)
+      const en = stringValue(raw.en, MAX_SHORT_TEXT_LENGTH)
       return jp && en ? { jp, en } : null
     })
     .filter((example): example is Example => Boolean(example))
@@ -558,10 +559,10 @@ function furiganaSegments(value: unknown, jp: string): FuriganaSegment[] | undef
   for (const item of value.slice(0, MAX_AI_FURIGANA_SEGMENTS)) {
     if (!item || typeof item !== 'object') continue
     const raw = item as Record<string, unknown>
-    const text = typeof raw.text === 'string' ? raw.text.slice(0, MAX_AI_SHORT_TEXT) : ''
+    const text = typeof raw.text === 'string' ? raw.text.slice(0, MAX_SHORT_TEXT_LENGTH) : ''
     if (!text) continue
 
-    const reading = stringValue(raw.reading, MAX_AI_SHORT_TEXT)
+    const reading = stringValue(raw.reading, MAX_SHORT_TEXT_LENGTH)
     const kind = raw.kind === 'name' || raw.kind === 'word' ? raw.kind : undefined
 
     if (reading) {
@@ -603,7 +604,7 @@ function naturalParts(
   for (const item of value.slice(0, MAX_AI_NATURAL_PARTS)) {
     if (!item || typeof item !== 'object') continue
     const raw = item as Record<string, unknown>
-    const rawText = typeof raw.text === 'string' ? raw.text.slice(0, MAX_AI_TEXT) : ''
+    const rawText = typeof raw.text === 'string' ? raw.text.slice(0, MAX_TEXT_LENGTH) : ''
     if (!rawText) continue
 
     const text = joinNaturalText(joined, rawText)
@@ -664,30 +665,30 @@ export function parseBreakdownResponse(
   for (const [index, value] of rawChunks.entries()) {
     if (!value || typeof value !== 'object') continue
     const chunk = value as Record<string, unknown>
-    const jp = stringValue(chunk.jp, MAX_AI_TEXT)
+    const jp = stringValue(chunk.jp, MAX_TEXT_LENGTH)
     if (!jp) continue
     if (!isMostlyJapanese(jp)) {
       throw contentError('The model returned a chunk that is not Japanese. Try again.')
     }
 
-    const kana = stringValue(chunk.kana, MAX_AI_SHORT_TEXT)
+    const kana = stringValue(chunk.kana, MAX_SHORT_TEXT_LENGTH)
     if (kana && !isKanaText(kana)) {
       throw contentError('The model returned an invalid kana reading. Try again.')
     }
 
-    const role = stringValue(chunk.role, MAX_AI_SHORT_TEXT)
+    const role = stringValue(chunk.role, MAX_SHORT_TEXT_LENGTH)
     if (!role) {
       throw contentError('The model returned a chunk without a grammatical role. Try again.')
     }
 
     const furigana = furiganaSegments(chunk.furigana, jp)
-    const lookup = stringValue(chunk.lookup, 100)
+    const lookup = stringValue(chunk.lookup, MAX_LOOKUP_LENGTH)
 
     chunks.push({
       n: chunks.length + 1,
       jp,
       kana,
-      gloss: stringValue(chunk.gloss, MAX_AI_SHORT_TEXT),
+      gloss: stringValue(chunk.gloss, MAX_SHORT_TEXT_LENGTH),
       role,
       color: colorValue(chunk.color, index),
       note: stringValue(chunk.note),
@@ -738,21 +739,21 @@ export function parseBreakdownResponse(
     throw contentError("The model's chunks do not rebuild the sentence. Try again.")
   }
 
-  const reading = stringValue(raw.reading, MAX_AI_LONG_TEXT)
+  const reading = stringValue(raw.reading, MAX_LONG_TEXT_LENGTH)
   if (reading && !isKanaText(reading)) {
     throw contentError('The model returned an invalid sentence reading. Try again.')
   }
 
   const note = stringArray(raw.sentenceNote)
-  const natural = stringValue(raw.natural, MAX_AI_LONG_TEXT)
+  const natural = stringValue(raw.natural, MAX_LONG_TEXT_LENGTH)
   const parts = naturalParts(raw.naturalParts, natural, chunks)
   const rawGloss =
-    stringValue(raw.raw, MAX_AI_LONG_TEXT) ||
+    stringValue(raw.raw, MAX_LONG_TEXT_LENGTH) ||
     chunks
       .map((chunk) => chunk.gloss)
       .filter(Boolean)
       .join(' | ')
-      .slice(0, MAX_AI_LONG_TEXT)
+      .slice(0, MAX_LONG_TEXT_LENGTH)
 
   return {
     id: `ai-${now.getTime()}`,
@@ -873,11 +874,7 @@ export async function requestRecordedBreakdown(
     return readResponse(response, provider, signal)
   })
   const latencyMs = Math.max(0, Date.now() - startedAt)
-  const session = parseBreakdownResponse(
-    payload.text,
-    options.sentence,
-    options.now ?? new Date(),
-  )
+  const session = parseBreakdownResponse(payload.text, options.sentence, options.now ?? new Date())
 
   return { session, raw: payload.text, usage: payload.usage, latencyMs }
 }

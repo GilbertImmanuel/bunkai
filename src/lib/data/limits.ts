@@ -1,0 +1,20 @@
+export const MAX_CHUNKS_PER_SESSION = 200
+export const MAX_EXAMPLES_PER_CHUNK = 20
+export const MAX_CONSTRUCTION_STEPS = 20
+export const MAX_FURIGANA_SEGMENTS = 500
+export const MAX_SENTENCE_NOTE_ENTRIES = 20
+export const MAX_NATURAL_PARTS = 200
+export const MAX_TEXT_LENGTH = 2000
+export const MAX_LONG_TEXT_LENGTH = 10_000
+export const MAX_SHORT_TEXT_LENGTH = 500
+export const MAX_CREDIT_LENGTH = 200
+export const MAX_URL_LENGTH = 2048
+export const MAX_ID_LENGTH = 200
+export const MAX_LOOKUP_LENGTH = 100
+
+export const MAX_AI_CHUNKS = 8
+export const MAX_AI_EXAMPLES = 6
+export const MAX_AI_CONSTRUCTION_STEPS = 12
+export const MAX_AI_FURIGANA_SEGMENTS = 200
+export const MAX_AI_NATURAL_PARTS = 100
+export const MAX_AI_SENTENCE_NOTES = 8
