@@ -20,7 +20,7 @@ import {
   MAX_LOOKUP_LENGTH,
   MAX_SHORT_TEXT_LENGTH,
   MAX_TEXT_LENGTH,
-} from '../data/schema'
+} from '../data/limits'
 import {
   chunksRebuildSentence,
   isKanaText,

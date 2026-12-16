@@ -1,4 +1,4 @@
-import type { z } from 'zod'
+import type { z } from 'zod/mini'
 import type {
   ChunkColorSchema,
   ConstructionStepSchema,
@@ -9,6 +9,14 @@ import type {
   StoredSession,
   TranslationPartSchema,
 } from './schema'
+
+// Loose object schemas preserve unknown fields at runtime; strip their index
+// signature from the domain types so typos still fail type checking.
+type KnownShape<T> = T extends readonly (infer U)[]
+  ? KnownShape<U>[]
+  : T extends object
+    ? { [K in keyof T as K extends string ? (string extends K ? never : K) : K]: KnownShape<T[K]> }
+    : T
 
 export type ChunkColor = z.infer<typeof ChunkColorSchema>
 
@@ -27,13 +35,13 @@ export type View = 'home' | 'workspace'
 
 export type PanelState = 'open' | 'collapsed'
 
-export type ConstructionStep = z.infer<typeof ConstructionStepSchema>
+export type ConstructionStep = KnownShape<z.infer<typeof ConstructionStepSchema>>
 
-export type Example = z.infer<typeof ExampleSchema>
+export type Example = KnownShape<z.infer<typeof ExampleSchema>>
 
-export type FuriganaSegment = z.infer<typeof FuriganaSegmentSchema>
+export type FuriganaSegment = KnownShape<z.infer<typeof FuriganaSegmentSchema>>
 
-export type Chunk = z.infer<typeof StoredChunkSchema>
+export type Chunk = KnownShape<z.infer<typeof StoredChunkSchema>>
 
 export type ReferenceSource = 'Cure Dolly' | 'Tae Kim'
 
@@ -44,9 +52,9 @@ export interface GrammarReference {
   url?: string
 }
 
-export type TranslationPart = z.infer<typeof TranslationPartSchema>
+export type TranslationPart = KnownShape<z.infer<typeof TranslationPartSchema>>
 
-export type Session = z.infer<typeof StoredSession>
+export type Session = KnownShape<z.infer<typeof StoredSession>>
 
 export interface HistoryItem {
   id: string

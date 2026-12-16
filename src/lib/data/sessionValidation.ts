@@ -27,7 +27,7 @@ export function isSession(value: unknown): value is Session {
 }
 
 /**
- * Backups use the same strict shape as stored sessions. Keeping the named
+ * Backups use the same tolerant shape as stored sessions. Keeping the named
  * export makes the import boundary explicit.
  */
 export function isBackupSession(value: unknown): value is Session {

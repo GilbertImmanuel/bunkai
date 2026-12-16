@@ -8,6 +8,7 @@ import {
 } from './schema'
 import { createManualSession, sampleSessions } from './sessions'
 import { isBackupSession, isSession } from './sessionValidation'
+import type { Session } from './types'
 
 function failurePaths(
   schema: {
@@ -210,6 +211,58 @@ describe('stored session schema', () => {
     badFurigana.chunks[0].furigana = [{ text: '心', kind: 'other' }]
     expect(StoredSession.safeParse(badFurigana).success).toBe(false)
   })
+
+  it('rejects blank identity fields, invalid sources, and empty chunk lists', () => {
+    const blankId = clone(sampleSessions[0])
+    blankId.id = '   '
+    expect(StoredSession.safeParse(blankId).success).toBe(false)
+
+    const blankSentence = clone(sampleSessions[0])
+    blankSentence.sentence = ''
+    expect(StoredSession.safeParse(blankSentence).success).toBe(false)
+
+    const badSource = clone(sampleSessions[0]) as unknown as { source: string }
+    badSource.source = 'other'
+    expect(StoredSession.safeParse(badSource).success).toBe(false)
+
+    const emptyChunks = clone(sampleSessions[0])
+    emptyChunks.chunks = []
+    expect(StoredSession.safeParse(emptyChunks).success).toBe(false)
+  })
+
+  it('enforces the stored array and text caps', () => {
+    const base = clone(sampleSessions[0])
+    const baseChunk = base.chunks[0]
+
+    const tooManyChunks = clone(base)
+    tooManyChunks.chunks = Array.from({ length: 201 }, (_, index) => ({
+      ...baseChunk,
+      n: index + 1,
+    }))
+    expect(StoredSession.safeParse(tooManyChunks).success).toBe(false)
+
+    const tooManyExamples = clone(base)
+    tooManyExamples.chunks[0].examples = Array.from({ length: 21 }, () => ({
+      jp: '例',
+      en: 'example',
+    }))
+    expect(StoredSession.safeParse(tooManyExamples).success).toBe(false)
+
+    const tooManySteps = clone(base)
+    tooManySteps.chunks[0].construction = Array.from({ length: 21 }, () => ({
+      jp: '形',
+      en: 'form',
+    }))
+    expect(StoredSession.safeParse(tooManySteps).success).toBe(false)
+
+    const badLookup = clone(base)
+    badLookup.chunks[0].lookup = 'x'.repeat(101)
+    expect(StoredSession.safeParse(badLookup).success).toBe(false)
+
+    const badNote = clone(base)
+    badNote.sentenceNote = Array.from({ length: 21 }, () => 'note')
+    expect(StoredSession.safeParse(badNote).success).toBe(false)
+  })
 })
 
 describe('AI breakdown schema', () => {
@@ -297,6 +350,55 @@ describe('AI breakdown schema', () => {
     session.source = 'sample'
 
     expect(failurePaths(AiBreakdown, session)).toContain('source')
+  })
+
+  it('accepts the eight-chunk boundary and rejects duplicate chunk numbers', () => {
+    const eight = clone(aiBreakdown())
+    const baseChunk = eight.chunks[0]
+    eight.chunks = Array.from({ length: 8 }, (_, index) => ({
+      ...baseChunk,
+      n: index + 1,
+    }))
+    expect(AiBreakdown.safeParse(eight).success).toBe(true)
+
+    const duplicate = clone(aiBreakdown())
+    duplicate.chunks[1].n = duplicate.chunks[0].n
+    expect(failurePaths(AiBreakdown, duplicate)).toContain('chunks')
+  })
+
+  it('enforces the tighter AI nested caps', () => {
+    const manySteps = clone(aiBreakdown())
+    manySteps.chunks[0].construction = Array.from({ length: 13 }, () => ({
+      jp: '形',
+      en: 'form',
+    }))
+    expect(failurePaths(AiBreakdown, manySteps)).toContain('chunks.0.construction')
+
+    const manyFurigana = clone(aiBreakdown())
+    ;(manyFurigana.chunks[0] as Record<string, unknown>).furigana = Array.from(
+      { length: 201 },
+      () => ({ text: '心' }),
+    )
+    expect(failurePaths(AiBreakdown, manyFurigana)).toContain('chunks.0.furigana')
+
+    const longLookup = clone(aiBreakdown())
+    ;(longLookup.chunks[0] as Record<string, unknown>).lookup = 'x'.repeat(101)
+    expect(failurePaths(AiBreakdown, longLookup)).toContain('chunks.0.lookup')
+  })
+
+  it('keeps unknown fields out of the domain types', () => {
+    const session: Session = sampleSessions[0]
+    const readUnknown = () => {
+      // @ts-expect-error unknown session fields are not part of Session
+      return session.futureField
+    }
+    const readChunkUnknown = () => {
+      // @ts-expect-error unknown chunk fields are not part of Chunk
+      return session.chunks[0].futureChunkField
+    }
+
+    expect(readUnknown()).toBeUndefined()
+    expect(readChunkUnknown()).toBeUndefined()
   })
 })
 

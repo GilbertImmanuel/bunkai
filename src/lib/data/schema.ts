@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod/mini'
 import { isKanaText } from '../utils/japanese'
 import {
   MAX_AI_CHUNKS,
@@ -24,19 +24,22 @@ import {
 
 export * from './limits'
 
-const boundedString = (max: number) => z.string().max(max)
+const boundedString = (max: number) => z.string().check(z.maxLength(max))
 
 const nonEmptyBoundedString = (max: number) =>
-  boundedString(max).refine((value) => value.trim().length > 0, {
-    message: 'Must not be empty.',
-  })
+  z.string().check(
+    z.maxLength(max),
+    z.refine((value) => value.trim().length > 0, {
+      message: 'Must not be empty.',
+    }),
+  )
 
-const validDateString = z
-  .string()
-  .max(100)
-  .refine((value) => !Number.isNaN(Date.parse(value)), {
+const validDateString = z.string().check(
+  z.maxLength(100),
+  z.refine((value) => !Number.isNaN(Date.parse(value)), {
     message: 'Must be a valid date.',
-  })
+  }),
+)
 
 export const ChunkColorSchema = z.union([
   z.literal(1),
@@ -56,13 +59,15 @@ export const ConstructionStepSchema = z.looseObject({
 
 export const FuriganaSegmentSchema = z.looseObject({
   text: boundedString(MAX_SHORT_TEXT_LENGTH),
-  reading: boundedString(MAX_SHORT_TEXT_LENGTH).optional(),
-  kind: FuriganaKindSchema.optional(),
+  reading: z.optional(boundedString(MAX_SHORT_TEXT_LENGTH)),
+  kind: z.optional(FuriganaKindSchema),
 })
+
+const integerAtLeast = (min: number) => z.number().check(z.int(), z.gte(min))
 
 export const TranslationPartSchema = z.looseObject({
   text: boundedString(MAX_TEXT_LENGTH),
-  chunk: z.number().int().min(0).optional(),
+  chunk: z.optional(integerAtLeast(0)),
 })
 
 function isSafeHttpsUrl(value: string): boolean {
@@ -85,21 +90,20 @@ function isTatoebaUrl(value: string): boolean {
 export const ExampleSchema = z.looseObject({
   jp: boundedString(MAX_SHORT_TEXT_LENGTH),
   en: boundedString(MAX_SHORT_TEXT_LENGTH),
-  source: z.enum(['ai', 'tatoeba']).optional(),
-  id: z.number().int().positive().optional(),
-  url: boundedString(MAX_URL_LENGTH).optional(),
-  author: boundedString(MAX_CREDIT_LENGTH).optional(),
-  license: boundedString(MAX_CREDIT_LENGTH).optional(),
-  audioUrl: boundedString(MAX_URL_LENGTH).optional(),
-  audioAuthor: boundedString(MAX_CREDIT_LENGTH).optional(),
-  audioLicense: boundedString(MAX_CREDIT_LENGTH).optional(),
+  source: z.optional(z.enum(['ai', 'tatoeba'])),
+  id: z.optional(z.number().check(z.int(), z.positive())),
+  url: z.optional(boundedString(MAX_URL_LENGTH)),
+  author: z.optional(boundedString(MAX_CREDIT_LENGTH)),
+  license: z.optional(boundedString(MAX_CREDIT_LENGTH)),
+  audioUrl: z.optional(boundedString(MAX_URL_LENGTH)),
+  audioAuthor: z.optional(boundedString(MAX_CREDIT_LENGTH)),
+  audioLicense: z.optional(boundedString(MAX_CREDIT_LENGTH)),
 })
 
 function exampleListSchema(max: number) {
-  return z
-    .array(ExampleSchema)
-    .max(max)
-    .superRefine((examples, ctx) => {
+  return z.array(ExampleSchema).check(
+    z.maxLength(max),
+    z.superRefine((examples, ctx) => {
       examples.forEach((example, index) => {
         for (const field of ['url', 'audioUrl'] as const) {
           const value = example[field]
@@ -114,14 +118,16 @@ function exampleListSchema(max: number) {
           }
         }
       })
-    })
+    }),
+  )
 }
 
-const positiveInteger = z.number().int().positive()
+const positiveInteger = z.number().check(z.int(), z.positive())
 
-const kanaPattern = boundedString(MAX_SHORT_TEXT_LENGTH).refine(
-  (value) => value === '' || isKanaText(value),
-  { message: 'Kana must contain only kana.' },
+const kanaPattern = boundedString(MAX_SHORT_TEXT_LENGTH).check(
+  z.refine((value) => value === '' || isKanaText(value), {
+    message: 'Kana must contain only kana.',
+  }),
 )
 
 export const StoredChunkSchema = z.looseObject({
@@ -132,10 +138,10 @@ export const StoredChunkSchema = z.looseObject({
   role: boundedString(MAX_SHORT_TEXT_LENGTH),
   color: ChunkColorSchema,
   note: boundedString(MAX_TEXT_LENGTH),
-  construction: z.array(ConstructionStepSchema).max(MAX_CONSTRUCTION_STEPS),
+  construction: z.array(ConstructionStepSchema).check(z.maxLength(MAX_CONSTRUCTION_STEPS)),
   examples: exampleListSchema(MAX_EXAMPLES_PER_CHUNK),
-  furigana: z.array(FuriganaSegmentSchema).max(MAX_FURIGANA_SEGMENTS).optional(),
-  lookup: boundedString(MAX_LOOKUP_LENGTH).optional(),
+  furigana: z.optional(z.array(FuriganaSegmentSchema).check(z.maxLength(MAX_FURIGANA_SEGMENTS))),
+  lookup: z.optional(boundedString(MAX_LOOKUP_LENGTH)),
 })
 
 export const AiChunkSchema = z.object({
@@ -146,10 +152,10 @@ export const AiChunkSchema = z.object({
   role: nonEmptyBoundedString(MAX_SHORT_TEXT_LENGTH),
   color: ChunkColorSchema,
   note: boundedString(MAX_TEXT_LENGTH),
-  construction: z.array(ConstructionStepSchema).max(MAX_AI_CONSTRUCTION_STEPS),
+  construction: z.array(ConstructionStepSchema).check(z.maxLength(MAX_AI_CONSTRUCTION_STEPS)),
   examples: exampleListSchema(MAX_AI_EXAMPLES),
-  furigana: z.array(FuriganaSegmentSchema).max(MAX_AI_FURIGANA_SEGMENTS).optional(),
-  lookup: boundedString(MAX_LOOKUP_LENGTH).optional(),
+  furigana: z.optional(z.array(FuriganaSegmentSchema).check(z.maxLength(MAX_AI_FURIGANA_SEGMENTS))),
+  lookup: z.optional(boundedString(MAX_LOOKUP_LENGTH)),
 })
 
 function hasUniqueChunkNumbers(chunks: Array<{ n: number }>): boolean {
@@ -168,16 +174,20 @@ export const StoredSession = z.looseObject({
   sentence: nonEmptyBoundedString(MAX_LONG_TEXT_LENGTH),
   reading: boundedString(MAX_LONG_TEXT_LENGTH),
   natural: boundedString(MAX_LONG_TEXT_LENGTH),
-  naturalParts: z.array(TranslationPartSchema).max(MAX_NATURAL_PARTS).optional(),
+  naturalParts: z.optional(z.array(TranslationPartSchema).check(z.maxLength(MAX_NATURAL_PARTS))),
   raw: boundedString(MAX_LONG_TEXT_LENGTH),
   chunks: z
     .array(StoredChunkSchema)
-    .min(1)
-    .max(MAX_CHUNKS_PER_SESSION)
-    .refine(hasUniqueChunkNumbers, uniqueChunkNumbers),
-  sentenceNote: z.array(boundedString(MAX_TEXT_LENGTH)).max(MAX_SENTENCE_NOTE_ENTRIES),
+    .check(
+      z.minLength(1),
+      z.maxLength(MAX_CHUNKS_PER_SESSION),
+      z.refine(hasUniqueChunkNumbers, uniqueChunkNumbers),
+    ),
+  sentenceNote: z
+    .array(boundedString(MAX_TEXT_LENGTH))
+    .check(z.maxLength(MAX_SENTENCE_NOTE_ENTRIES)),
   createdAt: validDateString,
-  source: z.enum(['sample', 'manual', 'ai']).optional(),
+  source: z.optional(z.enum(['sample', 'manual', 'ai'])),
 })
 
 export const AiBreakdown = z.object({
@@ -185,14 +195,16 @@ export const AiBreakdown = z.object({
   sentence: nonEmptyBoundedString(MAX_LONG_TEXT_LENGTH),
   reading: boundedString(MAX_LONG_TEXT_LENGTH),
   natural: boundedString(MAX_LONG_TEXT_LENGTH),
-  naturalParts: z.array(TranslationPartSchema).max(MAX_AI_NATURAL_PARTS).optional(),
+  naturalParts: z.optional(z.array(TranslationPartSchema).check(z.maxLength(MAX_AI_NATURAL_PARTS))),
   raw: boundedString(MAX_LONG_TEXT_LENGTH),
   chunks: z
     .array(AiChunkSchema)
-    .min(1)
-    .max(MAX_AI_CHUNKS)
-    .refine(hasUniqueChunkNumbers, uniqueChunkNumbers),
-  sentenceNote: z.array(boundedString(MAX_TEXT_LENGTH)).max(MAX_AI_SENTENCE_NOTES),
+    .check(
+      z.minLength(1),
+      z.maxLength(MAX_AI_CHUNKS),
+      z.refine(hasUniqueChunkNumbers, uniqueChunkNumbers),
+    ),
+  sentenceNote: z.array(boundedString(MAX_TEXT_LENGTH)).check(z.maxLength(MAX_AI_SENTENCE_NOTES)),
   createdAt: validDateString,
   source: z.literal('ai'),
 })
