@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { parseBreakdownResponse, SYSTEM_PROMPT } from '../../ai/breakdown'
+import { parseBreakdownResponse } from '../../ai/breakdown'
+import { SYSTEM_PROMPT, SYSTEM_PROMPT_HASH } from '../../ai/prompt'
 import { chunksRebuildSentence } from '../../utils/japanese'
 import { isBackupSession } from '../sessionValidation'
 import { recordedRuns } from './runs'
@@ -8,7 +9,9 @@ import type { Chunk } from '../types'
 
 function chunkSignature(chunks: Chunk[]): string {
   return chunks
-    .map((chunk) => [chunk.n, chunk.jp, chunk.kana, chunk.gloss, chunk.role, chunk.color].join('\u0000'))
+    .map((chunk) =>
+      [chunk.n, chunk.jp, chunk.kana, chunk.gloss, chunk.role, chunk.color].join('\u0000'),
+    )
     .join('\u0001')
 }
 
@@ -22,14 +25,18 @@ describe('recorded preview runs', () => {
     expect(ids).toEqual(recordedRuns.map((_, index) => `run-${String(index + 1).padStart(2, '0')}`))
   })
 
-  it('re-parses every run through the current prompt and validator', () => {
+  it('exports the sha256 of the current system prompt', () => {
     const currentPromptHash = createHash('sha256').update(SYSTEM_PROMPT).digest('hex')
 
+    expect(SYSTEM_PROMPT_HASH).toBe(currentPromptHash)
+  })
+
+  it('re-parses every run through the current prompt and validator', () => {
     for (const run of recordedRuns) {
       expect(run.title?.trim(), `${run.id} title`).toBeTruthy()
       expect(run.receipt.provider, `${run.id} provider`).toBeTruthy()
       expect(run.receipt.model, `${run.id} model`).toBeTruthy()
-      expect(run.receipt.promptHash, `${run.id} prompt hash`).toBe(currentPromptHash)
+      expect(run.receipt.promptHash, `${run.id} prompt hash`).toBe(SYSTEM_PROMPT_HASH)
       expect(Number.isNaN(Date.parse(run.receipt.generatedAt)), `${run.id} date`).toBe(false)
       expect(run.receipt.latencyMs, `${run.id} latency`).toBeGreaterThan(0)
       expect(run.receipt.inputTokens, `${run.id} input tokens`).toBeGreaterThan(0)

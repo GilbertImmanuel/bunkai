@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto'
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { requestRecordedBreakdown, SYSTEM_PROMPT } from '../src/lib/ai/breakdown'
+import { requestRecordedBreakdown } from '../src/lib/ai/breakdown'
+import { SYSTEM_PROMPT_HASH } from '../src/lib/ai/prompt'
 import { getAiProvider, isAiProviderId, type AiProviderId } from '../src/lib/ai/providers'
 
 const DEFAULT_SENTENCES = [
@@ -112,10 +112,9 @@ async function main(): Promise<void> {
   const continueOnError = flag('continue-on-error')
 
   await mkdir(outDir, { recursive: true })
-  const promptHash = createHash('sha256').update(SYSTEM_PROMPT).digest('hex')
 
   console.log(`Recording ${sentences.length} run(s) with ${provider.label} (${model})`)
-  console.log(`Prompt hash ${promptHash}`)
+  console.log(`Prompt hash ${SYSTEM_PROMPT_HASH}`)
   console.log(`Timeout ${timeoutSeconds}s${resume ? ' · resume' : ''}`)
   console.log(`Output ${outDir}\n`)
 
@@ -167,7 +166,7 @@ async function main(): Promise<void> {
         receipt: {
           provider: provider.id,
           model,
-          promptHash,
+          promptHash: SYSTEM_PROMPT_HASH,
           generatedAt: now.toISOString(),
           latencyMs: recorded.latencyMs,
           inputTokens: recorded.usage.inputTokens,
