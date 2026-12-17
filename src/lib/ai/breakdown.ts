@@ -95,7 +95,7 @@ export interface RecordedBreakdownOptions extends AiRequestOptions {
   timeoutMs?: number
 }
 
-export interface CallModelOptions {
+interface CallModelOptions {
   provider: AiProvider
   model: string
   apiKey: string
@@ -105,18 +105,14 @@ export interface CallModelOptions {
   maxTokens: number
   deadlineMs: number
   fetchImpl?: typeof fetch
+  /** False for connection checks: any 2xx response passes and the body is cancelled. */
+  readBody?: boolean
 }
 
-export interface CallModelResult {
+interface CallModelResult {
   text: string
   usage?: { input?: number; output?: number }
   finishReason?: string
-}
-
-interface RequestParts {
-  endpoint: string
-  headers: Record<string, string>
-  body: Record<string, unknown>
 }
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
@@ -173,12 +169,6 @@ export function normalizeProxyEndpoint(proxy: string): string {
   return url.toString()
 }
 
-function resolveEndpoint(provider: AiProvider, proxyUrl = ''): string {
-  if (!provider.requiresProxy) return provider.endpoint
-
-  return normalizeProxyEndpoint(proxyUrl)
-}
-
 function requestHeaders(provider: AiProvider, key: string): Record<string, string> {
   if (provider.apiStyle === 'anthropic') {
     return {
@@ -202,45 +192,6 @@ function requestHeaders(provider: AiProvider, key: string): Record<string, strin
   }
 
   return headers
-}
-
-function requestParts(
-  provider: AiProvider,
-  model: string,
-  key: string,
-  systemPrompt: string,
-  message: string,
-  proxyUrl: string,
-  maxTokens: number,
-): RequestParts {
-  const headers = requestHeaders(provider, key)
-
-  if (provider.apiStyle === 'anthropic') {
-    return {
-      endpoint: resolveEndpoint(provider, proxyUrl),
-      headers,
-      body: {
-        model,
-        [provider.maxTokensField]: maxTokens,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: message }],
-      },
-    }
-  }
-
-  return {
-    endpoint: resolveEndpoint(provider, proxyUrl),
-    headers,
-    body: {
-      model,
-      [provider.maxTokensField]: maxTokens,
-      ...(provider.supportsJsonMode ? { response_format: { type: 'json_object' } } : {}),
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: message },
-      ],
-    },
-  }
 }
 
 function mapStatus(provider: AiProvider, status: number): AiRequestError {
@@ -283,40 +234,6 @@ function mapStatus(provider: AiProvider, status: number): AiRequestError {
     'provider',
     'The provider could not complete the breakdown. Try again or use the sample.',
   )
-}
-
-async function sendRequest(
-  parts: RequestParts,
-  provider: AiProvider,
-  fetchImpl: typeof fetch,
-  signal: AbortSignal,
-): Promise<Response> {
-  try {
-    const response = await fetchImpl(parts.endpoint, {
-      method: 'POST',
-      headers: parts.headers,
-      body: JSON.stringify(parts.body),
-      signal,
-    })
-
-    if (!response.ok) throw mapStatus(provider, response.status)
-    return response
-  } catch (error) {
-    if (error instanceof AiRequestError) throw error
-    if (signal.aborted) throw error
-
-    const name = (error as { name?: string } | null)?.name
-    if (name === 'AbortError') {
-      throw new AiRequestError('timeout', 'The request timed out. Try again.')
-    }
-
-    throw new AiRequestError(
-      'network',
-      provider.requiresProxy
-        ? 'Could not reach the OpenCode proxy. Check that it is running and returns Access-Control-Allow-Origin on POST responses.'
-        : `Could not reach ${provider.label} from this browser. It may block direct browser requests.`,
-    )
-  }
 }
 
 async function withDeadline<T>(
@@ -365,9 +282,7 @@ function usageNumber(value: unknown): number | null {
     : null
 }
 
-function usageFromResponse(data: unknown): CallModelResult['usage'] | undefined {
-  if (!data || typeof data !== 'object') return undefined
-
+function usageFromResponse(data: object): CallModelResult['usage'] | undefined {
   const usage = (data as { usage?: unknown }).usage
   if (!usage || typeof usage !== 'object') return undefined
 
@@ -376,10 +291,10 @@ function usageFromResponse(data: unknown): CallModelResult['usage'] | undefined 
   const output = usageNumber(record.completion_tokens) ?? usageNumber(record.output_tokens)
 
   if (input === null && output === null) return undefined
-  return {
-    ...(input !== null ? { input } : {}),
-    ...(output !== null ? { output } : {}),
-  }
+  const result: { input?: number; output?: number } = {}
+  if (input !== null) result.input = input
+  if (output !== null) result.output = output
+  return result
 }
 
 function usageFromResult(usage: CallModelResult['usage']): AiUsage | null {
@@ -387,8 +302,12 @@ function usageFromResult(usage: CallModelResult['usage']): AiUsage | null {
   return { inputTokens: usage.input ?? 0, outputTokens: usage.output ?? 0 }
 }
 
-function responseFinishReason(value: unknown): string | undefined {
-  return typeof value === 'string' && value ? value : undefined
+function modelResult(text: string, data: object, rawFinishReason: unknown): CallModelResult {
+  const result: CallModelResult = { text }
+  const usage = usageFromResponse(data)
+  if (usage) result.usage = usage
+  if (typeof rawFinishReason === 'string' && rawFinishReason) result.finishReason = rawFinishReason
+  return result
 }
 
 async function readResponse(
@@ -426,8 +345,6 @@ async function readResponse(
     )
   }
 
-  const usage = usageFromResponse(data)
-
   if (provider.apiStyle === 'anthropic') {
     const blocks = (data as { content?: unknown }).content
     const text = contentString(blocks)
@@ -437,12 +354,7 @@ async function readResponse(
         'The provider returned an empty breakdown. Try again or use the sample.',
       )
     }
-    const finishReason = responseFinishReason((data as { stop_reason?: unknown }).stop_reason)
-    return {
-      text,
-      ...(usage ? { usage } : {}),
-      ...(finishReason ? { finishReason } : {}),
-    }
+    return modelResult(text, data, (data as { stop_reason?: unknown }).stop_reason)
   }
 
   const choices = (data as { choices?: unknown }).choices
@@ -465,27 +377,65 @@ async function readResponse(
       'The provider returned an empty breakdown. Try again or use the sample.',
     )
   }
-  const finishReason = responseFinishReason(choice?.finish_reason)
-  return {
-    text,
-    ...(usage ? { usage } : {}),
-    ...(finishReason ? { finishReason } : {}),
-  }
+  return modelResult(text, data, choice?.finish_reason)
 }
 
 export async function callModel(options: CallModelOptions): Promise<CallModelResult> {
-  const parts = requestParts(
-    options.provider,
-    options.model.trim() || options.provider.defaultModel,
-    options.apiKey,
-    options.systemPrompt,
-    options.userMessage,
-    options.proxyUrl ?? '',
-    options.maxTokens,
-  )
+  const { provider } = options
+  const endpoint = provider.requiresProxy
+    ? normalizeProxyEndpoint(options.proxyUrl ?? '')
+    : provider.endpoint
+  const model = options.model.trim() || provider.defaultModel
+  const body: Record<string, unknown> =
+    provider.apiStyle === 'anthropic'
+      ? {
+          model,
+          [provider.maxTokensField]: options.maxTokens,
+          system: options.systemPrompt,
+          messages: [{ role: 'user', content: options.userMessage }],
+        }
+      : {
+          model,
+          [provider.maxTokensField]: options.maxTokens,
+          ...(provider.supportsJsonMode ? { response_format: { type: 'json_object' } } : {}),
+          messages: [
+            { role: 'system', content: options.systemPrompt },
+            { role: 'user', content: options.userMessage },
+          ],
+        }
+
   return withDeadline(options.deadlineMs, async (signal) => {
-    const response = await sendRequest(parts, options.provider, options.fetchImpl ?? fetch, signal)
-    return readResponse(response, options.provider, signal)
+    let response: Response
+    try {
+      response = await (options.fetchImpl ?? fetch)(endpoint, {
+        method: 'POST',
+        headers: requestHeaders(provider, options.apiKey),
+        body: JSON.stringify(body),
+        signal,
+      })
+      if (!response.ok) throw mapStatus(provider, response.status)
+    } catch (error) {
+      if (error instanceof AiRequestError) throw error
+      if (signal.aborted) throw error
+
+      const name = (error as { name?: string } | null)?.name
+      if (name === 'AbortError') {
+        throw new AiRequestError('timeout', 'The request timed out. Try again.')
+      }
+
+      throw new AiRequestError(
+        'network',
+        provider.requiresProxy
+          ? 'Could not reach the OpenCode proxy. Check that it is running and returns Access-Control-Allow-Origin on POST responses.'
+          : `Could not reach ${provider.label} from this browser. It may block direct browser requests.`,
+      )
+    }
+
+    if (options.readBody === false) {
+      await response.body?.cancel().catch(() => {})
+      return { text: '' }
+    }
+    return readResponse(response, provider, signal)
   })
 }
 
@@ -955,5 +905,6 @@ export async function testProviderConnection(
     maxTokens: 8,
     deadlineMs: 20_000,
     fetchImpl: options.fetchImpl,
+    readBody: false,
   })
 }

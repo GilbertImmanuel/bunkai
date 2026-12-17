@@ -534,7 +534,7 @@ describe('AI provider requests', () => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
       expect(body.max_completion_tokens).toBe(8)
       expect(body.max_tokens).toBeUndefined()
-      return openAiResponse('OK')
+      return new Response('{}', { status: 200 })
     })
 
     await testProviderConnection({
@@ -555,7 +555,7 @@ describe('AI provider requests', () => {
       expect(body.max_tokens).toBe(8)
       expect(body.max_completion_tokens).toBeUndefined()
       expect(body.response_format).toBeUndefined()
-      return anthropicResponse('OK')
+      return new Response('', { status: 200 })
     })
 
     await testProviderConnection({

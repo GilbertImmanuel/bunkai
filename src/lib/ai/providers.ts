@@ -29,13 +29,15 @@ export interface ProxiedAiProvider extends AiProviderBase {
 
 export type AiProvider = DirectAiProvider | ProxiedAiProvider
 
+const MAX_COMPLETION_TOKENS = 'max_completion_tokens'
+
 export const AI_PROVIDERS: AiProvider[] = [
   {
     id: 'openrouter',
     label: 'OpenRouter',
     defaultModel: 'openrouter/auto',
     apiStyle: 'openai',
-    maxTokensField: 'max_completion_tokens',
+    maxTokensField: MAX_COMPLETION_TOKENS,
     supportsJsonMode: true,
     endpoint: 'https://openrouter.ai/api/v1/chat/completions',
     requiresProxy: false,
@@ -47,7 +49,7 @@ export const AI_PROVIDERS: AiProvider[] = [
     label: 'OpenCode',
     defaultModel: 'deepseek-v4.1-flash',
     apiStyle: 'openai',
-    maxTokensField: 'max_completion_tokens',
+    maxTokensField: MAX_COMPLETION_TOKENS,
     supportsJsonMode: true,
     endpoint: '',
     requiresProxy: true,
@@ -61,7 +63,7 @@ export const AI_PROVIDERS: AiProvider[] = [
     label: 'OpenAI',
     defaultModel: 'gpt-5.2',
     apiStyle: 'openai',
-    maxTokensField: 'max_completion_tokens',
+    maxTokensField: MAX_COMPLETION_TOKENS,
     supportsJsonMode: true,
     endpoint: 'https://api.openai.com/v1/chat/completions',
     requiresProxy: false,

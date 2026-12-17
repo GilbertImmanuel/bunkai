@@ -1342,9 +1342,7 @@ test('AI settings save, test, hide, and remove the key', async ({ page }) => {
   const secret = 'sk-or-v1-settings-secret'
   page.on('console', (message) => consoleMessages.push(message.text()))
 
-  await mockOpenRouter(page, {
-    body: { choices: [{ message: { role: 'assistant', content: 'OK' } }] },
-  })
+  await mockOpenRouter(page, { body: {} })
   await page.goto('/')
 
   await page.getByTestId('settings-toggle').click()
