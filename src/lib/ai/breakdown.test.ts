@@ -255,6 +255,76 @@ describe('AI breakdown parsing', () => {
     )
   })
 
+  it('returns no repairs for a clean payload with complete punctuation', () => {
+    const { session, repairs } = parseAiBreakdown(
+      JSON.stringify({
+        ...breakdown,
+        chunks: [
+          breakdown.chunks[0],
+          {
+            ...breakdown.chunks[1],
+            jp: '好きです。',
+            kana: 'すきです。',
+            furigana: [{ text: '好', reading: 'す', kind: 'word' }, { text: 'きです。' }],
+          },
+        ],
+      }),
+      '猫が好きです。',
+      now,
+    )
+
+    expect(session.chunks[1].jp).toBe('好きです。')
+    expect(repairs).toEqual([])
+  })
+
+  it('salvages valid chunks after more than 200 skipped raw entries', () => {
+    const skipped = Array.from({ length: 199 }, () => ({ jp: '' }))
+    const { session, repairs } = parseAiBreakdown(
+      JSON.stringify({
+        ...breakdown,
+        chunks: [
+          ...skipped,
+          breakdown.chunks[0],
+          {
+            ...breakdown.chunks[1],
+            jp: '好きです。',
+            kana: 'すきです。',
+            furigana: [{ text: '好', reading: 'す', kind: 'word' }, { text: 'きです。' }],
+          },
+        ],
+      }),
+      '猫が好きです。',
+      now,
+    )
+
+    expect(session.chunks).toHaveLength(2)
+    expect(repairs).toContain('raw chunk 199: skipped')
+  })
+
+  it('records dropped natural parts when natural is empty', () => {
+    const { session, repairs } = parseAiBreakdown(
+      JSON.stringify({
+        ...breakdown,
+        natural: '',
+        naturalParts: [{ text: 'later', chunk: 1 }],
+        chunks: [
+          breakdown.chunks[0],
+          {
+            ...breakdown.chunks[1],
+            jp: '好きです。',
+            kana: 'すきです。',
+            furigana: [{ text: '好', reading: 'す', kind: 'word' }, { text: 'きです。' }],
+          },
+        ],
+      }),
+      '猫が好きです。',
+      now,
+    )
+
+    expect(session.naturalParts).toBeUndefined()
+    expect(repairs).toContain('naturalParts dropped')
+  })
+
   it('rejects malformed model output', () => {
     expect(parseFailure('not json')).toMatchObject({
       kind: 'format',
@@ -361,6 +431,18 @@ describe('AI breakdown parsing', () => {
     )
 
     expect(repairs).toContain('chunk 1: color defaulted')
+  })
+
+  it('checks sentence rebuild before the reading kana check', () => {
+    expect(
+      parseFailure(
+        JSON.stringify({
+          ...breakdown,
+          reading: 'not kana',
+          chunks: [breakdown.chunks[0], { ...breakdown.chunks[1], jp: '好き' }],
+        }),
+      ),
+    ).toMatchObject({ kind: 'content', detail: 'rebuild' })
   })
 })
 
@@ -728,6 +810,7 @@ describe('AI breakdown repair loop', () => {
     const repairMessage = messages.at(-1)?.content ?? ''
     expect(repairMessage).toContain('chunks.0.role')
     expect(repairMessage).toContain(missingRoleResponse)
+    expect(repairMessage).toContain('Sentence to analyze:\n猫が好きです。')
   })
 
   it('returns the second error when the repair also fails', async () => {
@@ -944,6 +1027,16 @@ describe('AI breakdown repair loop', () => {
     ).rejects.toMatchObject({
       kind: 'content',
       detail: 'length',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry empty responses without a length finish reason', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse('', 'stop'))
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'format',
+      detail: 'empty-text',
     })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })

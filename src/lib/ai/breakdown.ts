@@ -12,12 +12,12 @@ import { getAiProvider, type AiProvider, type AiProviderId } from './providers'
 import { SYSTEM_PROMPT } from './prompt'
 import { AiRequestError } from '../ui/errorCopy'
 import {
+  MAX_AI_CHUNKS,
   MAX_AI_CONSTRUCTION_STEPS,
   MAX_AI_EXAMPLES,
   MAX_AI_FURIGANA_SEGMENTS,
   MAX_AI_NATURAL_PARTS,
   MAX_AI_SENTENCE_NOTES,
-  MAX_CHUNKS_PER_SESSION,
   MAX_LONG_TEXT_LENGTH,
   MAX_LOOKUP_LENGTH,
   MAX_SHORT_TEXT_LENGTH,
@@ -680,11 +680,17 @@ export function parseAiBreakdown(
   const repairs: string[] = []
   let joinedChunks = ''
 
-  for (const [index, value] of rawChunks.slice(0, MAX_CHUNKS_PER_SESSION).entries()) {
-    if (!value || typeof value !== 'object') continue
+  for (const [index, value] of rawChunks.entries()) {
+    if (!value || typeof value !== 'object') {
+      repairs.push(`raw chunk ${index + 1}: skipped`)
+      continue
+    }
     const chunk = value as Record<string, unknown>
     const jp = stringValue(chunk.jp, MAX_TEXT_LENGTH)
-    if (!jp) continue
+    if (!jp) {
+      repairs.push(`raw chunk ${index + 1}: skipped`)
+      continue
+    }
     if (!isMostlyJapanese(jp)) {
       throw contentError(
         'The model returned a chunk that is not Japanese. Try again.',
@@ -715,6 +721,7 @@ export function parseAiBreakdown(
       ...(lookup ? { lookup } : {}),
     })
     joinedChunks += jp
+    if (chunks.length > MAX_AI_CHUNKS) break
   }
 
   if (chunks.length > 0 && joinedChunks !== input && input.startsWith(joinedChunks)) {
@@ -739,7 +746,7 @@ export function parseAiBreakdown(
   const natural = stringValue(raw.natural, MAX_LONG_TEXT_LENGTH)
   const rawNaturalParts = raw.naturalParts
   const parts = naturalParts(rawNaturalParts, natural, chunks, repairs)
-  if (rawNaturalParts !== undefined && natural && !parts) {
+  if (rawNaturalParts !== undefined && !parts) {
     repairs.push('naturalParts dropped')
   }
   const rawGloss = stringValue(raw.raw, MAX_LONG_TEXT_LENGTH)
@@ -790,14 +797,14 @@ export function parseAiBreakdown(
     )
   }
 
+  if (!chunksRebuildSentence([joinedChunks], input)) {
+    throw contentError("The model's chunks do not rebuild the sentence. Try again.", 'rebuild')
+  }
   if (reading && !isKanaText(reading)) {
     throw contentError(
       'The model returned an invalid sentence reading. Try again.',
       'invalid-reading',
     )
-  }
-  if (!chunksRebuildSentence([joinedChunks], input)) {
-    throw contentError("The model's chunks do not rebuild the sentence. Try again.", 'rebuild')
   }
 
   return { session: validated.data, repairs }
