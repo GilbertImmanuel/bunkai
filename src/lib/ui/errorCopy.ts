@@ -14,15 +14,30 @@ export type AiErrorKind =
   | 'format'
   | 'content'
   | 'timeout'
+  | 'blocked'
   | 'unknown'
 
+export interface AiRequestErrorMeta {
+  detail?: string
+  issues?: string[]
+  status?: number
+}
+
 export class AiRequestError extends Error {
+  readonly detail?: string
+  readonly issues?: string[]
+  readonly status?: number
+
   constructor(
     public readonly kind: AiErrorKind,
     message: string,
+    meta: AiRequestErrorMeta = {},
   ) {
     super(message)
     this.name = 'AiRequestError'
+    this.detail = meta.detail
+    this.issues = meta.issues
+    this.status = meta.status
   }
 }
 

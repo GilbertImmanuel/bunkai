@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { parseBreakdownResponse } from '../../ai/breakdown'
+import { parseAiBreakdown } from '../../ai/breakdown'
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_HASH } from '../../ai/prompt'
 import { chunksRebuildSentence } from '../../utils/japanese'
 import { isBackupSession } from '../sessionValidation'
@@ -54,7 +54,7 @@ describe('recorded preview runs', () => {
         `${run.id} chunk rebuild`,
       ).toBe(true)
 
-      const reparsed = parseBreakdownResponse(
+      const { session: reparsed } = parseAiBreakdown(
         run.raw,
         run.session.sentence,
         new Date(run.receipt.generatedAt),

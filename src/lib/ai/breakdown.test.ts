@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Chunk } from '../data/types'
 import {
-  AiRequestError,
   callModel,
   normalizeProxyEndpoint,
-  parseBreakdownResponse,
+  parseAiBreakdown,
   requestBreakdown,
   requestRecordedBreakdown,
   requestSessionEnrichment,
@@ -50,10 +49,15 @@ const breakdown = {
   sentenceNote: ['The subject is 猫が.', '好きです is the predicate.'],
 }
 
-function openAiResponse(content: string): Response {
+function openAiResponse(content: string, finishReason?: string): Response {
   return new Response(
     JSON.stringify({
-      choices: [{ message: { role: 'assistant', content } }],
+      choices: [
+        {
+          message: { role: 'assistant', content },
+          ...(finishReason ? { finish_reason: finishReason } : {}),
+        },
+      ],
     }),
     { status: 200, headers: { 'Content-Type': 'application/json' } },
   )
@@ -70,14 +74,34 @@ function anthropicResponse(content: string): Response {
 
 const now = new Date('2026-11-03T12:00:00.000Z')
 
+const missingRoleResponse = JSON.stringify({
+  ...breakdown,
+  chunks: [{ ...breakdown.chunks[0], role: '' }, breakdown.chunks[1]],
+})
+
+const badKanaResponse = JSON.stringify({
+  ...breakdown,
+  chunks: [{ ...breakdown.chunks[0], kana: '猫が' }, breakdown.chunks[1]],
+})
+
+function parseFailure(text: string, sentence = '猫が好きです。'): unknown {
+  try {
+    parseAiBreakdown(text, sentence, now)
+  } catch (error) {
+    return error
+  }
+  throw new Error('Expected parsing to fail')
+}
+
 describe('AI breakdown parsing', () => {
   it('parses fenced JSON and builds a typed session', () => {
-    const session = parseBreakdownResponse(
+    const { session, repairs } = parseAiBreakdown(
       `\`\`\`json\n${JSON.stringify(breakdown)}\n\`\`\``,
       '猫が好きです。',
       now,
     )
 
+    expect(repairs).toEqual(['trailing punctuation attached'])
     expect(session.sentence).toBe('猫が好きです。')
     expect(session.source).toBe('ai')
     expect(session.chunks).toHaveLength(2)
@@ -107,7 +131,7 @@ describe('AI breakdown parsing', () => {
   })
 
   it('trims a lookup and omits an empty one', () => {
-    const session = parseBreakdownResponse(
+    const { session } = parseAiBreakdown(
       JSON.stringify({
         ...breakdown,
         chunks: [
@@ -124,7 +148,7 @@ describe('AI breakdown parsing', () => {
   })
 
   it('falls back to a plain natural translation when parts do not match', () => {
-    const session = parseBreakdownResponse(
+    const { session, repairs } = parseAiBreakdown(
       JSON.stringify({
         ...breakdown,
         naturalParts: [{ text: 'I like', chunk: 1 }],
@@ -135,10 +159,11 @@ describe('AI breakdown parsing', () => {
 
     expect(session.natural).toBe('I like cats.')
     expect(session.naturalParts).toBeUndefined()
+    expect(repairs).toContain('naturalParts dropped')
   })
 
   it('drops furigana that does not cover the chunk text', () => {
-    const session = parseBreakdownResponse(
+    const { session, repairs } = parseAiBreakdown(
       JSON.stringify({
         ...breakdown,
         chunks: breakdown.chunks.map((chunk, index) =>
@@ -153,10 +178,11 @@ describe('AI breakdown parsing', () => {
 
     expect(session.chunks[0].furigana).toBeUndefined()
     expect(session.chunks[1].furigana).toHaveLength(2)
+    expect(repairs).toContain('chunk 1: furigana dropped')
   })
 
   it('keeps matching parts but drops unknown chunk references', () => {
-    const session = parseBreakdownResponse(
+    const { session, repairs } = parseAiBreakdown(
       JSON.stringify({
         ...breakdown,
         naturalParts: [
@@ -169,10 +195,11 @@ describe('AI breakdown parsing', () => {
     )
 
     expect(session.naturalParts).toEqual([{ text: 'I like ' }, { text: 'cats.' }])
+    expect(repairs).toContain('naturalParts adjusted')
   })
 
   it('repairs missing spaces between natural parts', () => {
-    const session = parseBreakdownResponse(
+    const { session, repairs } = parseAiBreakdown(
       JSON.stringify({
         ...breakdown,
         naturalParts: [
@@ -190,61 +217,126 @@ describe('AI breakdown parsing', () => {
       { text: ' like', chunk: 2 },
       { text: ' cats.', chunk: 1 },
     ])
+    expect(repairs).toContain('naturalParts adjusted')
   })
 
-  it('rejects malformed model output', () => {
-    expect(() => parseBreakdownResponse('not json', '猫が好きです。')).toThrowError(AiRequestError)
-    expect(() => parseBreakdownResponse('{"chunks":[]}', '猫が好きです。')).toThrowError(
-      /no usable chunks/,
+  it('records color fallback, trailing punctuation, and raw gloss repairs', () => {
+    const { session, repairs } = parseAiBreakdown(
+      JSON.stringify({
+        ...breakdown,
+        raw: '',
+        chunks: [
+          { ...breakdown.chunks[0], color: 9 },
+          { ...breakdown.chunks[1], jp: '好きです', kana: 'すきです' },
+        ],
+      }),
+      '猫が好きです。',
+      now,
+    )
+
+    expect(session.chunks[0].color).toBe(1)
+    expect(session.chunks[1].jp).toBe('好きです。')
+    expect(session.raw).toBe('cats | like')
+    expect(repairs).toEqual(
+      expect.arrayContaining([
+        'chunk 1: color defaulted',
+        'trailing punctuation attached',
+        'raw gloss rebuilt from chunks',
+      ]),
     )
   })
 
-  it('rejects non-Japanese chunks, invalid kana, and missing roles', () => {
-    expect(() =>
-      parseBreakdownResponse(
-        JSON.stringify({
-          ...breakdown,
-          chunks: [{ ...breakdown.chunks[0], jp: 'cats', kana: '' }, breakdown.chunks[1]],
-        }),
-        '猫が好きです。',
-      ),
-    ).toThrowError(/not Japanese/)
+  it('rejects malformed model output', () => {
+    expect(parseFailure('not json')).toMatchObject({
+      kind: 'format',
+      detail: 'invalid-format',
+    })
+    expect(parseFailure('{"chunks":[]}')).toMatchObject({
+      kind: 'format',
+      detail: 'no-chunks',
+      message: expect.stringContaining('no usable chunks'),
+    })
+  })
 
-    expect(() =>
-      parseBreakdownResponse(
+  it('rejects non-Japanese chunks', () => {
+    const error = parseFailure(
+      JSON.stringify({
+        ...breakdown,
+        chunks: [{ ...breakdown.chunks[0], jp: 'cats', kana: '' }, breakdown.chunks[1]],
+      }),
+    )
+
+    expect(error).toMatchObject({
+      kind: 'content',
+      detail: 'non-japanese-chunk',
+      message: expect.stringContaining('not Japanese'),
+    })
+  })
+
+  it('reports schema field paths for invalid kana and missing roles', () => {
+    expect(
+      parseFailure(
         JSON.stringify({
           ...breakdown,
           chunks: [{ ...breakdown.chunks[0], kana: '猫が' }, breakdown.chunks[1]],
         }),
-        '猫が好きです。',
       ),
-    ).toThrowError(/kana reading/)
+    ).toMatchObject({
+      kind: 'format',
+      detail: 'schema',
+      issues: ['chunks.0.kana'],
+    })
 
-    expect(() =>
-      parseBreakdownResponse(
+    expect(
+      parseFailure(
         JSON.stringify({
           ...breakdown,
           chunks: [{ ...breakdown.chunks[0], role: '' }, breakdown.chunks[1]],
         }),
-        '猫が好きです。',
       ),
-    ).toThrowError(/grammatical role/)
+    ).toMatchObject({
+      kind: 'format',
+      detail: 'schema',
+      issues: ['chunks.0.role'],
+      message: expect.stringContaining('chunks.0.role'),
+    })
+  })
+
+  it('reports chunk overflow as a field-path format failure', () => {
+    const sentence = '猫が'.repeat(9)
+    const chunks = Array.from({ length: 9 }, (_, index) => ({
+      ...breakdown.chunks[0],
+      color: (index % 6) + 1,
+      furigana: undefined,
+    }))
+    const error = parseFailure(JSON.stringify({ ...breakdown, chunks }), sentence)
+
+    expect(error).toMatchObject({
+      kind: 'format',
+      detail: 'chunk-overflow',
+      issues: ['chunks'],
+      message: expect.stringContaining('too many chunks'),
+    })
   })
 
   it('rejects chunks that do not rebuild the sentence or a non-Japanese input', () => {
-    expect(() =>
-      parseBreakdownResponse(
+    expect(
+      parseFailure(
         JSON.stringify({
           ...breakdown,
           chunks: [breakdown.chunks[0], { ...breakdown.chunks[1], jp: '好き' }],
         }),
-        '猫が好きです。',
       ),
-    ).toThrowError(/do not rebuild the sentence/)
+    ).toMatchObject({
+      kind: 'content',
+      detail: 'rebuild',
+      message: expect.stringContaining('do not rebuild the sentence'),
+    })
 
-    expect(() => parseBreakdownResponse(JSON.stringify(breakdown), 'Hello world.')).toThrowError(
-      /not look like Japanese|mostly English/,
-    )
+    expect(parseFailure(JSON.stringify(breakdown), 'Hello world.')).toMatchObject({
+      kind: 'content',
+      detail: 'invalid-input',
+    })
   })
 })
 
@@ -582,6 +674,240 @@ describe('AI provider requests', () => {
     })
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AI breakdown repair loop', () => {
+  const options = {
+    providerId: 'openai' as const,
+    model: 'gpt-5.2',
+    key: 'sk-test',
+    sentence: '猫が好きです。',
+    now,
+  }
+
+  it('repairs one field-path format failure and returns the fixed session', async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
+      return bodies.length === 1
+        ? openAiResponse(missingRoleResponse)
+        : openAiResponse(JSON.stringify(breakdown))
+    })
+
+    const session = await requestBreakdown({ ...options, fetchImpl: fetchMock })
+
+    expect(session.chunks).toHaveLength(2)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(bodies[1]).toMatchObject({ max_completion_tokens: 4000 })
+    const messages = bodies[1].messages as Array<{ role: string; content: string }>
+    const repairMessage = messages.at(-1)?.content ?? ''
+    expect(repairMessage).toContain('chunks.0.role')
+    expect(repairMessage).toContain(missingRoleResponse)
+  })
+
+  it('returns the second error when the repair also fails', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
+      .mockResolvedValueOnce(openAiResponse(badKanaResponse))
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'format',
+      detail: 'schema',
+      issues: ['chunks.0.kana'],
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries a chunk overflow once with the chunks field path', async () => {
+    const overflow = JSON.stringify({
+      ...breakdown,
+      chunks: Array.from({ length: 9 }, (_, index) => ({
+        ...breakdown.chunks[0],
+        color: (index % 6) + 1,
+        furigana: undefined,
+      })),
+    })
+    const bodies: Array<Record<string, unknown>> = []
+    const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
+      return openAiResponse(overflow)
+    })
+
+    await expect(
+      requestBreakdown({ ...options, sentence: '猫が'.repeat(9), fetchImpl: fetchMock }),
+    ).rejects.toMatchObject({
+      kind: 'format',
+      detail: 'chunk-overflow',
+      issues: ['chunks'],
+      message: expect.stringContaining('too many chunks'),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const messages = bodies[1].messages as Array<{ role: string; content: string }>
+    expect(messages.at(-1)?.content).toContain('- chunks')
+  })
+
+  it('does not retry semantic rebuild failures', async () => {
+    const rebuildFailure = JSON.stringify({
+      ...breakdown,
+      chunks: [breakdown.chunks[0], { ...breakdown.chunks[1], jp: '好き' }],
+    })
+    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse(rebuildFailure))
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'content',
+      detail: 'rebuild',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry invalid-key failures', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('', { status: 401 }))
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'invalid-key',
+      detail: 'http-401',
+      status: 401,
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry rate-limit failures', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response('', { status: 429 }))
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'rate-limit',
+      detail: 'http-429',
+      status: 429,
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry network failures', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'network',
+      detail: 'network',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry timeout failures', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchMock = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            )
+          }),
+      )
+      const pending = requestBreakdown({ ...options, fetchImpl: fetchMock }).catch(
+        (error: unknown) => error,
+      )
+
+      await vi.advanceTimersByTimeAsync(60_000)
+      const error = await pending
+
+      expect(error).toMatchObject({ kind: 'timeout', detail: 'timeout' })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not retry policy-blocked requests and reports the policy copy', async () => {
+    let violationHandler: (() => void) | undefined
+    vi.stubGlobal('window', {
+      addEventListener: (type: string, handler: () => void) => {
+        if (type === 'securitypolicyviolation') violationHandler = handler
+      },
+      removeEventListener: (type: string, handler: () => void) => {
+        if (type === 'securitypolicyviolation' && handler === violationHandler) {
+          violationHandler = undefined
+        }
+      },
+    })
+
+    try {
+      const fetchMock = vi.fn<typeof fetch>(async () => {
+        violationHandler?.()
+        throw new TypeError('Failed to fetch')
+      })
+      const error = await requestBreakdown({ ...options, fetchImpl: fetchMock }).catch(
+        (reason: unknown) => reason,
+      )
+
+      expect(error).toMatchObject({
+        kind: 'blocked',
+        detail: 'blocked',
+        message: expect.stringContaining('security policy'),
+      })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(violationHandler).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('does not retry length truncation and explains the sentence is too long', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      openAiResponse(JSON.stringify(breakdown), 'length'),
+    )
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'content',
+      detail: 'length',
+      message: expect.stringContaining('too long'),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('splits the 75 second budget across the first attempt and repair', async () => {
+    const timeoutSpy = vi.spyOn(globalThis, 'setTimeout')
+    const nowSpy = vi
+      .spyOn(Date, 'now')
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(50_000)
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
+      .mockResolvedValueOnce(openAiResponse(JSON.stringify(breakdown)))
+
+    try {
+      await requestBreakdown({ ...options, fetchImpl: fetchMock })
+      expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([60_000, 25_000])
+    } finally {
+      nowSpy.mockRestore()
+      timeoutSpy.mockRestore()
+    }
+  })
+
+  it('floors the repair deadline at 10 seconds', async () => {
+    const timeoutSpy = vi.spyOn(globalThis, 'setTimeout')
+    const nowSpy = vi
+      .spyOn(Date, 'now')
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(70_000)
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
+      .mockResolvedValueOnce(openAiResponse(JSON.stringify(breakdown)))
+
+    try {
+      await requestBreakdown({ ...options, fetchImpl: fetchMock })
+      expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([60_000, 10_000])
+    } finally {
+      nowSpy.mockRestore()
+      timeoutSpy.mockRestore()
+    }
   })
 })
 
