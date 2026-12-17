@@ -412,7 +412,10 @@ export async function callModel(options: CallModelOptions): Promise<CallModelRes
         body: JSON.stringify(body),
         signal,
       })
-      if (!response.ok) throw mapStatus(provider, response.status)
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {})
+        throw mapStatus(provider, response.status)
+      }
     } catch (error) {
       if (error instanceof AiRequestError) throw error
       if (signal.aborted) throw error
@@ -899,7 +902,7 @@ export async function testProviderConnection(
     model: options.model,
     apiKey: key,
     proxyUrl: options.proxyUrl,
-    systemPrompt: SYSTEM_PROMPT,
+    systemPrompt: 'Connection test.',
     userMessage: 'Reply with exactly: OK',
     maxTokens: 8,
     deadlineMs: 20_000,

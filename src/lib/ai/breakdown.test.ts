@@ -487,7 +487,18 @@ describe('AI provider requests', () => {
   })
 
   it('maps auth, rate-limit, and network errors to plain-language failures', async () => {
-    const authFetch = vi.fn<typeof fetch>(async () => new Response('', { status: 401 }))
+    let authCancelled = false
+    const authFetch = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          new ReadableStream({
+            cancel() {
+              authCancelled = true
+            },
+          }),
+          { status: 401 },
+        ),
+    )
     await expect(
       requestBreakdown({
         providerId: 'openai',
@@ -500,6 +511,7 @@ describe('AI provider requests', () => {
       kind: 'invalid-key',
       message: expect.stringContaining('API key was rejected'),
     })
+    expect(authCancelled).toBe(true)
 
     const rateFetch = vi.fn<typeof fetch>(async () => new Response('', { status: 429 }))
     await expect(
@@ -528,10 +540,18 @@ describe('AI provider requests', () => {
 
   it('checks a connection without logging the key', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let cancelled = false
     const fetchMock = vi.fn<typeof fetch>(async (_, init) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
       expect(body.max_completion_tokens).toBe(8)
-      return new Response('{}', { status: 200 })
+      return new Response(
+        new ReadableStream({
+          cancel() {
+            cancelled = true
+          },
+        }),
+        { status: 200 },
+      )
     })
 
     await testProviderConnection({
@@ -542,6 +562,7 @@ describe('AI provider requests', () => {
     })
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(cancelled).toBe(true)
     expect(consoleSpy).not.toHaveBeenCalled()
     consoleSpy.mockRestore()
   })
@@ -635,7 +656,7 @@ describe('callModel transport', () => {
     const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse('OK'))
 
     const result = await callModel({
-      provider: getAiProvider('openai'),
+      provider: { ...getAiProvider('openai'), supportsJsonMode: false },
       model: '  ',
       apiKey: 'sk-test',
       systemPrompt: 'System prompt',
@@ -649,6 +670,7 @@ describe('callModel transport', () => {
     const [, init] = fetchMock.mock.calls[0]
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>
     expect(body.model).toBe('gpt-5.2')
+    expect(body.response_format).toBeUndefined()
   })
 
   it('maps a callModel deadline timeout to a timeout error', async () => {
@@ -670,6 +692,25 @@ describe('callModel transport', () => {
         userMessage: 'Hello',
         maxTokens: 100,
         deadlineMs: 10,
+        fetchImpl: fetchMock,
+      }),
+    ).rejects.toMatchObject({ kind: 'timeout' })
+  })
+
+  it('maps a fetch AbortError to a timeout error', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => {
+      throw new DOMException('Aborted', 'AbortError')
+    })
+
+    await expect(
+      callModel({
+        provider: getAiProvider('openai'),
+        model: 'gpt-5.2',
+        apiKey: 'sk-test',
+        systemPrompt: 'System prompt',
+        userMessage: 'Hello',
+        maxTokens: 100,
+        deadlineMs: 5_000,
         fetchImpl: fetchMock,
       }),
     ).rejects.toMatchObject({ kind: 'timeout' })
