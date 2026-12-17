@@ -132,6 +132,23 @@ async function primeAiSettings(page: Page, settings: unknown): Promise<void> {
   }, settings)
 }
 
+async function mockClipboard(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          ;(window as unknown as { __copiedText?: string }).__copiedText = text
+        },
+      },
+    })
+  })
+}
+
+async function copiedText(page: Page): Promise<string> {
+  return page.evaluate(() => (window as unknown as { __copiedText?: string }).__copiedText ?? '')
+}
+
 async function mockOpenRouter(
   page: Page,
   options: {
@@ -286,10 +303,7 @@ test('rejects non-Japanese input inline', async ({ page }) => {
 
   await expect(page.getByTestId('form-error')).toContainText('does not look like Japanese')
   await expect(input).toHaveAttribute('aria-invalid', 'true')
-  await expect(page.locator('.combo-input')).toHaveCSS(
-    'border-color',
-    'rgb(165, 61, 48)',
-  )
+  await expect(page.locator('.combo-input')).toHaveCSS('border-color', 'rgb(165, 61, 48)')
   await expect(page.getByTestId('toast')).toHaveCount(0)
   await expect(page.getByTestId('home-view')).toBeVisible()
   await expect(page.getByTestId('workspace-view')).toHaveCount(0)
@@ -1356,6 +1370,7 @@ test('AI settings save, test, hide, and remove the key', async ({ page }) => {
   await drawer.getByLabel('API key').fill(secret)
   await drawer.getByRole('button', { name: 'Test connection' }).click()
   await expect(drawer).toContainText('Connection works.')
+  await expect(drawer.getByRole('button', { name: 'Copy diagnostics' })).toHaveCount(0)
 
   await drawer.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(drawer).toContainText('Saved in this browser. AI is ready.')
@@ -1692,6 +1707,115 @@ test('invalid AI keys show an inline error and a manual fallback', async ({ page
   await expect(page.locator('[data-chunk]')).toHaveCount(1)
 
   expect(consoleErrors.filter((error) => !error.includes('Failed to load resource'))).toEqual([])
+})
+
+test('failed AI breakdown offers copyable diagnostics without sentence or key', async ({
+  page,
+}) => {
+  const consoleErrors = collectPageErrors(page)
+  const secret = 'sk-or-v1-diagnostics-secret'
+  const sentence = '犬が好きです。'
+  const bodyEcho = `bad key for ${sentence}`
+
+  await mockClipboard(page)
+  await primeAiSettings(page, {
+    ...OPENROUTER_SETTINGS,
+    keys: { openrouter: secret },
+  })
+  await mockOpenRouter(page, {
+    status: 401,
+    body: { error: { message: bodyEcho } },
+  })
+
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill(sentence)
+  await input.press('Enter')
+
+  const error = page.getByTestId('ai-error')
+  await expect(error).toBeVisible()
+  await expect(error).toContainText('API key was rejected')
+
+  await input.fill('猫が好きです。')
+  await expect(error).toBeVisible()
+  await expect(input).toHaveValue('猫が好きです。')
+
+  const copy = error.locator('.copy-diagnostics')
+  await expect(copy).toHaveText('Copy diagnostics')
+  await copy.click()
+  await expect(copy).toHaveText('Copied')
+  await expect(error).toContainText('Diagnostics copied.')
+
+  const raw = await copiedText(page)
+  const record = JSON.parse(raw) as Record<string, unknown>
+  expect(record).toMatchObject({
+    provider: 'openrouter',
+    model: 'openrouter/auto',
+    kind: 'invalid-key',
+    detail: 'http-401',
+    status: 401,
+    attempts: 1,
+  })
+  expect(record.attemptMs).toHaveLength(1)
+  expect(typeof record.buildId).toBe('string')
+  expect(String(record.buildId).length).toBeGreaterThan(0)
+  expect(typeof record.userAgent).toBe('string')
+  expect(Number.isNaN(Date.parse(String(record.at)))).toBe(false)
+  expect(raw).not.toContain(secret)
+  expect(raw).not.toContain(sentence)
+  expect(raw).not.toContain('猫が好きです。')
+  expect(raw).not.toContain(bodyEcho)
+  expect(await page.locator('body').innerText()).not.toContain(secret)
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('clipboard denied')
+        },
+      },
+    })
+  })
+  await copy.click()
+  await expect(error).toContainText('Could not copy diagnostics.')
+  expect(consoleErrors.filter((entry) => !entry.includes('Failed to load resource'))).toEqual([])
+})
+
+test('failed connection test offers copyable diagnostics without the key', async ({ page }) => {
+  const secret = 'sk-or-v1-connection-secret'
+  await mockClipboard(page)
+  await mockOpenRouter(page, {
+    status: 401,
+    body: { error: { message: `bad key ${secret}` } },
+  })
+
+  await page.goto('/')
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByLabel('API key').fill(secret)
+  await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await expect(drawer).toContainText('API key was rejected')
+
+  const copy = drawer.locator('.copy-diagnostics')
+  await expect(copy).toHaveText('Copy diagnostics')
+  await copy.click()
+  await expect(copy).toHaveText('Copied')
+  await expect(drawer).toContainText('Diagnostics copied.')
+
+  const raw = await copiedText(page)
+  const record = JSON.parse(raw) as Record<string, unknown>
+  expect(record).toMatchObject({
+    provider: 'openrouter',
+    model: 'openrouter/auto',
+    kind: 'invalid-key',
+    detail: 'http-401',
+    status: 401,
+    attempts: 1,
+  })
+  expect(record.attemptMs).toHaveLength(1)
+  expect(raw).not.toContain(secret)
+  expect(raw).not.toContain('bad key')
 })
 
 test('rate-limit errors are explained inline', async ({ page }) => {

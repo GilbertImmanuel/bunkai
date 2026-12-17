@@ -1184,17 +1184,70 @@ describe('AI breakdown repair loop', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('attaches attempt count, timings, and response metadata to failures', async () => {
+    const repairedFailure = await requestBreakdown({
+      ...options,
+      fetchImpl: vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
+        .mockResolvedValueOnce(openAiResponse(badKanaResponse)),
+    }).catch((error: unknown) => error)
+
+    expect(repairedFailure).toMatchObject({ attempts: 2, attemptMs: expect.any(Array) })
+    expect((repairedFailure as { attemptMs: number[] }).attemptMs).toHaveLength(2)
+
+    const invalidJson = await requestBreakdown({
+      ...options,
+      fetchImpl: vi.fn<typeof fetch>(async () => new Response('not json', { status: 200 })),
+    }).catch((error: unknown) => error)
+
+    expect(invalidJson).toMatchObject({
+      detail: 'invalid-json',
+      attempts: 1,
+      responseBytes: 8,
+    })
+    expect((invalidJson as { attemptMs: number[] }).attemptMs).toHaveLength(1)
+
+    const lengthFailure = await requestBreakdown({
+      ...options,
+      fetchImpl: vi.fn<typeof fetch>(async () => openAiResponse('', 'length')),
+    }).catch((error: unknown) => error)
+
+    expect(lengthFailure).toMatchObject({
+      detail: 'length',
+      truncated: true,
+      attempts: 1,
+    })
+
+    const connectionFailure = await testProviderConnection({
+      providerId: 'openrouter',
+      model: 'openrouter/auto',
+      key: 'sk-test',
+      fetchImpl: vi.fn<typeof fetch>(async () => new Response('', { status: 401 })),
+    }).catch((error: unknown) => error)
+
+    expect(connectionFailure).toMatchObject({
+      kind: 'invalid-key',
+      status: 401,
+      attempts: 1,
+      attemptMs: expect.any(Array),
+    })
+    expect((connectionFailure as { attemptMs: number[] }).attemptMs).toHaveLength(1)
+  })
+
   it('splits the 75 second budget across the first attempt and repair', async () => {
     const timeoutSpy = vi.spyOn(globalThis, 'setTimeout')
-    const nowSpy = vi
-      .spyOn(Date, 'now')
-      .mockReturnValueOnce(0)
-      .mockReturnValueOnce(0)
-      .mockReturnValueOnce(50_000)
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
-      .mockResolvedValueOnce(openAiResponse(JSON.stringify(breakdown)))
+    let clock = 0
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    let calls = 0
+    const fetchMock = vi.fn<typeof fetch>(async () => {
+      calls += 1
+      if (calls === 1) {
+        clock = 50_000
+        return openAiResponse(missingRoleResponse)
+      }
+      return openAiResponse(JSON.stringify(breakdown))
+    })
 
     try {
       await requestBreakdown({ ...options, fetchImpl: fetchMock })
@@ -1207,15 +1260,17 @@ describe('AI breakdown repair loop', () => {
 
   it('floors the repair deadline at 10 seconds', async () => {
     const timeoutSpy = vi.spyOn(globalThis, 'setTimeout')
-    const nowSpy = vi
-      .spyOn(Date, 'now')
-      .mockReturnValueOnce(0)
-      .mockReturnValueOnce(0)
-      .mockReturnValueOnce(70_000)
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
-      .mockResolvedValueOnce(openAiResponse(JSON.stringify(breakdown)))
+    let clock = 0
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    let calls = 0
+    const fetchMock = vi.fn<typeof fetch>(async () => {
+      calls += 1
+      if (calls === 1) {
+        clock = 70_000
+        return openAiResponse(missingRoleResponse)
+      }
+      return openAiResponse(JSON.stringify(breakdown))
+    })
 
     try {
       await requestBreakdown({ ...options, fetchImpl: fetchMock })

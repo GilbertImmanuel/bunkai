@@ -1,6 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { AiRequestError, aiErrorMessage } from '../ui/errorCopy'
+  import { buildDiagnosticRecord } from '../ai/diagnostics'
+  import DiagnosticsButton from '../ui/DiagnosticsButton.svelte'
+  import { recordDiagnostic } from '../stores/diagnostics.svelte'
   import { sampleSession } from '../data/sample'
   import { createManualSession } from '../data/sessions'
   import { MAX_LONG_TEXT_LENGTH } from '../data/sessionValidation'
@@ -145,6 +148,13 @@
         )
       }
     } catch (error) {
+      recordDiagnostic(
+        buildDiagnosticRecord({
+          error,
+          provider: provider.id,
+          model,
+        }),
+      )
       const message = aiErrorMessage(error)
       aiError = message
       formError = ''
@@ -195,115 +205,128 @@
       </div>
     {:else}
       <div class="home-head">
-      <h1 class="home-title" id="home-title">Read a Japanese sentence, chunk by chunk.</h1>
-      <p class="home-sub">
-        Paste one sentence. Each chunk shows its role, literal gloss, and grammar note.
-      </p>
-
-      {#if !aiError && !submitting && !aiReady && !missingProxy}
-        <p class="ai-meta home-status" data-testid="ai-status">
-          Sample mode.
-          <button class="text-link" type="button" onclick={openAiSettings}>Add an AI key</button>
+        <h1 class="home-title" id="home-title">Read a Japanese sentence, chunk by chunk.</h1>
+        <p class="home-sub">
+          Paste one sentence. Each chunk shows its role, literal gloss, and grammar note.
         </p>
-      {/if}
-    </div>
 
-    <form class="combo-input" class:is-error={Boolean(formError)} bind:this={formEl} onsubmit={submitSentence}>
-      <input
-        class="combo-field"
-        id="paste-input"
-        type="text"
-        maxlength={MAX_LONG_TEXT_LENGTH}
-        placeholder="Paste a Japanese sentence…"
-        aria-label="Japanese sentence"
-        aria-invalid={formError || aiError ? 'true' : undefined}
-        aria-describedby={formError ? 'sentence-error' : undefined}
-        autocomplete="off"
-        lang="ja"
-        oninput={() => {
-          if (aiError) aiError = ''
-          if (formError) formError = ''
-        }}
-        bind:value
-      />
-      <button
-        class="combo-send"
-        type="submit"
-        aria-label="Break down sentence"
-        disabled={!canSend}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 19V5M5 12l7-7 7 7" />
-        </svg>
-      </button>
-    </form>
-
-    {#if formError}
-      <p class="form-error" id="sentence-error" role="alert" data-testid="form-error">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 4l9 16H3z" />
-          <path d="M12 9v4M12 16.5v.5" />
-        </svg>
-        <span>{formError}</span>
-      </p>
-    {/if}
-
-    {#if aiError}
-      <div class="ai-error" role="alert" data-testid="ai-error">
-        <p class="ai-error-label">AI request failed</p>
-        <p class="ai-error-message">{aiError}</p>
-        <div class="ai-error-actions">
-          <button class="text-link" type="button" onclick={openAiSettings}> AI settings </button>
-          <button class="text-link" type="button" onclick={openManualPlaceholder}>
-            Open manual placeholder
-          </button>
-        </div>
+        {#if !aiError && !submitting && !aiReady && !missingProxy}
+          <p class="ai-meta home-status" data-testid="ai-status">
+            Sample mode.
+            <button class="text-link" type="button" onclick={openAiSettings}>Add an AI key</button>
+          </p>
+        {/if}
       </div>
-    {:else if aiReady}
-      <p class="ai-meta" data-testid="ai-status">
-        AI breakdown via {provider.label}, <span class="ai-model">{model}</span>
-        <button class="text-link" type="button" onclick={openAiSettings}>Settings</button>
-      </p>
-    {:else if missingProxy}
-      <p class="ai-meta" data-testid="ai-status">
-        OpenCode proxy required for AI.
-        <button class="text-link" type="button" onclick={openAiSettings}>AI settings</button>
-      </p>
-    {/if}
 
-    <button class="sample-card" type="button" data-testid="sample-card" onclick={openSample}>
-      <span class="sample-card-top">
-        <span class="sample-label">Sample</span>
-        <span class="sample-link">
-          <span class="sample-link-text">Open sample</span>
+      <form
+        class="combo-input"
+        class:is-error={Boolean(formError)}
+        bind:this={formEl}
+        onsubmit={submitSentence}
+      >
+        <input
+          class="combo-field"
+          id="paste-input"
+          type="text"
+          maxlength={MAX_LONG_TEXT_LENGTH}
+          placeholder="Paste a Japanese sentence…"
+          aria-label="Japanese sentence"
+          aria-invalid={formError || aiError ? 'true' : undefined}
+          aria-describedby={formError ? 'sentence-error' : undefined}
+          autocomplete="off"
+          lang="ja"
+          oninput={() => {
+            if (formError) formError = ''
+          }}
+          bind:value
+        />
+        <button
+          class="combo-send"
+          type="submit"
+          aria-label="Break down sentence"
+          disabled={!canSend}
+        >
           <svg
-            class="sample-arrow"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.7"
+            stroke-width="1.8"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <path d="M5 12h14M13 7l5 5-5 5" />
+            <path d="M12 19V5M5 12l7-7 7 7" />
           </svg>
+        </button>
+      </form>
+
+      {#if formError}
+        <p class="form-error" id="sentence-error" role="alert" data-testid="form-error">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 4l9 16H3z" />
+            <path d="M12 9v4M12 16.5v.5" />
+          </svg>
+          <span>{formError}</span>
+        </p>
+      {/if}
+
+      {#if aiError}
+        <div class="ai-error" role="alert" data-testid="ai-error">
+          <p class="ai-error-label">AI request failed</p>
+          <p class="ai-error-message">{aiError}</p>
+          <div class="ai-error-actions">
+            <button class="text-link" type="button" onclick={openAiSettings}> AI settings </button>
+            <button class="text-link" type="button" onclick={openManualPlaceholder}>
+              Open manual placeholder
+            </button>
+            <DiagnosticsButton />
+          </div>
+        </div>
+      {:else if aiReady}
+        <p class="ai-meta" data-testid="ai-status">
+          AI breakdown via {provider.label}, <span class="ai-model">{model}</span>
+          <button class="text-link" type="button" onclick={openAiSettings}>Settings</button>
+        </p>
+      {:else if missingProxy}
+        <p class="ai-meta" data-testid="ai-status">
+          OpenCode proxy required for AI.
+          <button class="text-link" type="button" onclick={openAiSettings}>AI settings</button>
+        </p>
+      {/if}
+
+      <button class="sample-card" type="button" data-testid="sample-card" onclick={openSample}>
+        <span class="sample-card-top">
+          <span class="sample-label">Sample</span>
+          <span class="sample-link">
+            <span class="sample-link-text">Open sample</span>
+            <svg
+              class="sample-arrow"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M13 7l5 5-5 5" />
+            </svg>
+          </span>
         </span>
-      </span>
-      <span class="sample-sentence" lang="ja"
-        >{#each sampleSession.chunks as chunk (chunk.n)}<span class="chunk is-static c{chunk.color}"
-            >{chunk.jp}</span
-          >{/each}</span
-      >
-    </button>
+        <span class="sample-sentence" lang="ja"
+          >{#each sampleSession.chunks as chunk (chunk.n)}<span
+              class="chunk is-static c{chunk.color}">{chunk.jp}</span
+            >{/each}</span
+        >
+      </button>
     {/if}
   </div>
 </section>
@@ -816,6 +839,7 @@
   .ai-error-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 12px;
     margin-top: 8px;
   }
@@ -829,4 +853,3 @@
     font-size: 24px;
   }
 </style>
-

@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte'
-  import { aiErrorMessage } from '../ai/breakdown'
+  import { aiErrorMessage } from '../ui/errorCopy'
+  import { buildDiagnosticRecord } from '../ai/diagnostics'
   import { AI_PROVIDERS, getAiProvider, type AiProviderId } from '../ai/providers'
+  import { recordDiagnostic } from '../stores/diagnostics.svelte'
+  import DiagnosticsButton from '../ui/DiagnosticsButton.svelte'
   import {
     aiState,
     closeAiSettings,
@@ -24,7 +27,7 @@
   let key = $state('')
   let proxy = $state(storedProxy(initialProvider))
   let testing = $state(false)
-  let status = $state<{ kind: StatusKind; message: string }>({
+  let status = $state<{ kind: StatusKind; message: string; diagnostic?: boolean }>({
     kind: 'idle',
     message: '',
   })
@@ -141,7 +144,14 @@
       await testAiConnection({ provider: providerId, model, key, proxy })
       status = { kind: 'success', message: 'Connection works.' }
     } catch (error) {
-      status = { kind: 'error', message: aiErrorMessage(error) }
+      recordDiagnostic(
+        buildDiagnosticRecord({
+          error,
+          provider: provider.id,
+          model: model.trim() || provider.defaultModel,
+        }),
+      )
+      status = { kind: 'error', message: aiErrorMessage(error), diagnostic: true }
     } finally {
       testing = false
     }
@@ -327,93 +337,91 @@
     >
       <div class="tab-panel" bind:this={contentEl}>
         {#if visibleTab === 'ai'}
-        <p class="settings-lede">
-          Optional. Sample and manual mode work without a key.
-        </p>
+          <p class="settings-lede">Optional. Sample and manual mode work without a key.</p>
 
-        <form class="settings-form" id="ai-settings-form" onsubmit={handleSave}>
-          <section class="settings-card">
-            <h3 class="card-title">Connection</h3>
+          <form class="settings-form" id="ai-settings-form" onsubmit={handleSave}>
+            <section class="settings-card">
+              <h3 class="card-title">Connection</h3>
 
-            <label class="field">
-              <span class="field-label">Provider</span>
-              <select value={providerId} onchange={selectProvider}>
-                {#each AI_PROVIDERS as option (option.id)}
-                  <option value={option.id}>{option.label}</option>
-                {/each}
-              </select>
-            </label>
-
-            {#if provider.note}
-              <p class="provider-note">{provider.note}</p>
-            {/if}
-
-            {#if provider.requiresProxy}
               <label class="field">
-                <span class="field-label">Proxy base URL</span>
+                <span class="field-label">Provider</span>
+                <select value={providerId} onchange={selectProvider}>
+                  {#each AI_PROVIDERS as option (option.id)}
+                    <option value={option.id}>{option.label}</option>
+                  {/each}
+                </select>
+              </label>
+
+              {#if provider.note}
+                <p class="provider-note">{provider.note}</p>
+              {/if}
+
+              {#if provider.requiresProxy}
+                <label class="field">
+                  <span class="field-label">Proxy base URL</span>
+                  <input
+                    type="url"
+                    placeholder={provider.proxyPlaceholder}
+                    autocomplete="off"
+                    spellcheck="false"
+                    bind:value={proxy}
+                  />
+                </label>
+                <p class="field-help">
+                  Paste the proxy base URL or the full chat-completions URL. Bunkai adds
+                  /chat/completions when needed. The proxy must allow browser CORS and can see the
+                  API key.
+                </p>
+              {/if}
+
+              <label class="field">
+                <span class="field-label">Model</span>
                 <input
-                  type="url"
-                  placeholder={provider.proxyPlaceholder}
+                  type="text"
+                  placeholder={provider.defaultModel}
                   autocomplete="off"
                   spellcheck="false"
-                  bind:value={proxy}
+                  bind:value={model}
+                />
+              </label>
+              <p class="field-help">Default: {provider.defaultModel}</p>
+            </section>
+
+            <section class="settings-card">
+              <h3 class="card-title">Access</h3>
+
+              <label class="field">
+                <span class="field-label">API key</span>
+                <input
+                  type="password"
+                  placeholder={keySaved
+                    ? 'Key saved — enter a new key to replace'
+                    : provider.keyPlaceholder}
+                  autocomplete="off"
+                  spellcheck="false"
+                  bind:value={key}
                 />
               </label>
               <p class="field-help">
-                Paste the proxy base URL or the full chat-completions URL. Bunkai adds
-                /chat/completions when needed. The proxy must allow browser CORS and can see the API
-                key.
+                {keySaved
+                  ? 'A key is saved for this provider. It is never shown again.'
+                  : 'Stored only in this browser.'}
               </p>
-            {/if}
 
-            <label class="field">
-              <span class="field-label">Model</span>
-              <input
-                type="text"
-                placeholder={provider.defaultModel}
-                autocomplete="off"
-                spellcheck="false"
-                bind:value={model}
-              />
-            </label>
-            <p class="field-help">Default: {provider.defaultModel}</p>
-          </section>
+              <a class="key-link" href={provider.keyUrl} target="_blank" rel="noreferrer">
+                Get your {provider.label} key ↗
+              </a>
 
-          <section class="settings-card">
-            <h3 class="card-title">Access</h3>
-
-            <label class="field">
-              <span class="field-label">API key</span>
-              <input
-                type="password"
-                placeholder={keySaved
-                  ? 'Key saved — enter a new key to replace'
-                  : provider.keyPlaceholder}
-                autocomplete="off"
-                spellcheck="false"
-                bind:value={key}
-              />
-            </label>
-            <p class="field-help">
-              {keySaved
-                ? 'A key is saved for this provider. It is never shown again.'
-                : 'Stored only in this browser.'}
-            </p>
-
-            <a class="key-link" href={provider.keyUrl} target="_blank" rel="noreferrer">
-              Get your {provider.label} key ↗
-            </a>
-
-            <p class="security-note">
-              Browser storage is not a vault. Use a scoped key and do not share this device. Requests
-              go directly from this browser to {provider.label}; there is no Bunkai server. AI output
-              can be wrong — verify it before saving.
-            </p>
-          </section>
-        </form>
-      {:else}
-        <DataPanel />
-      {/if}
+              <p class="security-note">
+                Browser storage is not a vault. Use a scoped key and do not share this device.
+                Requests go directly from this browser to {provider.label}; there is no Bunkai
+                server. AI output can be wrong — verify it before saving.
+              </p>
+            </section>
+          </form>
+        {:else}
+          <DataPanel />
+        {/if}
       </div>
     </div>
 
@@ -429,6 +437,11 @@
           >
             {status.message}
           </p>
+        {/if}
+        {#if status.diagnostic}
+          <div class="diagnostic-row">
+            <DiagnosticsButton />
+          </div>
         {/if}
 
         <div class="actions">
@@ -716,6 +729,13 @@
   }
 
   .settings-actions .status {
+    margin: 0 0 10px;
+  }
+
+  .diagnostic-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin: 0 0 10px;
   }
 

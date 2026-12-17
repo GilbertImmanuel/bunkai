@@ -48,11 +48,13 @@ function cspPlugin(): Plugin {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const preview = mode === 'preview' || process.env.BUILD_PROFILE === 'preview'
+  const buildId = process.env.GITHUB_SHA?.slice(0, 12) || 'local'
 
   return {
     base: '/',
     define: {
       __PREVIEW__: JSON.stringify(preview),
+      __BUILD_ID__: JSON.stringify(buildId),
     },
     plugins: preview
       ? [svelte()]

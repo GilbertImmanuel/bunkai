@@ -355,6 +355,8 @@ async function readResponse(
     throw error
   }
 
+  const responseBytes = new TextEncoder().encode(bodyText).length
+
   let data: unknown
   try {
     data = JSON.parse(bodyText)
@@ -362,7 +364,7 @@ async function readResponse(
     throw new AiRequestError(
       'format',
       'The provider returned an unreadable response. Try again or use the sample.',
-      { detail: 'invalid-json' },
+      { detail: 'invalid-json', responseBytes },
     )
   }
 
@@ -370,7 +372,7 @@ async function readResponse(
     throw new AiRequestError(
       'format',
       'The provider returned an empty response. Try again or use the sample.',
-      { detail: 'empty-response' },
+      { detail: 'empty-response', responseBytes },
     )
   }
 
@@ -390,7 +392,7 @@ async function readResponse(
       throw new AiRequestError(
         'provider',
         'The provider could not complete the breakdown. Try again or use the sample.',
-        { detail: 'provider-error' },
+        { detail: 'provider-error', responseBytes },
       )
     }
 
@@ -404,7 +406,7 @@ async function readResponse(
     throw new AiRequestError(
       'format',
       'The provider returned an empty breakdown. Try again or use the sample.',
-      { detail: 'empty-text' },
+      { detail: 'empty-text', responseBytes },
     )
   }
 
@@ -930,6 +932,23 @@ function repairMessage(sentence: string, previous: string, issues: string[]): st
   return `Sentence to analyze:\n${sentence}\n\nYour previous response was:\n${previous}\n\nFix these invalid fields and return the complete corrected JSON object:\n${issues.map((issue) => `- ${issue}`).join('\n')}`
 }
 
+function attachAttemptMeta(
+  error: unknown,
+  attemptMs: number[],
+  extra: { truncated?: boolean } = {},
+): unknown {
+  if (!(error instanceof AiRequestError)) return error
+  return new AiRequestError(error.kind, error.message, {
+    detail: error.detail,
+    issues: error.issues,
+    status: error.status,
+    attempts: attemptMs.length,
+    attemptMs,
+    responseBytes: error.responseBytes,
+    truncated: extra.truncated ?? error.truncated,
+  })
+}
+
 export async function requestBreakdown(options: AiRequestOptions): Promise<Session> {
   const provider = getAiProvider(options.providerId)
   const key = requireApiKey(options.key)
@@ -945,36 +964,47 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
     maxTokens: BREAKDOWN_MAX_TOKENS,
     fetchImpl: options.fetchImpl,
   }
-  const first = await callModel({
-    ...base,
-    userMessage: `Sentence to analyze:\n${options.sentence}`,
-    deadlineMs: Math.min(
-      BREAKDOWN_ATTEMPT_MS,
-      Math.max(0, BREAKDOWN_BUDGET_MS - (Date.now() - startedAt)),
-    ),
-  })
-  if (first.finishReason === 'length') throw lengthError()
+  const attemptMs: number[] = []
+  const attempt = async (userMessage: string, deadlineMs: number): Promise<CallModelResult> => {
+    const attemptStart = Date.now()
+    try {
+      return await callModel({ ...base, userMessage, deadlineMs })
+    } finally {
+      attemptMs.push(Math.max(0, Date.now() - attemptStart))
+    }
+  }
 
   try {
-    return parseAiBreakdown(first.text, options.sentence, now).session
-  } catch (error) {
-    const issues =
-      error instanceof AiRequestError &&
-      error.kind === 'format' &&
-      error.detail !== 'length' &&
-      error.issues
-        ? error.issues
-        : undefined
-    if (!issues || issues.length === 0) throw error
+    const first = await attempt(
+      `Sentence to analyze:\n${options.sentence}`,
+      Math.min(BREAKDOWN_ATTEMPT_MS, Math.max(0, BREAKDOWN_BUDGET_MS - (Date.now() - startedAt))),
+    )
+    if (first.finishReason === 'length') throw lengthError()
 
-    const remaining = Math.max(0, BREAKDOWN_BUDGET_MS - (Date.now() - startedAt))
-    const repair = await callModel({
-      ...base,
-      userMessage: repairMessage(options.sentence, first.text, issues),
-      deadlineMs: Math.max(BREAKDOWN_REPAIR_MIN_MS, remaining),
-    })
-    if (repair.finishReason === 'length') throw lengthError()
-    return parseAiBreakdown(repair.text, options.sentence, now).session
+    try {
+      return parseAiBreakdown(first.text, options.sentence, now).session
+    } catch (error) {
+      const issues =
+        error instanceof AiRequestError &&
+        error.kind === 'format' &&
+        error.detail !== 'length' &&
+        error.issues
+          ? error.issues
+          : undefined
+      if (!issues || issues.length === 0) throw error
+
+      const remaining = Math.max(0, BREAKDOWN_BUDGET_MS - (Date.now() - startedAt))
+      const repair = await attempt(
+        repairMessage(options.sentence, first.text, issues),
+        Math.max(BREAKDOWN_REPAIR_MIN_MS, remaining),
+      )
+      if (repair.finishReason === 'length') throw lengthError()
+      return parseAiBreakdown(repair.text, options.sentence, now).session
+    }
+  } catch (error) {
+    const truncated =
+      error instanceof AiRequestError && error.detail === 'length' ? true : undefined
+    throw attachAttemptMeta(error, attemptMs, truncated === undefined ? {} : { truncated })
   }
 }
 
@@ -1069,16 +1099,21 @@ export async function testProviderConnection(
     'Add an API key in AI settings before testing the connection.',
   )
 
-  await callModel({
-    provider,
-    model: options.model,
-    apiKey: key,
-    proxyUrl: options.proxyUrl,
-    systemPrompt: 'Connection test.',
-    userMessage: 'Reply with exactly: OK',
-    maxTokens: 8,
-    deadlineMs: 20_000,
-    fetchImpl: options.fetchImpl,
-    readBody: false,
-  })
+  const startedAt = Date.now()
+  try {
+    await callModel({
+      provider,
+      model: options.model,
+      apiKey: key,
+      proxyUrl: options.proxyUrl,
+      systemPrompt: 'Connection test.',
+      userMessage: 'Reply with exactly: OK',
+      maxTokens: 8,
+      deadlineMs: 20_000,
+      fetchImpl: options.fetchImpl,
+      readBody: false,
+    })
+  } catch (error) {
+    throw attachAttemptMeta(error, [Math.max(0, Date.now() - startedAt)])
+  }
 }
