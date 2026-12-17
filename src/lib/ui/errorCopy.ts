@@ -17,7 +17,7 @@ export type AiErrorKind =
   | 'blocked'
   | 'unknown'
 
-export interface AiRequestErrorMeta {
+interface AiRequestErrorMeta {
   detail?: string
   issues?: string[]
   status?: number

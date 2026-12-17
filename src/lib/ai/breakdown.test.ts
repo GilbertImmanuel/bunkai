@@ -84,6 +84,15 @@ const badKanaResponse = JSON.stringify({
   chunks: [{ ...breakdown.chunks[0], kana: '猫が' }, breakdown.chunks[1]],
 })
 
+const overflowResponse = JSON.stringify({
+  ...breakdown,
+  chunks: Array.from({ length: 9 }, (_, index) => ({
+    ...breakdown.chunks[0],
+    color: (index % 6) + 1,
+    furigana: undefined,
+  })),
+})
+
 function parseFailure(text: string, sentence = '猫が好きです。'): unknown {
   try {
     parseAiBreakdown(text, sentence, now)
@@ -303,13 +312,7 @@ describe('AI breakdown parsing', () => {
   })
 
   it('reports chunk overflow as a field-path format failure', () => {
-    const sentence = '猫が'.repeat(9)
-    const chunks = Array.from({ length: 9 }, (_, index) => ({
-      ...breakdown.chunks[0],
-      color: (index % 6) + 1,
-      furigana: undefined,
-    }))
-    const error = parseFailure(JSON.stringify({ ...breakdown, chunks }), sentence)
+    const error = parseFailure(overflowResponse, '猫が'.repeat(9))
 
     expect(error).toMatchObject({
       kind: 'format',
@@ -742,18 +745,10 @@ describe('AI breakdown repair loop', () => {
   })
 
   it('retries a chunk overflow once with the chunks field path', async () => {
-    const overflow = JSON.stringify({
-      ...breakdown,
-      chunks: Array.from({ length: 9 }, (_, index) => ({
-        ...breakdown.chunks[0],
-        color: (index % 6) + 1,
-        furigana: undefined,
-      })),
-    })
     const bodies: Array<Record<string, unknown>> = []
     const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
       bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
-      return openAiResponse(overflow)
+      return openAiResponse(overflowResponse)
     })
 
     await expect(

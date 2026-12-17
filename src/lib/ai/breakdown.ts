@@ -41,8 +41,23 @@ const BREAKDOWN_ATTEMPT_MS = 60_000
 const BREAKDOWN_REPAIR_MIN_MS = 10_000
 const BREAKDOWN_MAX_TOKENS = 4000
 
-function contentError(message: string, detail = 'content'): AiRequestError {
+const TRAILING_PUNCTUATION = /^[。．.!！?？、,，」』）)】]+$/
+
+function contentError(message: string, detail: string): AiRequestError {
   return new AiRequestError('content', message, { detail })
+}
+
+function timeoutError(): AiRequestError {
+  return new AiRequestError('timeout', 'The request timed out. Try again.', { detail: 'timeout' })
+}
+
+function requireApiKey(
+  rawKey: string,
+  message = 'Add an API key in AI settings, or continue in sample mode.',
+): string {
+  const key = rawKey.trim()
+  if (!key) throw new AiRequestError('missing-key', message, { detail: 'missing-key' })
+  return key
 }
 
 const SESSION_ENRICHMENT_PROMPT = `You enrich a saved Japanese breakdown by aligning its English translation and adding furigana. Return ONLY a JSON object. Do not use markdown fences, comments, or prose.
@@ -266,9 +281,7 @@ async function withDeadline<T>(
     return await task(controller.signal)
   } catch (error) {
     if (timedOut && !(error instanceof AiRequestError)) {
-      throw new AiRequestError('timeout', 'The request timed out. Try again.', {
-        detail: 'timeout',
-      })
+      throw timeoutError()
     }
     throw error
   } finally {
@@ -323,15 +336,6 @@ function normalizeFinishReason(value: unknown): unknown {
   return value === 'max_tokens' ? 'length' : value
 }
 
-function modelResult(text: string, data: object, rawFinishReason: unknown): CallModelResult {
-  const result: CallModelResult = { text }
-  const usage = usageFromResponse(data)
-  if (usage) result.usage = usage
-  const finishReason = normalizeFinishReason(rawFinishReason)
-  if (typeof finishReason === 'string' && finishReason) result.finishReason = finishReason
-  return result
-}
-
 async function readResponse(
   response: Response,
   provider: AiProvider,
@@ -370,36 +374,32 @@ async function readResponse(
     )
   }
 
+  let text: string
+  let rawFinishReason: unknown
+
   if (provider.apiStyle === 'anthropic') {
-    const blocks = (data as { content?: unknown }).content
-    const text = contentString(blocks)
-    const finishReason = normalizeFinishReason((data as { stop_reason?: unknown }).stop_reason)
-    if (!text && finishReason !== 'length') {
+    text = contentString((data as { content?: unknown }).content)
+    rawFinishReason = (data as { stop_reason?: unknown }).stop_reason
+  } else {
+    const choices = (data as { choices?: unknown }).choices
+    const choice = Array.isArray(choices)
+      ? (choices[0] as Record<string, unknown> | undefined)
+      : undefined
+    const errorMessage = choice?.error
+    if (errorMessage && typeof errorMessage === 'object' && 'message' in errorMessage) {
       throw new AiRequestError(
-        'format',
-        'The provider returned an empty breakdown. Try again or use the sample.',
-        { detail: 'empty-text' },
+        'provider',
+        'The provider could not complete the breakdown. Try again or use the sample.',
+        { detail: 'provider-error' },
       )
     }
-    return modelResult(text, data, finishReason)
+
+    const message = choice?.message as { content?: unknown } | undefined
+    text = contentString(message?.content)
+    rawFinishReason = choice?.finish_reason
   }
 
-  const choices = (data as { choices?: unknown }).choices
-  const choice = Array.isArray(choices)
-    ? (choices[0] as Record<string, unknown> | undefined)
-    : undefined
-  const errorMessage = choice?.error
-  if (errorMessage && typeof errorMessage === 'object' && 'message' in errorMessage) {
-    throw new AiRequestError(
-      'provider',
-      'The provider could not complete the breakdown. Try again or use the sample.',
-      { detail: 'provider-error' },
-    )
-  }
-
-  const message = choice?.message as { content?: unknown } | undefined
-  const text = contentString(message?.content)
-  const finishReason = normalizeFinishReason(choice?.finish_reason)
+  const finishReason = normalizeFinishReason(rawFinishReason)
   if (!text && finishReason !== 'length') {
     throw new AiRequestError(
       'format',
@@ -407,7 +407,12 @@ async function readResponse(
       { detail: 'empty-text' },
     )
   }
-  return modelResult(text, data, finishReason)
+
+  const result: CallModelResult = { text }
+  const usage = usageFromResponse(data)
+  if (usage) result.usage = usage
+  if (typeof finishReason === 'string' && finishReason) result.finishReason = finishReason
+  return result
 }
 
 export async function callModel(options: CallModelOptions): Promise<CallModelResult> {
@@ -462,11 +467,7 @@ export async function callModel(options: CallModelOptions): Promise<CallModelRes
         if (signal.aborted) throw error
 
         const name = (error as { name?: string } | null)?.name
-        if (name === 'AbortError') {
-          throw new AiRequestError('timeout', 'The request timed out. Try again.', {
-            detail: 'timeout',
-          })
-        }
+        if (name === 'AbortError') throw timeoutError()
         if (policyBlocked) {
           throw new AiRequestError(
             'blocked',
@@ -541,17 +542,12 @@ function examples(value: unknown): Example[] {
     .filter((example): example is Example => Boolean(example))
 }
 
-function colorValue(
-  value: unknown,
-  index: number,
-  repairs?: string[],
-  label = index + 1,
-): ChunkColor {
+function colorValue(value: unknown, index: number, repairs: string[], label: number): ChunkColor {
   const numeric = typeof value === 'number' ? value : Number(value)
   if (Number.isInteger(numeric) && numeric >= 1 && numeric <= 6) {
     return numeric as ChunkColor
   }
-  repairs?.push(`chunk ${label}: color defaulted`)
+  repairs.push(`chunk ${label}: color defaulted`)
   return ((index % 6) + 1) as ChunkColor
 }
 
@@ -562,6 +558,17 @@ function joinNaturalText(previous: string, next: string): string {
   if (/^[.,!?;:’'”…—–-]/.test(next)) return next
   if (/[(‘“]$/.test(previous)) return next
   return ` ${next}`
+}
+
+function appendFuriganaTail(
+  segments: FuriganaSegment[] | undefined,
+  remainder: string,
+): FuriganaSegment[] | undefined {
+  if (!segments?.length) return segments
+  const tail = segments[segments.length - 1]
+  return tail.reading
+    ? [...segments, { text: remainder }]
+    : [...segments.slice(0, -1), { ...tail, text: tail.text + remainder }]
 }
 
 function furiganaSegments(value: unknown, jp: string): FuriganaSegment[] | undefined {
@@ -593,13 +600,7 @@ function furiganaSegments(value: unknown, jp: string): FuriganaSegment[] | undef
 
   if (jp.startsWith(joined)) {
     const remainder = jp.slice(joined.length)
-    if (/^[。．.!！?？、,，」』）)】]+$/.test(remainder)) {
-      const last = segments[segments.length - 1]
-      if (last?.reading) return [...segments, { text: remainder }]
-      if (last) {
-        return [...segments.slice(0, -1), { ...last, text: last.text + remainder }]
-      }
-    }
+    if (TRAILING_PUNCTUATION.test(remainder)) return appendFuriganaTail(segments, remainder)
   }
 
   return undefined
@@ -643,6 +644,18 @@ function naturalParts(
   return parts
 }
 
+function extractJsonObject(text: string): object | null {
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start < 0 || end <= start) return null
+  try {
+    const parsed: unknown = JSON.parse(text.slice(start, end + 1))
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 export function parseAiBreakdown(
   text: string,
   sentence: string,
@@ -652,28 +665,8 @@ export function parseAiBreakdown(
   const inputCheck = validateJapaneseSentence(input)
   if (!inputCheck.ok) throw contentError(inputCheck.message, 'invalid-input')
 
-  const start = text.indexOf('{')
-  const end = text.lastIndexOf('}')
-  if (start < 0 || end <= start) {
-    throw new AiRequestError(
-      'format',
-      'The model returned a breakdown in an unexpected format. Try again or use the sample.',
-      { detail: 'invalid-format' },
-    )
-  }
-
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(text.slice(start, end + 1))
-  } catch {
-    throw new AiRequestError(
-      'format',
-      'The model returned a breakdown in an unexpected format. Try again or use the sample.',
-      { detail: 'invalid-format' },
-    )
-  }
-
-  if (!parsed || typeof parsed !== 'object') {
+  const parsed = extractJsonObject(text)
+  if (!parsed) {
     throw new AiRequestError(
       'format',
       'The model returned a breakdown in an unexpected format. Try again or use the sample.',
@@ -685,6 +678,7 @@ export function parseAiBreakdown(
   const rawChunks = Array.isArray(raw.chunks) ? raw.chunks : []
   const chunks: Chunk[] = []
   const repairs: string[] = []
+  let joinedChunks = ''
 
   for (const [index, value] of rawChunks.slice(0, MAX_CHUNKS_PER_SESSION).entries()) {
     if (!value || typeof value !== 'object') continue
@@ -701,45 +695,40 @@ export function parseAiBreakdown(
     const kana = stringValue(chunk.kana, MAX_SHORT_TEXT_LENGTH)
     const role = stringValue(chunk.role, MAX_SHORT_TEXT_LENGTH)
     const furigana = furiganaSegments(chunk.furigana, jp)
+    const n = chunks.length + 1
     if (chunk.furigana !== undefined && !furigana) {
-      repairs.push(`chunk ${chunks.length + 1}: furigana dropped`)
+      repairs.push(`chunk ${n}: furigana dropped`)
     }
     const lookup = stringValue(chunk.lookup, MAX_LOOKUP_LENGTH)
 
     chunks.push({
-      n: chunks.length + 1,
+      n,
       jp,
       kana,
       gloss: stringValue(chunk.gloss, MAX_SHORT_TEXT_LENGTH),
       role,
-      color: colorValue(chunk.color, index, repairs, chunks.length + 1),
+      color: colorValue(chunk.color, index, repairs, n),
       note: stringValue(chunk.note),
       construction: constructionSteps(chunk.construction),
       examples: examples(chunk.examples),
       ...(furigana ? { furigana } : {}),
       ...(lookup ? { lookup } : {}),
     })
+    joinedChunks += jp
   }
 
-  const joined = chunks.map((chunk) => chunk.jp).join('')
-  if (chunks.length > 0 && joined !== input && input.startsWith(joined)) {
-    const remainder = input.slice(joined.length)
-    if (/^[。．.!！?？、,，」』）)】]+$/.test(remainder)) {
+  if (chunks.length > 0 && joinedChunks !== input && input.startsWith(joinedChunks)) {
+    const remainder = input.slice(joinedChunks.length)
+    if (TRAILING_PUNCTUATION.test(remainder)) {
       const last = chunks[chunks.length - 1]
-      const furigana = last.furigana
-      const tail = furigana?.[furigana.length - 1]
-      const nextFurigana =
-        furigana && tail
-          ? tail.reading
-            ? [...furigana, { text: remainder }]
-            : [...furigana.slice(0, -1), { ...tail, text: tail.text + remainder }]
-          : furigana
+      const nextFurigana = appendFuriganaTail(last.furigana, remainder)
 
       chunks[chunks.length - 1] = {
         ...last,
         jp: last.jp + remainder,
         ...(nextFurigana ? { furigana: nextFurigana } : {}),
       }
+      joinedChunks += remainder
       repairs.push('trailing punctuation attached')
     }
   }
@@ -776,9 +765,7 @@ export function parseAiBreakdown(
 
   const validated = AiBreakdown.safeParse(session)
   if (!validated.success) {
-    const chunkIssue = validated.error.issues.find(
-      (issue) => issue.path.map(String).join('.') === 'chunks',
-    )
+    const chunkIssue = validated.error.issues.find((issue) => issue.path.join('.') === 'chunks')
     if (chunkIssue?.code === 'too_big') {
       throw new AiRequestError(
         'format',
@@ -794,9 +781,7 @@ export function parseAiBreakdown(
       )
     }
     const paths = [
-      ...new Set(
-        validated.error.issues.map((issue) => issue.path.map(String).join('.')).filter(Boolean),
-      ),
+      ...new Set(validated.error.issues.map((issue) => issue.path.join('.')).filter(Boolean)),
     ]
     throw new AiRequestError(
       'format',
@@ -811,12 +796,7 @@ export function parseAiBreakdown(
       'invalid-reading',
     )
   }
-  if (
-    !chunksRebuildSentence(
-      chunks.map((chunk) => chunk.jp),
-      input,
-    )
-  ) {
+  if (!chunksRebuildSentence([joinedChunks], input)) {
     throw contentError("The model's chunks do not rebuild the sentence. Try again.", 'rebuild')
   }
 
@@ -828,29 +808,21 @@ export interface SessionEnrichment {
   furigana: Array<{ n: number; furigana: FuriganaSegment[] }>
 }
 
+function enrichmentError(): AiRequestError {
+  return new AiRequestError(
+    'format',
+    'The model could not enrich this session. Try again or regenerate the breakdown.',
+    { detail: 'enrichment-format' },
+  )
+}
+
 function parseSessionEnrichmentResponse(
   text: string,
   natural: string,
   chunks: Chunk[],
 ): SessionEnrichment {
-  const error = new AiRequestError(
-    'format',
-    'The model could not enrich this session. Try again or regenerate the breakdown.',
-    { detail: 'enrichment-format' },
-  )
-
-  const start = text.indexOf('{')
-  const end = text.lastIndexOf('}')
-  if (start < 0 || end <= start) throw error
-
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(text.slice(start, end + 1))
-  } catch {
-    throw error
-  }
-
-  if (!parsed || typeof parsed !== 'object') throw error
+  const parsed = extractJsonObject(text)
+  if (!parsed) throw enrichmentError()
 
   const raw = parsed as Record<string, unknown>
   const parts = naturalParts(raw.naturalParts, natural, chunks) ?? []
@@ -869,16 +841,15 @@ function parseSessionEnrichmentResponse(
     }
   }
 
-  if (parts.length === 0 && furigana.length === 0) throw error
+  if (parts.length === 0 && furigana.length === 0) throw enrichmentError()
 
   return { naturalParts: parts, furigana }
 }
 
 function lengthError(): AiRequestError {
-  return new AiRequestError(
-    'content',
+  return contentError(
     'The sentence is too long for the model output limit. Try a shorter sentence.',
-    { detail: 'length' },
+    'length',
   )
 }
 
@@ -888,16 +859,7 @@ function repairMessage(sentence: string, previous: string, issues: string[]): st
 
 export async function requestBreakdown(options: AiRequestOptions): Promise<Session> {
   const provider = getAiProvider(options.providerId)
-  const key = options.key.trim()
-  if (!key) {
-    throw new AiRequestError(
-      'missing-key',
-      'Add an API key in AI settings, or continue in sample mode.',
-      {
-        detail: 'missing-key',
-      },
-    )
-  }
+  const key = requireApiKey(options.key)
 
   const startedAt = Date.now()
   const now = options.now ?? new Date()
@@ -952,14 +914,7 @@ export async function requestRecordedBreakdown(
   options: RecordedBreakdownOptions,
 ): Promise<RecordedBreakdown> {
   const provider = getAiProvider(options.providerId)
-  const key = options.key.trim()
-  if (!key) {
-    throw new AiRequestError(
-      'missing-key',
-      'Add an API key in AI settings, or continue in sample mode.',
-      { detail: 'missing-key' },
-    )
-  }
+  const key = requireApiKey(options.key)
 
   const startedAt = Date.now()
   const result = await callModel({
@@ -995,14 +950,10 @@ export async function requestSessionEnrichment(
   options: SessionEnrichmentOptions,
 ): Promise<SessionEnrichment> {
   const provider = getAiProvider(options.providerId)
-  const key = options.key.trim()
-  if (!key) {
-    throw new AiRequestError(
-      'missing-key',
-      'Add an API key in AI settings to add colors and furigana.',
-      { detail: 'missing-key' },
-    )
-  }
+  const key = requireApiKey(
+    options.key,
+    'Add an API key in AI settings to add colors and furigana.',
+  )
 
   if (!options.natural.trim()) {
     throw new AiRequestError('format', 'This session has no natural translation to color.', {
@@ -1040,14 +991,10 @@ export async function testProviderConnection(
   options: Omit<AiRequestOptions, 'sentence' | 'now'>,
 ): Promise<void> {
   const provider = getAiProvider(options.providerId)
-  const key = options.key.trim()
-  if (!key) {
-    throw new AiRequestError(
-      'missing-key',
-      'Add an API key in AI settings before testing the connection.',
-      { detail: 'missing-key' },
-    )
-  }
+  const key = requireApiKey(
+    options.key,
+    'Add an API key in AI settings before testing the connection.',
+  )
 
   await callModel({
     provider,
