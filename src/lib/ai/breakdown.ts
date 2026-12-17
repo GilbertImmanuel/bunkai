@@ -319,11 +319,16 @@ function usageFromResult(usage: CallModelResult['usage']): AiUsage | null {
   return { inputTokens: usage.input ?? 0, outputTokens: usage.output ?? 0 }
 }
 
+function normalizeFinishReason(value: unknown): unknown {
+  return value === 'max_tokens' ? 'length' : value
+}
+
 function modelResult(text: string, data: object, rawFinishReason: unknown): CallModelResult {
   const result: CallModelResult = { text }
   const usage = usageFromResponse(data)
   if (usage) result.usage = usage
-  if (typeof rawFinishReason === 'string' && rawFinishReason) result.finishReason = rawFinishReason
+  const finishReason = normalizeFinishReason(rawFinishReason)
+  if (typeof finishReason === 'string' && finishReason) result.finishReason = finishReason
   return result
 }
 
@@ -368,14 +373,15 @@ async function readResponse(
   if (provider.apiStyle === 'anthropic') {
     const blocks = (data as { content?: unknown }).content
     const text = contentString(blocks)
-    if (!text) {
+    const finishReason = normalizeFinishReason((data as { stop_reason?: unknown }).stop_reason)
+    if (!text && finishReason !== 'length') {
       throw new AiRequestError(
         'format',
         'The provider returned an empty breakdown. Try again or use the sample.',
         { detail: 'empty-text' },
       )
     }
-    return modelResult(text, data, (data as { stop_reason?: unknown }).stop_reason)
+    return modelResult(text, data, finishReason)
   }
 
   const choices = (data as { choices?: unknown }).choices
@@ -393,14 +399,15 @@ async function readResponse(
 
   const message = choice?.message as { content?: unknown } | undefined
   const text = contentString(message?.content)
-  if (!text) {
+  const finishReason = normalizeFinishReason(choice?.finish_reason)
+  if (!text && finishReason !== 'length') {
     throw new AiRequestError(
       'format',
       'The provider returned an empty breakdown. Try again or use the sample.',
       { detail: 'empty-text' },
     )
   }
-  return modelResult(text, data, choice?.finish_reason)
+  return modelResult(text, data, finishReason)
 }
 
 export async function callModel(options: CallModelOptions): Promise<CallModelResult> {
@@ -534,12 +541,17 @@ function examples(value: unknown): Example[] {
     .filter((example): example is Example => Boolean(example))
 }
 
-function colorValue(value: unknown, index: number, repairs?: string[]): ChunkColor {
+function colorValue(
+  value: unknown,
+  index: number,
+  repairs?: string[],
+  label = index + 1,
+): ChunkColor {
   const numeric = typeof value === 'number' ? value : Number(value)
   if (Number.isInteger(numeric) && numeric >= 1 && numeric <= 6) {
     return numeric as ChunkColor
   }
-  repairs?.push(`chunk ${index + 1}: color defaulted`)
+  repairs?.push(`chunk ${label}: color defaulted`)
   return ((index % 6) + 1) as ChunkColor
 }
 
@@ -700,7 +712,7 @@ export function parseAiBreakdown(
       kana,
       gloss: stringValue(chunk.gloss, MAX_SHORT_TEXT_LENGTH),
       role,
-      color: colorValue(chunk.color, index, repairs),
+      color: colorValue(chunk.color, index, repairs, chunks.length + 1),
       note: stringValue(chunk.note),
       construction: constructionSteps(chunk.construction),
       examples: examples(chunk.examples),

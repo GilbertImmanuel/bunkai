@@ -338,6 +338,27 @@ describe('AI breakdown parsing', () => {
       detail: 'invalid-input',
     })
   })
+
+  it('rejects a non-kana sentence reading', () => {
+    expect(parseFailure(JSON.stringify({ ...breakdown, reading: 'not kana' }))).toMatchObject({
+      kind: 'content',
+      detail: 'invalid-reading',
+      message: expect.stringContaining('reading'),
+    })
+  })
+
+  it('labels color repairs by normalized chunk number when raw chunks are skipped', () => {
+    const { repairs } = parseAiBreakdown(
+      JSON.stringify({
+        ...breakdown,
+        chunks: [{ jp: '' }, { ...breakdown.chunks[0], color: 9 }, breakdown.chunks[1]],
+      }),
+      '猫が好きです。',
+      now,
+    )
+
+    expect(repairs).toContain('chunk 1: color defaulted')
+  })
 })
 
 describe('AI provider requests', () => {
@@ -762,6 +783,16 @@ describe('AI breakdown repair loop', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('does not retry format failures without field paths', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse('not json'))
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'format',
+      detail: 'invalid-format',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('does not retry invalid-key failures', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => new Response('', { status: 401 }))
 
@@ -856,14 +887,68 @@ describe('AI breakdown repair loop', () => {
   })
 
   it('does not retry length truncation and explains the sentence is too long', async () => {
-    const fetchMock = vi.fn<typeof fetch>(async () =>
-      openAiResponse(JSON.stringify(breakdown), 'length'),
-    )
+    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse('', 'length'))
 
     await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
       kind: 'content',
       detail: 'length',
       message: expect.stringContaining('too long'),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('normalizes Anthropic max_tokens truncation to too long without retrying', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [{ type: 'text', text: '' }],
+            stop_reason: 'max_tokens',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+
+    await expect(
+      requestBreakdown({
+        ...options,
+        providerId: 'claude',
+        model: 'claude-sonnet-4-6',
+        key: 'sk-ant-test',
+        fetchImpl: fetchMock,
+      }),
+    ).rejects.toMatchObject({
+      kind: 'content',
+      detail: 'length',
+      message: expect.stringContaining('too long'),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops with the too-long error when the repair attempt is truncated', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
+      .mockResolvedValueOnce(openAiResponse('', 'length'))
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'content',
+      detail: 'length',
+      message: expect.stringContaining('too long'),
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects a truncated recorded breakdown as too long', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      openAiResponse(JSON.stringify(breakdown), 'length'),
+    )
+
+    await expect(
+      requestRecordedBreakdown({ ...options, timeoutMs: 60_000, fetchImpl: fetchMock }),
+    ).rejects.toMatchObject({
+      kind: 'content',
+      detail: 'length',
     })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
