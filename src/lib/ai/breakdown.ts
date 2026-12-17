@@ -506,11 +506,15 @@ function stringArray(value: unknown, repairs: string[]): string[] {
     repairs.push('sentenceNote adjusted')
     return []
   }
-  const notes = value
-    .slice(0, MAX_AI_SENTENCE_NOTES)
-    .map((item) => stringValue(item))
-    .filter(Boolean)
-  if (notes.length !== value.length) repairs.push('sentenceNote adjusted')
+  const notes: string[] = []
+  let adjusted = value.length > MAX_AI_SENTENCE_NOTES
+  for (const item of value.slice(0, MAX_AI_SENTENCE_NOTES)) {
+    const text = stringValue(item)
+    if (typeof item !== 'string' || item !== text) adjusted = true
+    if (text) notes.push(text)
+    else adjusted = true
+  }
+  if (adjusted) repairs.push('sentenceNote adjusted')
   return notes
 }
 
@@ -520,17 +524,21 @@ function constructionSteps(value: unknown, repairs: string[], label: number): Co
     return []
   }
 
-  const steps = value
-    .slice(0, MAX_AI_CONSTRUCTION_STEPS)
-    .map((step) => {
-      if (!step || typeof step !== 'object') return null
-      const raw = step as Record<string, unknown>
-      const jp = stringValue(raw.jp, MAX_SHORT_TEXT_LENGTH)
-      const en = stringValue(raw.en, MAX_SHORT_TEXT_LENGTH)
-      return jp && en ? { jp, en } : null
-    })
-    .filter((step): step is ConstructionStep => Boolean(step))
-  if (steps.length !== value.length) repairs.push(`chunk ${label}: construction adjusted`)
+  const steps: ConstructionStep[] = []
+  let adjusted = value.length > MAX_AI_CONSTRUCTION_STEPS
+  for (const step of value.slice(0, MAX_AI_CONSTRUCTION_STEPS)) {
+    if (!step || typeof step !== 'object') {
+      adjusted = true
+      continue
+    }
+    const raw = step as Record<string, unknown>
+    const jp = stringValue(raw.jp, MAX_SHORT_TEXT_LENGTH)
+    const en = stringValue(raw.en, MAX_SHORT_TEXT_LENGTH)
+    if (raw.jp !== jp || raw.en !== en) adjusted = true
+    if (jp && en) steps.push({ jp, en })
+    else adjusted = true
+  }
+  if (adjusted) repairs.push(`chunk ${label}: construction adjusted`)
   return steps
 }
 
@@ -540,17 +548,21 @@ function examples(value: unknown, repairs: string[], label: number): Example[] {
     return []
   }
 
-  const items = value
-    .slice(0, MAX_AI_EXAMPLES)
-    .map((example) => {
-      if (!example || typeof example !== 'object') return null
-      const raw = example as Record<string, unknown>
-      const jp = stringValue(raw.jp, MAX_SHORT_TEXT_LENGTH)
-      const en = stringValue(raw.en, MAX_SHORT_TEXT_LENGTH)
-      return jp && en ? { jp, en } : null
-    })
-    .filter((example): example is Example => Boolean(example))
-  if (items.length !== value.length) repairs.push(`chunk ${label}: examples adjusted`)
+  const items: Example[] = []
+  let adjusted = value.length > MAX_AI_EXAMPLES
+  for (const example of value.slice(0, MAX_AI_EXAMPLES)) {
+    if (!example || typeof example !== 'object') {
+      adjusted = true
+      continue
+    }
+    const raw = example as Record<string, unknown>
+    const jp = stringValue(raw.jp, MAX_SHORT_TEXT_LENGTH)
+    const en = stringValue(raw.en, MAX_SHORT_TEXT_LENGTH)
+    if (raw.jp !== jp || raw.en !== en) adjusted = true
+    if (jp && en) items.push({ jp, en })
+    else adjusted = true
+  }
+  if (adjusted) repairs.push(`chunk ${label}: examples adjusted`)
   return items
 }
 
@@ -578,9 +590,8 @@ function appendFuriganaTail(
 ): FuriganaSegment[] | undefined {
   if (!segments?.length) return segments
   const tail = segments[segments.length - 1]
-  return tail.reading
-    ? [...segments, { text: remainder }]
-    : [...segments.slice(0, -1), { ...tail, text: tail.text + remainder }]
+  if (!tail.reading) return [...segments.slice(0, -1), { ...tail, text: tail.text + remainder }]
+  return segments.length < MAX_AI_FURIGANA_SEGMENTS ? [...segments, { text: remainder }] : undefined
 }
 
 function furiganaSegments(
@@ -601,13 +612,17 @@ function furiganaSegments(
       continue
     }
     const raw = item as Record<string, unknown>
-    const text = typeof raw.text === 'string' ? raw.text.slice(0, MAX_SHORT_TEXT_LENGTH) : ''
+    const rawText = raw.text
+    const text = typeof rawText === 'string' ? rawText.slice(0, MAX_SHORT_TEXT_LENGTH) : ''
     if (!text) {
       adjusted = true
       continue
     }
+    if (rawText !== text) adjusted = true
 
-    const reading = stringValue(raw.reading, MAX_SHORT_TEXT_LENGTH)
+    const rawReading = raw.reading
+    const reading = stringValue(rawReading, MAX_SHORT_TEXT_LENGTH)
+    if (rawReading !== undefined && rawReading !== reading) adjusted = true
     const kind = raw.kind === 'name' || raw.kind === 'word' ? raw.kind : undefined
     if (raw.kind !== undefined && kind === undefined) adjusted = true
 
@@ -630,6 +645,7 @@ function furiganaSegments(
     const remainder = jp.slice(joined.length)
     if (TRAILING_PUNCTUATION.test(remainder)) {
       const next = appendFuriganaTail(segments, remainder)
+      if (!next) return undefined
       if (adjusted) repairs?.push(`chunk ${label}: furigana adjusted`)
       repairs?.push(`chunk ${label}: furigana punctuation repaired`)
       return next
@@ -662,19 +678,25 @@ function naturalParts(
       adjusted = true
       continue
     }
+    if (raw.text !== rawText) adjusted = true
 
-    const text = joinNaturalText(joined, rawText)
-    if (!text) {
+    const joinedText = joinNaturalText(joined, rawText)
+    if (!joinedText) {
       adjusted = true
       continue
     }
+    const text = joinedText.slice(0, MAX_TEXT_LENGTH)
     if (joined && text !== rawText) adjusted = true
+    if (text !== joinedText) adjusted = true
 
-    const chunkNumber = typeof raw.chunk === 'number' ? raw.chunk : Number(raw.chunk)
+    const rawChunk = raw.chunk
+    const chunkNumber = typeof rawChunk === 'number' ? rawChunk : Number(rawChunk)
     const chunk = Number.isInteger(chunkNumber)
       ? chunks.find((entry) => entry.n === chunkNumber)
       : undefined
-    if (raw.chunk !== undefined && chunkNumber !== 0 && !chunk) adjusted = true
+    if (rawChunk !== undefined) {
+      if (typeof rawChunk !== 'number' || (chunkNumber !== 0 && !chunk)) adjusted = true
+    }
 
     joined += text
     parts.push(chunk ? { text, chunk: chunk.n } : { text })
@@ -771,6 +793,9 @@ export function parseAiBreakdown(
     if (TRAILING_PUNCTUATION.test(remainder)) {
       const last = chunks[chunks.length - 1]
       const nextFurigana = appendFuriganaTail(last.furigana, remainder)
+      if (last.furigana && !nextFurigana) {
+        repairs.push(`chunk ${last.n}: furigana dropped`)
+      }
 
       chunks[chunks.length - 1] = {
         ...last,

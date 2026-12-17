@@ -356,6 +356,43 @@ describe('AI breakdown parsing', () => {
     )
   })
 
+  it('records furigana and note adjustments plus defaulted nested fields', () => {
+    const { repairs } = parseAiBreakdown(
+      JSON.stringify({
+        ...breakdown,
+        sentenceNote: ['Core: one note.', 42],
+        chunks: [
+          {
+            ...breakdown.chunks[0],
+            furigana: [
+              { text: '猫', reading: 123, kind: 'word' },
+              { text: 'が', reading: 'が' },
+            ],
+            construction: null,
+            examples: 'missing',
+          },
+          {
+            ...breakdown.chunks[1],
+            jp: '好きです。',
+            kana: 'すきです。',
+            furigana: [{ text: '好', reading: 'す', kind: 'word' }, { text: 'きです。' }],
+          },
+        ],
+      }),
+      '猫が好きです。',
+      now,
+    )
+
+    expect(repairs).toEqual(
+      expect.arrayContaining([
+        'chunk 1: furigana adjusted',
+        'chunk 1: construction defaulted',
+        'chunk 1: examples defaulted',
+        'sentenceNote adjusted',
+      ]),
+    )
+  })
+
   it('rejects malformed model output', () => {
     expect(parseFailure('not json')).toMatchObject({
       kind: 'format',
@@ -711,6 +748,7 @@ describe('AI provider requests', () => {
       }),
     ).rejects.toMatchObject({
       kind: 'format',
+      detail: 'response-too-large',
       message: expect.stringContaining('too much data'),
     })
   })
@@ -1062,6 +1100,24 @@ describe('AI breakdown repair loop', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it('maps proxy network failures to proxy-network detail without retrying', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('Failed to fetch')
+    })
+
+    await expect(
+      requestBreakdown({
+        ...options,
+        providerId: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'opencode-test',
+        proxyUrl: 'http://127.0.0.1:8787',
+        fetchImpl: fetchMock,
+      }),
+    ).rejects.toMatchObject({ kind: 'network', detail: 'proxy-network' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('maps body stream failures to network errors without retrying', async () => {
     const fetchMock = vi.fn<typeof fetch>(
       async () =>
@@ -1245,6 +1301,39 @@ describe('callModel transport', () => {
         fetchImpl: fetchMock,
       }),
     ).rejects.toMatchObject({ kind: 'timeout' })
+  })
+
+  it('maps unreadable, empty, and provider-error responses with details', async () => {
+    const base = {
+      provider: getAiProvider('openai'),
+      model: 'gpt-5.2',
+      apiKey: 'sk-test',
+      systemPrompt: 'System prompt',
+      userMessage: 'Hello',
+      maxTokens: 100,
+      deadlineMs: 5_000,
+    }
+    const badJson = vi.fn<typeof fetch>(async () => new Response('not json', { status: 200 }))
+    await expect(callModel({ ...base, fetchImpl: badJson })).rejects.toMatchObject({
+      kind: 'format',
+      detail: 'invalid-json',
+    })
+    const empty = vi.fn<typeof fetch>(async () => new Response('null', { status: 200 }))
+    await expect(callModel({ ...base, fetchImpl: empty })).rejects.toMatchObject({
+      kind: 'format',
+      detail: 'empty-response',
+    })
+    const providerError = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ choices: [{ error: { message: 'bad' } }] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    )
+    await expect(callModel({ ...base, fetchImpl: providerError })).rejects.toMatchObject({
+      kind: 'provider',
+      detail: 'provider-error',
+    })
   })
 
   it('maps a fetch AbortError to a timeout error', async () => {
