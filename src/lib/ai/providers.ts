@@ -7,6 +7,8 @@ interface AiProviderBase {
   label: string
   defaultModel: string
   apiStyle: AiApiStyle
+  maxTokensField: 'max_tokens' | 'max_completion_tokens'
+  supportsJsonMode: boolean
   keyPlaceholder: string
   keyUrl: string
   note?: string
@@ -33,6 +35,8 @@ export const AI_PROVIDERS: AiProvider[] = [
     label: 'OpenRouter',
     defaultModel: 'openrouter/auto',
     apiStyle: 'openai',
+    maxTokensField: 'max_completion_tokens',
+    supportsJsonMode: true,
     endpoint: 'https://openrouter.ai/api/v1/chat/completions',
     requiresProxy: false,
     keyPlaceholder: 'sk-or-v1-…',
@@ -43,6 +47,8 @@ export const AI_PROVIDERS: AiProvider[] = [
     label: 'OpenCode',
     defaultModel: 'deepseek-v4.1-flash',
     apiStyle: 'openai',
+    maxTokensField: 'max_completion_tokens',
+    supportsJsonMode: true,
     endpoint: '',
     requiresProxy: true,
     proxyPlaceholder: 'http://127.0.0.1:8787/v1/',
@@ -55,6 +61,8 @@ export const AI_PROVIDERS: AiProvider[] = [
     label: 'OpenAI',
     defaultModel: 'gpt-5.2',
     apiStyle: 'openai',
+    maxTokensField: 'max_completion_tokens',
+    supportsJsonMode: true,
     endpoint: 'https://api.openai.com/v1/chat/completions',
     requiresProxy: false,
     keyPlaceholder: 'sk-…',
@@ -65,6 +73,8 @@ export const AI_PROVIDERS: AiProvider[] = [
     label: 'Claude',
     defaultModel: 'claude-sonnet-4-6',
     apiStyle: 'anthropic',
+    maxTokensField: 'max_tokens',
+    supportsJsonMode: false,
     endpoint: 'https://api.anthropic.com/v1/messages',
     requiresProxy: false,
     keyPlaceholder: 'sk-ant-…',

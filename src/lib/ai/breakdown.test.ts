@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Chunk } from '../data/types'
 import {
   AiRequestError,
+  callModel,
   normalizeProxyEndpoint,
   parseBreakdownResponse,
   requestBreakdown,
@@ -9,6 +10,7 @@ import {
   requestSessionEnrichment,
   testProviderConnection,
 } from './breakdown'
+import { getAiProvider } from './providers'
 
 const breakdown = {
   reading: 'ねこが・すきです',
@@ -266,6 +268,10 @@ describe('AI provider requests', () => {
     expect(url).toBe('https://openrouter.ai/api/v1/chat/completions')
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer sk-or-test')
     expect((init?.headers as Record<string, string>)['X-OpenRouter-Title']).toBe('Bunkai')
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    expect(body.max_completion_tokens).toBe(4000)
+    expect(body.max_tokens).toBeUndefined()
+    expect(body.response_format).toEqual({ type: 'json_object' })
   })
 
   it('returns raw text, usage and latency for recorded runs', async () => {
@@ -370,6 +376,8 @@ describe('AI provider requests', () => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
       expect(body.system).toContain('Bunkai')
       expect(body.max_tokens).toBe(4000)
+      expect(body.max_completion_tokens).toBeUndefined()
+      expect(body.response_format).toBeUndefined()
       return anthropicResponse(JSON.stringify(breakdown))
     })
 
@@ -393,6 +401,8 @@ describe('AI provider requests', () => {
       const messages = body.messages as Array<{ role: string; content: string }>
       expect(messages[0]?.content).toContain('enrich a saved Japanese breakdown')
       expect(body.max_tokens).toBeUndefined()
+      expect(body.max_completion_tokens).toBe(2400)
+      expect(body.response_format).toEqual({ type: 'json_object' })
 
       return openAiResponse(
         JSON.stringify({
@@ -520,7 +530,12 @@ describe('AI provider requests', () => {
 
   it('checks a connection without logging the key', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse('OK'))
+    const fetchMock = vi.fn<typeof fetch>(async (_, init) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      expect(body.max_completion_tokens).toBe(8)
+      expect(body.max_tokens).toBeUndefined()
+      return openAiResponse('OK')
+    })
 
     await testProviderConnection({
       providerId: 'openrouter',
@@ -532,5 +547,136 @@ describe('AI provider requests', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(consoleSpy).not.toHaveBeenCalled()
     consoleSpy.mockRestore()
+  })
+
+  it('caps Anthropic connection checks with max_tokens', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (_, init) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      expect(body.max_tokens).toBe(8)
+      expect(body.max_completion_tokens).toBeUndefined()
+      expect(body.response_format).toBeUndefined()
+      return anthropicResponse('OK')
+    })
+
+    await testProviderConnection({
+      providerId: 'claude',
+      model: 'claude-sonnet-4-6',
+      key: 'sk-ant-test',
+      fetchImpl: fetchMock,
+    })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('callModel transport', () => {
+  it('returns OpenAI text, usage, and finish reason', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: { role: 'assistant', content: 'OK' },
+                finish_reason: 'stop',
+              },
+            ],
+            usage: { prompt_tokens: 10, completion_tokens: 20 },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+
+    const result = await callModel({
+      provider: getAiProvider('openai'),
+      model: 'gpt-5.2',
+      apiKey: 'sk-test',
+      systemPrompt: 'System prompt',
+      userMessage: 'Hello',
+      maxTokens: 100,
+      deadlineMs: 5_000,
+      fetchImpl: fetchMock,
+    })
+
+    expect(result).toEqual({
+      text: 'OK',
+      usage: { input: 10, output: 20 },
+      finishReason: 'stop',
+    })
+  })
+
+  it('returns Anthropic text, usage, and stop reason', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            content: [{ type: 'text', text: 'OK' }],
+            usage: { input_tokens: 11, output_tokens: 22 },
+            stop_reason: 'end_turn',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+
+    const result = await callModel({
+      provider: getAiProvider('claude'),
+      model: 'claude-sonnet-4-6',
+      apiKey: 'sk-ant-test',
+      systemPrompt: 'System prompt',
+      userMessage: 'Hello',
+      maxTokens: 100,
+      deadlineMs: 5_000,
+      fetchImpl: fetchMock,
+    })
+
+    expect(result).toEqual({
+      text: 'OK',
+      usage: { input: 11, output: 22 },
+      finishReason: 'end_turn',
+    })
+  })
+
+  it('omits usage and finish reason when the provider does not return them', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse('OK'))
+
+    const result = await callModel({
+      provider: getAiProvider('openai'),
+      model: '  ',
+      apiKey: 'sk-test',
+      systemPrompt: 'System prompt',
+      userMessage: 'Hello',
+      maxTokens: 100,
+      deadlineMs: 5_000,
+      fetchImpl: fetchMock,
+    })
+
+    expect(result).toEqual({ text: 'OK' })
+    const [, init] = fetchMock.mock.calls[0]
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    expect(body.model).toBe('gpt-5.2')
+  })
+
+  it('maps a callModel deadline timeout to a timeout error', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          )
+        }),
+    )
+
+    await expect(
+      callModel({
+        provider: getAiProvider('openai'),
+        model: 'gpt-5.2',
+        apiKey: 'sk-test',
+        systemPrompt: 'System prompt',
+        userMessage: 'Hello',
+        maxTokens: 100,
+        deadlineMs: 10,
+        fetchImpl: fetchMock,
+      }),
+    ).rejects.toMatchObject({ kind: 'timeout' })
   })
 })

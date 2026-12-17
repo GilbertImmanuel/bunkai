@@ -286,10 +286,7 @@ test('rejects non-Japanese input inline', async ({ page }) => {
 
   await expect(page.getByTestId('form-error')).toContainText('does not look like Japanese')
   await expect(input).toHaveAttribute('aria-invalid', 'true')
-  await expect(page.locator('.combo-input')).toHaveCSS(
-    'border-color',
-    'rgb(165, 61, 48)',
-  )
+  await expect(page.locator('.combo-input')).toHaveCSS('border-color', 'rgb(165, 61, 48)')
   await expect(page.getByTestId('toast')).toHaveCount(0)
   await expect(page.getByTestId('home-view')).toBeVisible()
   await expect(page.getByTestId('workspace-view')).toHaveCount(0)
@@ -1345,7 +1342,9 @@ test('AI settings save, test, hide, and remove the key', async ({ page }) => {
   const secret = 'sk-or-v1-settings-secret'
   page.on('console', (message) => consoleMessages.push(message.text()))
 
-  await mockOpenRouter(page, { body: {} })
+  await mockOpenRouter(page, {
+    body: { choices: [{ message: { role: 'assistant', content: 'OK' } }] },
+  })
   await page.goto('/')
 
   await page.getByTestId('settings-toggle').click()

@@ -95,9 +95,22 @@ export interface RecordedBreakdownOptions extends AiRequestOptions {
   timeoutMs?: number
 }
 
-interface ResponsePayload {
+export interface CallModelOptions {
+  provider: AiProvider
+  model: string
+  apiKey: string
+  proxyUrl?: string
+  systemPrompt: string
+  userMessage: string
+  maxTokens: number
+  deadlineMs: number
+  fetchImpl?: typeof fetch
+}
+
+export interface CallModelResult {
   text: string
-  usage: AiUsage | null
+  usage?: { input?: number; output?: number }
+  finishReason?: string
 }
 
 interface RequestParts {
@@ -195,10 +208,10 @@ function requestParts(
   provider: AiProvider,
   model: string,
   key: string,
+  systemPrompt: string,
   message: string,
   proxyUrl: string,
-  systemPrompt = SYSTEM_PROMPT,
-  maxTokens = 4000,
+  maxTokens: number,
 ): RequestParts {
   const headers = requestHeaders(provider, key)
 
@@ -208,7 +221,7 @@ function requestParts(
       headers,
       body: {
         model,
-        max_tokens: maxTokens,
+        [provider.maxTokensField]: maxTokens,
         system: systemPrompt,
         messages: [{ role: 'user', content: message }],
       },
@@ -220,6 +233,8 @@ function requestParts(
     headers,
     body: {
       model,
+      [provider.maxTokensField]: maxTokens,
+      ...(provider.supportsJsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: message },
@@ -350,25 +365,37 @@ function usageNumber(value: unknown): number | null {
     : null
 }
 
-function usageFromResponse(data: unknown): AiUsage | null {
-  if (!data || typeof data !== 'object') return null
+function usageFromResponse(data: unknown): CallModelResult['usage'] | undefined {
+  if (!data || typeof data !== 'object') return undefined
 
   const usage = (data as { usage?: unknown }).usage
-  if (!usage || typeof usage !== 'object') return null
+  if (!usage || typeof usage !== 'object') return undefined
 
   const record = usage as Record<string, unknown>
-  const inputTokens = usageNumber(record.prompt_tokens) ?? usageNumber(record.input_tokens)
-  const outputTokens = usageNumber(record.completion_tokens) ?? usageNumber(record.output_tokens)
+  const input = usageNumber(record.prompt_tokens) ?? usageNumber(record.input_tokens)
+  const output = usageNumber(record.completion_tokens) ?? usageNumber(record.output_tokens)
 
-  if (inputTokens === null && outputTokens === null) return null
-  return { inputTokens: inputTokens ?? 0, outputTokens: outputTokens ?? 0 }
+  if (input === null && output === null) return undefined
+  return {
+    ...(input !== null ? { input } : {}),
+    ...(output !== null ? { output } : {}),
+  }
+}
+
+function usageFromResult(usage: CallModelResult['usage']): AiUsage | null {
+  if (!usage) return null
+  return { inputTokens: usage.input ?? 0, outputTokens: usage.output ?? 0 }
+}
+
+function responseFinishReason(value: unknown): string | undefined {
+  return typeof value === 'string' && value ? value : undefined
 }
 
 async function readResponse(
   response: Response,
   provider: AiProvider,
   signal: AbortSignal,
-): Promise<ResponsePayload> {
+): Promise<CallModelResult> {
   let bodyText: string
   try {
     bodyText = await readLimitedText(response, MAX_AI_RESPONSE_BYTES, signal)
@@ -399,6 +426,8 @@ async function readResponse(
     )
   }
 
+  const usage = usageFromResponse(data)
+
   if (provider.apiStyle === 'anthropic') {
     const blocks = (data as { content?: unknown }).content
     const text = contentString(blocks)
@@ -408,7 +437,12 @@ async function readResponse(
         'The provider returned an empty breakdown. Try again or use the sample.',
       )
     }
-    return { text, usage: usageFromResponse(data) }
+    const finishReason = responseFinishReason((data as { stop_reason?: unknown }).stop_reason)
+    return {
+      text,
+      ...(usage ? { usage } : {}),
+      ...(finishReason ? { finishReason } : {}),
+    }
   }
 
   const choices = (data as { choices?: unknown }).choices
@@ -431,7 +465,28 @@ async function readResponse(
       'The provider returned an empty breakdown. Try again or use the sample.',
     )
   }
-  return { text, usage: usageFromResponse(data) }
+  const finishReason = responseFinishReason(choice?.finish_reason)
+  return {
+    text,
+    ...(usage ? { usage } : {}),
+    ...(finishReason ? { finishReason } : {}),
+  }
+}
+
+export async function callModel(options: CallModelOptions): Promise<CallModelResult> {
+  const parts = requestParts(
+    options.provider,
+    options.model.trim() || options.provider.defaultModel,
+    options.apiKey,
+    options.systemPrompt,
+    options.userMessage,
+    options.proxyUrl ?? '',
+    options.maxTokens,
+  )
+  return withDeadline(options.deadlineMs, async (signal) => {
+    const response = await sendRequest(parts, options.provider, options.fetchImpl ?? fetch, signal)
+    return readResponse(response, options.provider, signal)
+  })
 }
 
 function stringValue(value: unknown, max = MAX_TEXT_LENGTH): string {
@@ -776,18 +831,18 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
     )
   }
 
-  const parts = requestParts(
+  const result = await callModel({
     provider,
-    options.model.trim() || provider.defaultModel,
-    key,
-    `Sentence to analyze:\n${options.sentence}`,
-    options.proxyUrl ?? '',
-  )
-  const payload = await withDeadline(60_000, async (signal) => {
-    const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
-    return readResponse(response, provider, signal)
+    model: options.model,
+    apiKey: key,
+    proxyUrl: options.proxyUrl,
+    systemPrompt: SYSTEM_PROMPT,
+    userMessage: `Sentence to analyze:\n${options.sentence}`,
+    maxTokens: 4000,
+    deadlineMs: 60_000,
+    fetchImpl: options.fetchImpl,
   })
-  return parseBreakdownResponse(payload.text, options.sentence, options.now ?? new Date())
+  return parseBreakdownResponse(result.text, options.sentence, options.now ?? new Date())
 }
 
 /**
@@ -807,23 +862,22 @@ export async function requestRecordedBreakdown(
     )
   }
 
-  const parts = requestParts(
-    provider,
-    options.model.trim() || provider.defaultModel,
-    key,
-    `Sentence to analyze:\n${options.sentence}`,
-    options.proxyUrl ?? '',
-  )
-
   const startedAt = Date.now()
-  const payload = await withDeadline(options.timeoutMs ?? 60_000, async (signal) => {
-    const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
-    return readResponse(response, provider, signal)
+  const result = await callModel({
+    provider,
+    model: options.model,
+    apiKey: key,
+    proxyUrl: options.proxyUrl,
+    systemPrompt: SYSTEM_PROMPT,
+    userMessage: `Sentence to analyze:\n${options.sentence}`,
+    maxTokens: 4000,
+    deadlineMs: options.timeoutMs ?? 60_000,
+    fetchImpl: options.fetchImpl,
   })
   const latencyMs = Math.max(0, Date.now() - startedAt)
-  const session = parseBreakdownResponse(payload.text, options.sentence, options.now ?? new Date())
+  const session = parseBreakdownResponse(result.text, options.sentence, options.now ?? new Date())
 
-  return { session, raw: payload.text, usage: payload.usage, latencyMs }
+  return { session, raw: result.text, usage: usageFromResult(result.usage), latencyMs }
 }
 
 export interface SessionEnrichmentOptions {
@@ -865,20 +919,18 @@ export async function requestSessionEnrichment(
     })),
   }
 
-  const parts = requestParts(
+  const result = await callModel({
     provider,
-    options.model.trim() || provider.defaultModel,
-    key,
-    JSON.stringify(payload),
-    options.proxyUrl ?? '',
-    SESSION_ENRICHMENT_PROMPT,
-    2_400,
-  )
-  const responsePayload = await withDeadline(60_000, async (signal) => {
-    const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
-    return readResponse(response, provider, signal)
+    model: options.model,
+    apiKey: key,
+    proxyUrl: options.proxyUrl,
+    systemPrompt: SESSION_ENRICHMENT_PROMPT,
+    userMessage: JSON.stringify(payload),
+    maxTokens: 2_400,
+    deadlineMs: 60_000,
+    fetchImpl: options.fetchImpl,
   })
-  return parseSessionEnrichmentResponse(responsePayload.text, options.natural, options.chunks)
+  return parseSessionEnrichmentResponse(result.text, options.natural, options.chunks)
 }
 
 export async function testProviderConnection(
@@ -893,20 +945,15 @@ export async function testProviderConnection(
     )
   }
 
-  const parts = requestParts(
+  await callModel({
     provider,
-    options.model.trim() || provider.defaultModel,
-    key,
-    'Reply with exactly: OK',
-    options.proxyUrl ?? '',
-  )
-
-  if (provider.apiStyle === 'anthropic') {
-    parts.body.max_tokens = 8
-  }
-
-  await withDeadline(20_000, async (signal) => {
-    const response = await sendRequest(parts, provider, options.fetchImpl ?? fetch, signal)
-    await response.body?.cancel().catch(() => {})
+    model: options.model,
+    apiKey: key,
+    proxyUrl: options.proxyUrl,
+    systemPrompt: SYSTEM_PROMPT,
+    userMessage: 'Reply with exactly: OK',
+    maxTokens: 8,
+    deadlineMs: 20_000,
+    fetchImpl: options.fetchImpl,
   })
 }
