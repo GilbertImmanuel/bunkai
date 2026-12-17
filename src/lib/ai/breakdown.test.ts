@@ -1193,8 +1193,13 @@ describe('AI breakdown repair loop', () => {
         .mockResolvedValueOnce(openAiResponse(badKanaResponse)),
     }).catch((error: unknown) => error)
 
-    expect(repairedFailure).toMatchObject({ attempts: 2, attemptMs: expect.any(Array) })
+    expect(repairedFailure).toMatchObject({
+      attempts: 2,
+      attemptMs: expect.any(Array),
+      responseBytes: expect.any(Number),
+    })
     expect((repairedFailure as { attemptMs: number[] }).attemptMs).toHaveLength(2)
+    expect((repairedFailure as { responseBytes: number }).responseBytes).toBeGreaterThan(0)
 
     const invalidJson = await requestBreakdown({
       ...options,
@@ -1217,7 +1222,9 @@ describe('AI breakdown repair loop', () => {
       detail: 'length',
       truncated: true,
       attempts: 1,
+      responseBytes: expect.any(Number),
     })
+    expect((lengthFailure as { responseBytes: number }).responseBytes).toBeGreaterThan(0)
 
     const connectionFailure = await testProviderConnection({
       providerId: 'openrouter',
@@ -1233,6 +1240,35 @@ describe('AI breakdown repair loop', () => {
       attemptMs: expect.any(Array),
     })
     expect((connectionFailure as { attemptMs: number[] }).attemptMs).toHaveLength(1)
+
+    const badProxyFetch = vi.fn<typeof fetch>()
+    const proxyFailure = await requestBreakdown({
+      ...options,
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://evil.example/v1',
+      fetchImpl: badProxyFetch,
+    }).catch((error: unknown) => error)
+
+    expect(proxyFailure).toMatchObject({ kind: 'invalid-proxy', detail: 'invalid-proxy' })
+    expect((proxyFailure as { attempts?: number }).attempts).toBeUndefined()
+    expect(badProxyFetch).not.toHaveBeenCalled()
+
+    const connectionProxyFailure = await testProviderConnection({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://evil.example/v1',
+      fetchImpl: badProxyFetch,
+    }).catch((error: unknown) => error)
+
+    expect(connectionProxyFailure).toMatchObject({
+      kind: 'invalid-proxy',
+      detail: 'invalid-proxy',
+    })
+    expect((connectionProxyFailure as { attempts?: number }).attempts).toBeUndefined()
+    expect(badProxyFetch).not.toHaveBeenCalled()
   })
 
   it('splits the 75 second budget across the first attempt and repair', async () => {

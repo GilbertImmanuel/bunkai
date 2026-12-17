@@ -22,11 +22,13 @@
 <button class="copy-diagnostics" type="button" disabled={!record} onclick={copyDiagnostics}>
   {copyState === 'copied' ? 'Copied' : 'Copy diagnostics'}
 </button>
-{#if copyState !== 'idle'}
-  <span class="diagnostics-status" role="status" aria-live="polite">
-    {copyState === 'copied' ? 'Diagnostics copied.' : 'Could not copy diagnostics.'}
-  </span>
-{/if}
+<span class="diagnostics-status" role="status" aria-live="polite">
+  {copyState === 'copied'
+    ? 'Diagnostics copied.'
+    : copyState === 'failed'
+      ? 'Could not copy diagnostics.'
+      : ''}
+</span>
 
 <style>
   .copy-diagnostics {

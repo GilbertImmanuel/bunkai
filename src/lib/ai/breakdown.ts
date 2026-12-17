@@ -135,6 +135,10 @@ interface CallModelResult {
   finishReason?: string
 }
 
+interface CallModelResponse extends CallModelResult {
+  responseBytes?: number
+}
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
 
 function invalidProxy(message: string): AiRequestError {
@@ -340,7 +344,7 @@ async function readResponse(
   response: Response,
   provider: AiProvider,
   signal: AbortSignal,
-): Promise<CallModelResult> {
+): Promise<CallModelResponse> {
   let bodyText: string
   try {
     bodyText = await readLimitedText(response, MAX_AI_RESPONSE_BYTES, signal)
@@ -410,14 +414,14 @@ async function readResponse(
     )
   }
 
-  const result: CallModelResult = { text }
+  const result: CallModelResponse = { text, responseBytes }
   const usage = usageFromResponse(data)
   if (usage) result.usage = usage
   if (typeof finishReason === 'string' && finishReason) result.finishReason = finishReason
   return result
 }
 
-export async function callModel(options: CallModelOptions): Promise<CallModelResult> {
+async function requestModel(options: CallModelOptions): Promise<CallModelResponse> {
   const { provider } = options
   const endpoint = provider.requiresProxy
     ? normalizeProxyEndpoint(options.proxyUrl ?? '')
@@ -492,6 +496,15 @@ export async function callModel(options: CallModelOptions): Promise<CallModelRes
       if (canListenPolicy) window.removeEventListener('securitypolicyviolation', onPolicyViolation)
     }
   })
+}
+
+export async function callModel(options: CallModelOptions): Promise<CallModelResult> {
+  const result = await requestModel(options)
+  return {
+    text: result.text,
+    ...(result.usage ? { usage: result.usage } : {}),
+    ...(result.finishReason ? { finishReason: result.finishReason } : {}),
+  }
 }
 
 function stringValue(value: unknown, max = MAX_TEXT_LENGTH): string {
@@ -932,10 +945,14 @@ function repairMessage(sentence: string, previous: string, issues: string[]): st
   return `Sentence to analyze:\n${sentence}\n\nYour previous response was:\n${previous}\n\nFix these invalid fields and return the complete corrected JSON object:\n${issues.map((issue) => `- ${issue}`).join('\n')}`
 }
 
+function validateProxy(provider: AiProvider, proxyUrl?: string): void {
+  if (provider.requiresProxy) normalizeProxyEndpoint(proxyUrl ?? '')
+}
+
 function attachAttemptMeta(
   error: unknown,
   attemptMs: number[],
-  extra: { truncated?: boolean } = {},
+  extra: { truncated?: boolean; responseBytes?: number } = {},
 ): unknown {
   if (!(error instanceof AiRequestError)) return error
   return new AiRequestError(error.kind, error.message, {
@@ -944,7 +961,7 @@ function attachAttemptMeta(
     status: error.status,
     attempts: attemptMs.length,
     attemptMs,
-    responseBytes: error.responseBytes,
+    responseBytes: extra.responseBytes ?? error.responseBytes,
     truncated: extra.truncated ?? error.truncated,
   })
 }
@@ -952,6 +969,7 @@ function attachAttemptMeta(
 export async function requestBreakdown(options: AiRequestOptions): Promise<Session> {
   const provider = getAiProvider(options.providerId)
   const key = requireApiKey(options.key)
+  validateProxy(provider, options.proxyUrl)
 
   const startedAt = Date.now()
   const now = options.now ?? new Date()
@@ -965,46 +983,61 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
     fetchImpl: options.fetchImpl,
   }
   const attemptMs: number[] = []
-  const attempt = async (userMessage: string, deadlineMs: number): Promise<CallModelResult> => {
+  const attempt = async (userMessage: string, deadlineMs: number): Promise<CallModelResponse> => {
     const attemptStart = Date.now()
     try {
-      return await callModel({ ...base, userMessage, deadlineMs })
+      return await requestModel({ ...base, userMessage, deadlineMs })
     } finally {
       attemptMs.push(Math.max(0, Date.now() - attemptStart))
     }
   }
+  const annotate = (error: unknown, responseBytes?: number, truncated?: boolean): unknown =>
+    attachAttemptMeta(error, attemptMs, {
+      ...(responseBytes !== undefined ? { responseBytes } : {}),
+      ...(truncated !== undefined ? { truncated } : {}),
+    })
 
+  let first: CallModelResponse
   try {
-    const first = await attempt(
+    first = await attempt(
       `Sentence to analyze:\n${options.sentence}`,
       Math.min(BREAKDOWN_ATTEMPT_MS, Math.max(0, BREAKDOWN_BUDGET_MS - (Date.now() - startedAt))),
     )
-    if (first.finishReason === 'length') throw lengthError()
-
-    try {
-      return parseAiBreakdown(first.text, options.sentence, now).session
-    } catch (error) {
-      const issues =
-        error instanceof AiRequestError &&
-        error.kind === 'format' &&
-        error.detail !== 'length' &&
-        error.issues
-          ? error.issues
-          : undefined
-      if (!issues || issues.length === 0) throw error
-
-      const remaining = Math.max(0, BREAKDOWN_BUDGET_MS - (Date.now() - startedAt))
-      const repair = await attempt(
-        repairMessage(options.sentence, first.text, issues),
-        Math.max(BREAKDOWN_REPAIR_MIN_MS, remaining),
-      )
-      if (repair.finishReason === 'length') throw lengthError()
-      return parseAiBreakdown(repair.text, options.sentence, now).session
-    }
   } catch (error) {
-    const truncated =
-      error instanceof AiRequestError && error.detail === 'length' ? true : undefined
-    throw attachAttemptMeta(error, attemptMs, truncated === undefined ? {} : { truncated })
+    throw annotate(error)
+  }
+  if (first.finishReason === 'length') throw annotate(lengthError(), first.responseBytes, true)
+
+  let parseError: unknown
+  try {
+    return parseAiBreakdown(first.text, options.sentence, now).session
+  } catch (error) {
+    parseError = error
+  }
+  const issues =
+    parseError instanceof AiRequestError &&
+    parseError.kind === 'format' &&
+    parseError.detail !== 'length' &&
+    parseError.issues
+      ? parseError.issues
+      : undefined
+  if (!issues || issues.length === 0) throw annotate(parseError, first.responseBytes)
+
+  const remaining = Math.max(0, BREAKDOWN_BUDGET_MS - (Date.now() - startedAt))
+  let repair: CallModelResponse
+  try {
+    repair = await attempt(
+      repairMessage(options.sentence, first.text, issues),
+      Math.max(BREAKDOWN_REPAIR_MIN_MS, remaining),
+    )
+  } catch (error) {
+    throw annotate(error)
+  }
+  if (repair.finishReason === 'length') throw annotate(lengthError(), repair.responseBytes, true)
+  try {
+    return parseAiBreakdown(repair.text, options.sentence, now).session
+  } catch (error) {
+    throw annotate(error, repair.responseBytes)
   }
 }
 
@@ -1099,9 +1132,10 @@ export async function testProviderConnection(
     'Add an API key in AI settings before testing the connection.',
   )
 
+  validateProxy(provider, options.proxyUrl)
   const startedAt = Date.now()
   try {
-    await callModel({
+    await requestModel({
       provider,
       model: options.model,
       apiKey: key,
