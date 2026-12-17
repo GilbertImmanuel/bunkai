@@ -286,7 +286,10 @@ test('rejects non-Japanese input inline', async ({ page }) => {
 
   await expect(page.getByTestId('form-error')).toContainText('does not look like Japanese')
   await expect(input).toHaveAttribute('aria-invalid', 'true')
-  await expect(page.locator('.combo-input')).toHaveCSS('border-color', 'rgb(165, 61, 48)')
+  await expect(page.locator('.combo-input')).toHaveCSS(
+    'border-color',
+    'rgb(165, 61, 48)',
+  )
   await expect(page.getByTestId('toast')).toHaveCount(0)
   await expect(page.getByTestId('home-view')).toBeVisible()
   await expect(page.getByTestId('workspace-view')).toHaveCount(0)

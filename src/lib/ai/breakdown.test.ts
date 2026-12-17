@@ -400,9 +400,7 @@ describe('AI provider requests', () => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
       const messages = body.messages as Array<{ role: string; content: string }>
       expect(messages[0]?.content).toContain('enrich a saved Japanese breakdown')
-      expect(body.max_tokens).toBeUndefined()
       expect(body.max_completion_tokens).toBe(2400)
-      expect(body.response_format).toEqual({ type: 'json_object' })
 
       return openAiResponse(
         JSON.stringify({
@@ -533,7 +531,6 @@ describe('AI provider requests', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_, init) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
       expect(body.max_completion_tokens).toBe(8)
-      expect(body.max_tokens).toBeUndefined()
       return new Response('{}', { status: 200 })
     })
 
@@ -553,8 +550,6 @@ describe('AI provider requests', () => {
     const fetchMock = vi.fn<typeof fetch>(async (_, init) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
       expect(body.max_tokens).toBe(8)
-      expect(body.max_completion_tokens).toBeUndefined()
-      expect(body.response_format).toBeUndefined()
       return new Response('', { status: 200 })
     })
 

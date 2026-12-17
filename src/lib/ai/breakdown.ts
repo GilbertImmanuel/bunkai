@@ -386,23 +386,22 @@ export async function callModel(options: CallModelOptions): Promise<CallModelRes
     ? normalizeProxyEndpoint(options.proxyUrl ?? '')
     : provider.endpoint
   const model = options.model.trim() || provider.defaultModel
-  const body: Record<string, unknown> =
-    provider.apiStyle === 'anthropic'
-      ? {
-          model,
-          [provider.maxTokensField]: options.maxTokens,
-          system: options.systemPrompt,
-          messages: [{ role: 'user', content: options.userMessage }],
-        }
-      : {
-          model,
-          [provider.maxTokensField]: options.maxTokens,
-          ...(provider.supportsJsonMode ? { response_format: { type: 'json_object' } } : {}),
-          messages: [
+  const body: Record<string, unknown> = {
+    model,
+    [provider.maxTokensField]: options.maxTokens,
+    messages:
+      provider.apiStyle === 'anthropic'
+        ? [{ role: 'user', content: options.userMessage }]
+        : [
             { role: 'system', content: options.systemPrompt },
             { role: 'user', content: options.userMessage },
           ],
-        }
+  }
+  if (provider.apiStyle === 'anthropic') {
+    body.system = options.systemPrompt
+  } else if (provider.supportsJsonMode) {
+    body.response_format = { type: 'json_object' }
+  }
 
   return withDeadline(options.deadlineMs, async (signal) => {
     let response: Response
