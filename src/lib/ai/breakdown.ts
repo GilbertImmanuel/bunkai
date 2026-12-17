@@ -797,11 +797,10 @@ export function parseAiBreakdown(
         repairs.push(`chunk ${last.n}: furigana dropped`)
       }
 
-      chunks[chunks.length - 1] = {
-        ...last,
-        jp: last.jp + remainder,
-        ...(nextFurigana ? { furigana: nextFurigana } : {}),
-      }
+      const updated: Chunk = { ...last, jp: last.jp + remainder }
+      if (nextFurigana) updated.furigana = nextFurigana
+      else delete updated.furigana
+      chunks[chunks.length - 1] = updated
       joinedChunks += remainder
       repairs.push('trailing punctuation attached')
     }

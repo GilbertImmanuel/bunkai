@@ -480,6 +480,42 @@ describe('AI breakdown parsing', () => {
     })
   })
 
+  it('drops capped furigana instead of keeping stale segments when punctuation attaches', () => {
+    const jp = '猫が'.repeat(99) + '猫猫'
+    const furigana = Array.from(jp, (char) =>
+      char === '猫' ? { text: char, reading: 'ねこ', kind: 'word' } : { text: char },
+    )
+    expect(furigana).toHaveLength(200)
+
+    const { session, repairs } = parseAiBreakdown(
+      JSON.stringify({
+        reading: 'ねこが・すきです',
+        natural: 'I like cats.',
+        raw: 'cats',
+        chunks: [
+          {
+            jp,
+            kana: 'ねこがねこが',
+            gloss: 'cats',
+            role: 'subject',
+            color: 1,
+            note: '',
+            construction: [],
+            examples: [],
+            furigana,
+          },
+        ],
+        sentenceNote: [],
+      }),
+      `${jp}。`,
+      now,
+    )
+
+    expect(session.chunks[0].jp).toBe(`${jp}。`)
+    expect(session.chunks[0].furigana).toBeUndefined()
+    expect(repairs).toContain('chunk 1: furigana dropped')
+  })
+
   it('rejects a non-kana sentence reading', () => {
     expect(parseFailure(JSON.stringify({ ...breakdown, reading: 'not kana' }))).toMatchObject({
       kind: 'content',
