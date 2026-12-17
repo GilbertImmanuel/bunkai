@@ -450,46 +450,42 @@ export async function callModel(options: CallModelOptions): Promise<CallModelRes
     if (canListenPolicy) window.addEventListener('securitypolicyviolation', onPolicyViolation)
 
     try {
-      let response: Response
-      try {
-        response = await (options.fetchImpl ?? fetch)(endpoint, {
-          method: 'POST',
-          headers: requestHeaders(provider, options.apiKey),
-          body: JSON.stringify(body),
-          signal,
-        })
-        if (!response.ok) {
-          await response.body?.cancel().catch(() => {})
-          throw mapStatus(provider, response.status)
-        }
-      } catch (error) {
-        if (error instanceof AiRequestError) throw error
-        if (signal.aborted) throw error
-
-        const name = (error as { name?: string } | null)?.name
-        if (name === 'AbortError') throw timeoutError()
-        if (policyBlocked) {
-          throw new AiRequestError(
-            'blocked',
-            'The browser security policy blocked the provider request. Check the Content Security Policy or extension settings.',
-            { detail: 'blocked' },
-          )
-        }
-
-        throw new AiRequestError(
-          'network',
-          provider.requiresProxy
-            ? 'Could not reach the OpenCode proxy. Check that it is running and returns Access-Control-Allow-Origin on POST responses.'
-            : `Could not reach ${provider.label} from this browser. It may block direct browser requests.`,
-          { detail: provider.requiresProxy ? 'proxy-network' : 'network' },
-        )
+      const response = await (options.fetchImpl ?? fetch)(endpoint, {
+        method: 'POST',
+        headers: requestHeaders(provider, options.apiKey),
+        body: JSON.stringify(body),
+        signal,
+      })
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {})
+        throw mapStatus(provider, response.status)
       }
-
       if (options.readBody === false) {
         await response.body?.cancel().catch(() => {})
         return { text: '' }
       }
       return await readResponse(response, provider, signal)
+    } catch (error) {
+      if (error instanceof AiRequestError) throw error
+      if (signal.aborted) throw error
+
+      const name = (error as { name?: string } | null)?.name
+      if (name === 'AbortError') throw timeoutError()
+      if (policyBlocked) {
+        throw new AiRequestError(
+          'blocked',
+          'The browser security policy blocked the provider request. Check the Content Security Policy or extension settings.',
+          { detail: 'blocked' },
+        )
+      }
+
+      throw new AiRequestError(
+        'network',
+        provider.requiresProxy
+          ? 'Could not reach the OpenCode proxy. Check that it is running and returns Access-Control-Allow-Origin on POST responses.'
+          : `Could not reach ${provider.label} from this browser. It may block direct browser requests.`,
+        { detail: provider.requiresProxy ? 'proxy-network' : 'network' },
+      )
     } finally {
       if (canListenPolicy) window.removeEventListener('securitypolicyviolation', onPolicyViolation)
     }
@@ -500,22 +496,31 @@ function stringValue(value: unknown, max = MAX_TEXT_LENGTH): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
 
-function stringArray(value: unknown): string[] {
+function stringArray(value: unknown, repairs: string[]): string[] {
   if (typeof value === 'string') {
     const text = stringValue(value)
+    repairs.push('sentenceNote adjusted')
     return text ? [text] : []
   }
-  if (!Array.isArray(value)) return []
-  return value
+  if (!Array.isArray(value)) {
+    repairs.push('sentenceNote adjusted')
+    return []
+  }
+  const notes = value
     .slice(0, MAX_AI_SENTENCE_NOTES)
     .map((item) => stringValue(item))
     .filter(Boolean)
+  if (notes.length !== value.length) repairs.push('sentenceNote adjusted')
+  return notes
 }
 
-function constructionSteps(value: unknown): ConstructionStep[] {
-  if (!Array.isArray(value)) return []
+function constructionSteps(value: unknown, repairs: string[], label: number): ConstructionStep[] {
+  if (!Array.isArray(value)) {
+    repairs.push(`chunk ${label}: construction defaulted`)
+    return []
+  }
 
-  return value
+  const steps = value
     .slice(0, MAX_AI_CONSTRUCTION_STEPS)
     .map((step) => {
       if (!step || typeof step !== 'object') return null
@@ -525,12 +530,17 @@ function constructionSteps(value: unknown): ConstructionStep[] {
       return jp && en ? { jp, en } : null
     })
     .filter((step): step is ConstructionStep => Boolean(step))
+  if (steps.length !== value.length) repairs.push(`chunk ${label}: construction adjusted`)
+  return steps
 }
 
-function examples(value: unknown): Example[] {
-  if (!Array.isArray(value)) return []
+function examples(value: unknown, repairs: string[], label: number): Example[] {
+  if (!Array.isArray(value)) {
+    repairs.push(`chunk ${label}: examples defaulted`)
+    return []
+  }
 
-  return value
+  const items = value
     .slice(0, MAX_AI_EXAMPLES)
     .map((example) => {
       if (!example || typeof example !== 'object') return null
@@ -540,6 +550,8 @@ function examples(value: unknown): Example[] {
       return jp && en ? { jp, en } : null
     })
     .filter((example): example is Example => Boolean(example))
+  if (items.length !== value.length) repairs.push(`chunk ${label}: examples adjusted`)
+  return items
 }
 
 function colorValue(value: unknown, index: number, repairs: string[], label: number): ChunkColor {
@@ -571,20 +583,33 @@ function appendFuriganaTail(
     : [...segments.slice(0, -1), { ...tail, text: tail.text + remainder }]
 }
 
-function furiganaSegments(value: unknown, jp: string): FuriganaSegment[] | undefined {
+function furiganaSegments(
+  value: unknown,
+  jp: string,
+  repairs?: string[],
+  label = 0,
+): FuriganaSegment[] | undefined {
   if (!Array.isArray(value)) return undefined
 
   const segments: FuriganaSegment[] = []
   let hasReading = false
+  let adjusted = value.length > MAX_AI_FURIGANA_SEGMENTS
 
   for (const item of value.slice(0, MAX_AI_FURIGANA_SEGMENTS)) {
-    if (!item || typeof item !== 'object') continue
+    if (!item || typeof item !== 'object') {
+      adjusted = true
+      continue
+    }
     const raw = item as Record<string, unknown>
     const text = typeof raw.text === 'string' ? raw.text.slice(0, MAX_SHORT_TEXT_LENGTH) : ''
-    if (!text) continue
+    if (!text) {
+      adjusted = true
+      continue
+    }
 
     const reading = stringValue(raw.reading, MAX_SHORT_TEXT_LENGTH)
     const kind = raw.kind === 'name' || raw.kind === 'word' ? raw.kind : undefined
+    if (raw.kind !== undefined && kind === undefined) adjusted = true
 
     if (reading) {
       segments.push({ text, reading, kind: kind ?? 'word' })
@@ -596,11 +621,19 @@ function furiganaSegments(value: unknown, jp: string): FuriganaSegment[] | undef
 
   if (!hasReading) return undefined
   const joined = segments.map((segment) => segment.text).join('')
-  if (joined === jp) return segments
+  if (joined === jp) {
+    if (adjusted) repairs?.push(`chunk ${label}: furigana adjusted`)
+    return segments
+  }
 
   if (jp.startsWith(joined)) {
     const remainder = jp.slice(joined.length)
-    if (TRAILING_PUNCTUATION.test(remainder)) return appendFuriganaTail(segments, remainder)
+    if (TRAILING_PUNCTUATION.test(remainder)) {
+      const next = appendFuriganaTail(segments, remainder)
+      if (adjusted) repairs?.push(`chunk ${label}: furigana adjusted`)
+      repairs?.push(`chunk ${label}: furigana punctuation repaired`)
+      return next
+    }
   }
 
   return undefined
@@ -616,16 +649,25 @@ function naturalParts(
 
   const parts: TranslationPart[] = []
   let joined = ''
-  let adjusted = false
+  let adjusted = value.length > MAX_AI_NATURAL_PARTS
 
   for (const item of value.slice(0, MAX_AI_NATURAL_PARTS)) {
-    if (!item || typeof item !== 'object') continue
+    if (!item || typeof item !== 'object') {
+      adjusted = true
+      continue
+    }
     const raw = item as Record<string, unknown>
     const rawText = typeof raw.text === 'string' ? raw.text.slice(0, MAX_TEXT_LENGTH) : ''
-    if (!rawText) continue
+    if (!rawText) {
+      adjusted = true
+      continue
+    }
 
     const text = joinNaturalText(joined, rawText)
-    if (!text) continue
+    if (!text) {
+      adjusted = true
+      continue
+    }
     if (joined && text !== rawText) adjusted = true
 
     const chunkNumber = typeof raw.chunk === 'number' ? raw.chunk : Number(raw.chunk)
@@ -700,8 +742,8 @@ export function parseAiBreakdown(
 
     const kana = stringValue(chunk.kana, MAX_SHORT_TEXT_LENGTH)
     const role = stringValue(chunk.role, MAX_SHORT_TEXT_LENGTH)
-    const furigana = furiganaSegments(chunk.furigana, jp)
     const n = chunks.length + 1
+    const furigana = furiganaSegments(chunk.furigana, jp, repairs, n)
     if (chunk.furigana !== undefined && !furigana) {
       repairs.push(`chunk ${n}: furigana dropped`)
     }
@@ -715,8 +757,8 @@ export function parseAiBreakdown(
       role,
       color: colorValue(chunk.color, index, repairs, n),
       note: stringValue(chunk.note),
-      construction: constructionSteps(chunk.construction),
-      examples: examples(chunk.examples),
+      construction: constructionSteps(chunk.construction, repairs, n),
+      examples: examples(chunk.examples, repairs, n),
       ...(furigana ? { furigana } : {}),
       ...(lookup ? { lookup } : {}),
     })
@@ -742,7 +784,7 @@ export function parseAiBreakdown(
 
   const reading = stringValue(raw.reading, MAX_LONG_TEXT_LENGTH)
 
-  const note = stringArray(raw.sentenceNote)
+  const note = stringArray(raw.sentenceNote, repairs)
   const natural = stringValue(raw.natural, MAX_LONG_TEXT_LENGTH)
   const rawNaturalParts = raw.naturalParts
   const parts = naturalParts(rawNaturalParts, natural, chunks, repairs)

@@ -325,6 +325,37 @@ describe('AI breakdown parsing', () => {
     expect(repairs).toContain('naturalParts dropped')
   })
 
+  it('records dropped malformed entries across nested fields and notes', () => {
+    const { repairs } = parseAiBreakdown(
+      JSON.stringify({
+        ...breakdown,
+        naturalParts: [null, { text: 'I like cats.', chunk: 1 }],
+        sentenceNote: 'Core: one note.',
+        chunks: [
+          {
+            ...breakdown.chunks[0],
+            jp: '猫が。',
+            furigana: [{ text: '猫', reading: 'ねこ', kind: 'word' }, { text: 'が' }],
+            construction: [null, { jp: '猫 + が', en: 'cat (subject)' }],
+            examples: [null, { jp: '猫が好きです。', en: 'I like cats.' }],
+          },
+        ],
+      }),
+      '猫が。',
+      now,
+    )
+
+    expect(repairs).toEqual(
+      expect.arrayContaining([
+        'chunk 1: furigana punctuation repaired',
+        'naturalParts adjusted',
+        'chunk 1: construction adjusted',
+        'chunk 1: examples adjusted',
+        'sentenceNote adjusted',
+      ]),
+    )
+  })
+
   it('rejects malformed model output', () => {
     expect(parseFailure('not json')).toMatchObject({
       kind: 'format',
@@ -1027,6 +1058,26 @@ describe('AI breakdown repair loop', () => {
     ).rejects.toMatchObject({
       kind: 'content',
       detail: 'length',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('maps body stream failures to network errors without retrying', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.error(new TypeError('stream failed'))
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    )
+
+    await expect(requestBreakdown({ ...options, fetchImpl: fetchMock })).rejects.toMatchObject({
+      kind: 'network',
+      detail: 'network',
     })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
