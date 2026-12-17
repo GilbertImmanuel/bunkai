@@ -29,4 +29,47 @@ describe('readLimitedText', () => {
 
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   })
+
+  it('reports decoded bytes only for successful reads', async () => {
+    let bytes = -1
+    await expect(
+      readLimitedText(new Response('hello'), 100, undefined, (value) => {
+        bytes = value
+      }),
+    ).resolves.toBe('hello')
+    expect(bytes).toBe(5)
+
+    bytes = -1
+    const nullBody = { text: async () => '', body: null } as unknown as Response
+    await expect(
+      readLimitedText(nullBody, 100, undefined, (value) => {
+        bytes = value
+      }),
+    ).resolves.toBe('')
+    expect(bytes).toBe(0)
+
+    bytes = -1
+    await expect(
+      readLimitedText(new Response('x'.repeat(101)), 100, undefined, (value) => {
+        bytes = value
+      }),
+    ).rejects.toBeInstanceOf(ResponseLimitError)
+    expect(bytes).toBe(-1)
+
+    bytes = -1
+    const response = new Response(
+      new ReadableStream({
+        start() {
+          // Keep the stream open until the signal cancels it.
+        },
+      }),
+    )
+    const controller = new AbortController()
+    const pending = readLimitedText(response, 100, controller.signal, (value) => {
+      bytes = value
+    })
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(bytes).toBe(-1)
+  })
 })

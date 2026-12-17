@@ -1242,6 +1242,22 @@ describe('AI breakdown repair loop', () => {
     })
     expect((connectionFailure as { attemptMs: number[] }).attemptMs).toHaveLength(1)
 
+    const repairNetworkFailure = await requestBreakdown({
+      ...options,
+      fetchImpl: vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(openAiResponse(missingRoleResponse))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch')),
+    }).catch((error: unknown) => error)
+
+    expect(repairNetworkFailure).toMatchObject({
+      kind: 'network',
+      detail: 'network',
+      attempts: 2,
+    })
+    expect((repairNetworkFailure as { attemptMs: number[] }).attemptMs).toHaveLength(2)
+    expect((repairNetworkFailure as { responseBytes?: number }).responseBytes).toBeUndefined()
+
     const badProxyFetch = vi.fn<typeof fetch>()
     const proxyFailure = await requestBreakdown({
       ...options,

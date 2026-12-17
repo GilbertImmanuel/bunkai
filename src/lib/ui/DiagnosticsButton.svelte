@@ -3,6 +3,7 @@
   import { latestDiagnostic } from '../stores/diagnostics.svelte'
 
   const record = $derived(latestDiagnostic())
+  let copyToken = 0
   let copyResult = $state<{
     record: DiagnosticRecord | undefined
     state: 'idle' | 'copied' | 'failed'
@@ -14,12 +15,18 @@
 
   async function copyDiagnostics(): Promise<void> {
     if (!record) return
+    const token = ++copyToken
     const target = record
+    copyResult = { record: target, state: 'idle' }
     try {
       await navigator.clipboard.writeText(JSON.stringify(target, null, 2))
-      if (latestDiagnostic() === target) copyResult = { record: target, state: 'copied' }
+      if (copyToken === token && latestDiagnostic() === target) {
+        copyResult = { record: target, state: 'copied' }
+      }
     } catch {
-      if (latestDiagnostic() === target) copyResult = { record: target, state: 'failed' }
+      if (copyToken === token && latestDiagnostic() === target) {
+        copyResult = { record: target, state: 'failed' }
+      }
     }
   }
 </script>
@@ -60,8 +67,8 @@
   }
 
   .diagnostics-status {
-    color: var(--muted);
+    color: var(--ink);
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 12px;
   }
 </style>

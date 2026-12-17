@@ -143,4 +143,19 @@ describe('diagnostic record ring', () => {
     expect(full.map((entry) => entry.buildId)).toEqual(['d', 'c', 'a'])
     expect(full).toHaveLength(DIAGNOSTIC_RECORD_LIMIT)
   })
+
+  it('store keeps the newest three records and exposes the latest', async () => {
+    const globalState = globalThis as { $state?: <T>(value: T) => T }
+    const previous = globalState.$state
+    globalState.$state = <T>(value: T): T => value
+    try {
+      const store = await import('../stores/diagnostics.svelte')
+      for (const id of ['a', 'b', 'c', 'd']) store.recordDiagnostic(record(id))
+      expect(store.diagnosticsState.records.map((entry) => entry.buildId)).toEqual(['d', 'c', 'b'])
+      expect(store.latestDiagnostic()?.buildId).toBe('d')
+    } finally {
+      if (previous === undefined) delete globalState.$state
+      else globalState.$state = previous
+    }
+  })
 })

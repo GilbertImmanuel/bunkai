@@ -1740,11 +1740,16 @@ test('failed AI breakdown offers copyable diagnostics without sentence or key', 
   await expect(error).toBeVisible()
   await expect(input).toHaveValue('猫が好きです。')
 
+  const status = error.locator('.diagnostics-status')
+  await expect(status).toHaveAttribute('role', 'status')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+  await expect(status).toHaveText('')
+
   const copy = error.locator('.copy-diagnostics')
   await expect(copy).toHaveText('Copy diagnostics')
   await copy.click()
   await expect(copy).toHaveText('Copied')
-  await expect(error).toContainText('Diagnostics copied.')
+  await expect(status).toHaveText('Diagnostics copied.')
 
   const raw = await copiedText(page)
   const record = JSON.parse(raw) as Record<string, unknown>
@@ -1816,6 +1821,10 @@ test('failed connection test offers copyable diagnostics without the key', async
   expect(record.attemptMs).toHaveLength(1)
   expect(raw).not.toContain(secret)
   expect(raw).not.toContain('bad key')
+
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(drawer).toContainText('Saved in this browser.')
+  await expect(drawer.locator('.copy-diagnostics')).toHaveCount(0)
 })
 
 test('rate-limit errors are explained inline', async ({ page }) => {
