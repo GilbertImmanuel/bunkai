@@ -119,6 +119,8 @@
       return
     }
 
+    const requestProvider = provider.id
+    const requestModel = model
     submitting = true
     phase = 'loading'
     aiError = ''
@@ -151,8 +153,8 @@
       recordDiagnostic(
         buildDiagnosticRecord({
           error,
-          provider: provider.id,
-          model,
+          provider: requestProvider,
+          model: requestModel,
         }),
       )
       const message = aiErrorMessage(error)

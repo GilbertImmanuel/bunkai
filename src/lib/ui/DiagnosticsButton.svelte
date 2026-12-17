@@ -1,20 +1,25 @@
 <script lang="ts">
+  import type { DiagnosticRecord } from '../ai/diagnostics'
   import { latestDiagnostic } from '../stores/diagnostics.svelte'
 
-  let copyState = $state<'idle' | 'copied' | 'failed'>('idle')
   const record = $derived(latestDiagnostic())
-
-  $effect(() => {
-    if (record) copyState = 'idle'
+  let copyResult = $state<{
+    record: DiagnosticRecord | undefined
+    state: 'idle' | 'copied' | 'failed'
+  }>({
+    record: undefined,
+    state: 'idle',
   })
+  const copyState = $derived(copyResult.record === record ? copyResult.state : 'idle')
 
   async function copyDiagnostics(): Promise<void> {
     if (!record) return
+    const target = record
     try {
-      await navigator.clipboard.writeText(JSON.stringify(record, null, 2))
-      copyState = 'copied'
+      await navigator.clipboard.writeText(JSON.stringify(target, null, 2))
+      if (latestDiagnostic() === target) copyResult = { record: target, state: 'copied' }
     } catch {
-      copyState = 'failed'
+      if (latestDiagnostic() === target) copyResult = { record: target, state: 'failed' }
     }
   }
 </script>

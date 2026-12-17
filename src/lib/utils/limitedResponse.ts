@@ -16,13 +16,16 @@ export async function readLimitedText(
   response: Response,
   maxBytes: number,
   signal?: AbortSignal,
+  onBytes?: (bytes: number) => void,
 ): Promise<string> {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 
   if (!response.body) {
     const text = await response.text()
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-    if (encoder.encode(text).byteLength > maxBytes) throw new ResponseLimitError()
+    const bytes = encoder.encode(text).byteLength
+    if (bytes > maxBytes) throw new ResponseLimitError()
+    onBytes?.(bytes)
     return text
   }
 
@@ -55,6 +58,7 @@ export async function readLimitedText(
 
     text += decoder.decode()
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    onBytes?.(bytes)
     return text
   } finally {
     signal?.removeEventListener('abort', onAbort)

@@ -137,18 +137,20 @@
   }
 
   async function handleTest(): Promise<void> {
+    const testedProvider = provider.id
+    const testedModel = model.trim() || provider.defaultModel
     testing = true
     status = { kind: 'info', message: `Testing ${provider.label}…` }
 
     try {
-      await testAiConnection({ provider: providerId, model, key, proxy })
+      await testAiConnection({ provider: testedProvider, model: testedModel, key, proxy })
       status = { kind: 'success', message: 'Connection works.' }
     } catch (error) {
       recordDiagnostic(
         buildDiagnosticRecord({
           error,
-          provider: provider.id,
-          model: model.trim() || provider.defaultModel,
+          provider: testedProvider,
+          model: testedModel,
         }),
       )
       status = { kind: 'error', message: aiErrorMessage(error), diagnostic: true }
