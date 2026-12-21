@@ -1119,6 +1119,70 @@ describe('AI provider requests', () => {
     })
   })
 
+  it('maps a proxy 404 without bridge markers to an invalid-proxy error', async () => {
+    const error = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(
+        async () =>
+          new Response('<html>not found</html>', {
+            status: 404,
+            headers: { 'content-type': 'text/html' },
+          }),
+      ),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({
+      kind: 'invalid-proxy',
+      detail: 'bridge-unavailable',
+      status: 404,
+      attempts: 1,
+    })
+    expect((error as Error).message).toContain('Proxy base URL')
+  })
+
+  it('rejects an HTML 200 response during an OpenCode connection test', async () => {
+    const error = await testProviderConnection({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      fetchImpl: vi.fn<typeof fetch>(
+        async () =>
+          new Response('<html>spa fallback</html>', {
+            status: 200,
+            headers: { 'content-type': 'text/html' },
+          }),
+      ),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({ kind: 'invalid-proxy', detail: 'bridge-unavailable' })
+    expect((error as Error).message).toContain('non-JSON response')
+  })
+
+  it('reports an offline network failure without blaming browser CORS', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    try {
+      const error = await requestBreakdown({
+        providerId: 'openrouter',
+        model: 'openrouter/auto',
+        key: 'sk-or-test',
+        sentence: '猫が好きです。',
+        fetchImpl: vi.fn<typeof fetch>(async () => {
+          throw new TypeError('Failed to fetch')
+        }),
+      }).catch((reason: unknown) => reason)
+
+      expect(error).toMatchObject({ kind: 'network', detail: 'offline' })
+      expect((error as Error).message).toContain('offline')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('aligns a custom bridge lane URL with the selected OpenCode plan', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse(JSON.stringify(breakdown)))
 

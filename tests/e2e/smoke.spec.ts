@@ -1471,6 +1471,27 @@ test('settings tabs support arrow keys and return focus', async ({ page }) => {
   await expect(toggle).toBeFocused()
 })
 
+test('settings dialog makes the background inert and restores it on close', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await expect(drawer).toBeVisible()
+  expect(await page.locator('.shell').evaluate((element) => (element as HTMLElement).inert)).toBe(
+    true,
+  )
+  expect(
+    await page
+      .getByTestId('settings-toggle')
+      .evaluate((element) => Boolean(element.closest('[inert]'))),
+  ).toBe(true)
+
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  expect(await page.locator('.shell').evaluate((element) => (element as HTMLElement).inert)).toBe(
+    false,
+  )
+})
+
 test('the workspace has a page heading and the skip link focuses main', async ({ page }) => {
   await page.goto('/')
 

@@ -24,7 +24,15 @@
   let mapping = $state(false)
   let mapError = $state('')
   let enrichSessionId: string | null = null
+  let lastSettings = aiState.settings
   const canMap = $derived(activeAiReady())
+
+  $effect(() => {
+    const current = aiState.settings
+    if (current === lastSettings) return
+    lastSettings = current
+    mapError = ''
+  })
 
   $effect(() => {
     if (enrichSessionId === null) {

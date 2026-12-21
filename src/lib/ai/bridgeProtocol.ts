@@ -28,6 +28,19 @@ export function openCodePlanLabel(plan: OpenCodePlan): string {
   return OPENCODE_PLANS.find((entry) => entry.id === plan)?.label ?? plan
 }
 
+const LOOPBACK_WEB_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+
+export function isLoopbackWebOrigin(origin: string | undefined): boolean {
+  if (!origin) return false
+  try {
+    const url = new URL(origin)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+    return LOOPBACK_WEB_HOSTS.has(url.hostname)
+  } catch {
+    return false
+  }
+}
+
 const LANE_PATH_SEGMENT = /\/(go|zen)\/v1(?=\/|[?#]|$)/
 
 /**

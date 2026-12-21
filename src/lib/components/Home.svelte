@@ -10,9 +10,11 @@
   import type { Session } from '../data/types'
   import { validateJapaneseSentence } from '../utils/japanese'
   import {
+    activeAiProxyRequired,
     activeAiReady,
     activeModel,
     activeProvider,
+    aiState,
     generateWithAi,
     openAiSettings,
   } from '../stores/ai.svelte'
@@ -33,6 +35,15 @@
   const provider = $derived(activeProvider())
   const model = $derived(activeModel())
   const aiReady = $derived(activeAiReady())
+  const proxyRequired = $derived(activeAiProxyRequired())
+  let lastSettings = aiState.settings
+  $effect(() => {
+    const current = aiState.settings
+    if (current === lastSettings) return
+    lastSettings = current
+    aiError = ''
+    formError = ''
+  })
   const canSend = $derived(
     value.trim().length > 0 && value.trim().length <= MAX_LONG_TEXT_LENGTH && !submitting,
   )
@@ -210,7 +221,7 @@
           Paste one sentence. Each chunk shows its role, literal gloss, and grammar note.
         </p>
 
-        {#if !aiError && !submitting && !aiReady}
+        {#if !aiError && !submitting && !aiReady && !proxyRequired}
           <p class="ai-meta home-status" data-testid="ai-status">
             Sample mode.
             <button class="text-link" type="button" onclick={openAiSettings}>Add an AI key</button>
@@ -294,6 +305,11 @@
         <p class="ai-meta" data-testid="ai-status">
           AI breakdown via {provider.label}, <span class="ai-model">{model}</span>
           <button class="text-link" type="button" onclick={openAiSettings}>Settings</button>
+        </p>
+      {:else if proxyRequired}
+        <p class="ai-meta" data-testid="ai-status">
+          OpenCode proxy required for AI.
+          <button class="text-link" type="button" onclick={openAiSettings}>AI settings</button>
         </p>
       {/if}
 

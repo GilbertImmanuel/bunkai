@@ -56,6 +56,25 @@ beforeEach(async () => {
 })
 
 describe('preference persistence', () => {
+  it('falls back when localStorage access itself throws', () => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('denied', 'SecurityError')
+      },
+    })
+    try {
+      expect(readTheme()).toBeNull()
+      expect(readLayout()).toBeNull()
+      expect(readTranslationMode()).toBeNull()
+      expect(() => writeTheme('dark')).not.toThrow()
+    } finally {
+      if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+      else Reflect.deleteProperty(globalThis, 'localStorage')
+    }
+  })
+
   it('round-trips theme, translation, furigana, layout, and last session', () => {
     expect(readTheme()).toBeNull()
     writeTheme('dark')

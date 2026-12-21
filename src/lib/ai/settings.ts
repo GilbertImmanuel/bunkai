@@ -1,5 +1,5 @@
 import { getAiProvider, isAiProviderId, type AiProviderId } from './providers'
-import { isOpenCodePlan, type OpenCodePlan } from './bridgeProtocol'
+import { isLoopbackWebOrigin, isOpenCodePlan, type OpenCodePlan } from './bridgeProtocol'
 
 export const AI_SETTINGS_KEY = 'bunkai.ai'
 
@@ -51,25 +51,42 @@ function stringMap(value: unknown): AiSettingsMap {
  * Normalise anything read from storage into the current schema.
  * Unknown provider ids in the three maps are kept on purpose.
  */
+function inferOpenCodePlan(rawPlan: unknown, proxies: AiSettingsMap): OpenCodePlan {
+  if (isOpenCodePlan(rawPlan)) return rawPlan
+  const proxy = proxies.opencode ?? ''
+  if (/\/zen\/v1(?=\/|[?#]|$)/i.test(proxy)) return 'zen'
+  if (/\/go\/v1(?=\/|[?#]|$)/i.test(proxy)) return 'go'
+  return 'go'
+}
+
 export function migrateSettings(value: unknown): AiSettings {
   if (!value || typeof value !== 'object') return defaultAiSettings()
 
   const raw = value as Partial<AiSettings>
+  const proxies = stringMap(raw.proxies)
   return {
     schema: AI_SETTINGS_SCHEMA,
     provider: isAiProviderId(raw.provider) ? raw.provider : 'openrouter',
-    opencodePlan: isOpenCodePlan(raw.opencodePlan) ? raw.opencodePlan : 'go',
+    opencodePlan: inferOpenCodePlan(raw.opencodePlan, proxies),
     keys: stringMap(raw.keys),
     models: stringMap(raw.models),
-    proxies: stringMap(raw.proxies),
+    proxies,
+  }
+}
+
+export function browserStorage(): Storage | undefined {
+  try {
+    return typeof localStorage === 'undefined' ? undefined : localStorage
+  } catch {
+    return undefined
   }
 }
 
 export function readAiSettings(): AiSettings {
-  if (typeof localStorage === 'undefined') return defaultAiSettings()
-
   try {
-    const raw = localStorage.getItem(AI_SETTINGS_KEY)
+    const storage = browserStorage()
+    if (!storage) return defaultAiSettings()
+    const raw = storage.getItem(AI_SETTINGS_KEY)
     if (!raw) return defaultAiSettings()
     return migrateSettings(JSON.parse(raw))
   } catch {
@@ -78,13 +95,10 @@ export function readAiSettings(): AiSettings {
 }
 
 export function writeAiSettings(settings: AiSettings): boolean {
-  if (typeof localStorage === 'undefined') return false
-
   try {
-    localStorage.setItem(
-      AI_SETTINGS_KEY,
-      JSON.stringify({ ...settings, schema: AI_SETTINGS_SCHEMA }),
-    )
+    const storage = browserStorage()
+    if (!storage) return false
+    storage.setItem(AI_SETTINGS_KEY, JSON.stringify({ ...settings, schema: AI_SETTINGS_SCHEMA }))
     return true
   } catch {
     // AI settings are best-effort. The app still works in sample mode.
@@ -105,7 +119,12 @@ export function hasKeyFor(settings: AiSettings, providerId: AiProviderId): boole
 }
 
 export function isProviderConfigured(settings: AiSettings, providerId: AiProviderId): boolean {
-  return hasKeyFor(settings, providerId)
+  if (!hasKeyFor(settings, providerId)) return false
+  const provider = getAiProvider(providerId)
+  if (!provider.requiresProxy) return true
+  if (proxyFor(settings, providerId)) return true
+  const origin = typeof window === 'undefined' ? undefined : window.location?.origin
+  return isLoopbackWebOrigin(origin)
 }
 
 export function isActiveConfigured(settings: AiSettings): boolean {

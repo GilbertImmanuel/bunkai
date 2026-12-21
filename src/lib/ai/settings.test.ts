@@ -68,7 +68,7 @@ describe('AI settings', () => {
     expect(writeAiSettings(defaultAiSettings())).toBe(false)
   })
 
-  it('validates settings and configures OpenCode with a key only', () => {
+  it('validates settings and resolves OpenCode readiness by proxy and page origin', () => {
     localStorage.setItem(
       AI_SETTINGS_KEY,
       JSON.stringify({
@@ -84,10 +84,25 @@ describe('AI settings', () => {
     expect(settings.opencodePlan).toBe('go')
     expect(settings.keys).toEqual({ opencode: 'opencode-test', unknown: 'ignored' })
     expect(settings.models).toEqual({ opencode: 'custom-model' })
+    expect(isProviderConfigured(settings, 'opencode')).toBe(false)
+
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
     expect(isProviderConfigured(settings, 'opencode')).toBe(true)
+    vi.stubGlobal('window', { location: { origin: 'http://[::1]:4173' } })
+    expect(isProviderConfigured(settings, 'opencode')).toBe(true)
+    vi.stubGlobal('window', { location: { origin: 'https://static.example' } })
+    expect(isProviderConfigured(settings, 'opencode')).toBe(false)
+    vi.unstubAllGlobals()
+
+    expect(
+      isProviderConfigured(
+        { ...settings, proxies: { opencode: 'http://127.0.0.1:8787/go/v1' } },
+        'opencode',
+      ),
+    ).toBe(true)
   })
 
-  it('keeps a valid OpenCode plan and falls back from an invalid one', () => {
+  it('keeps a valid OpenCode plan and infers or falls back from an invalid one', () => {
     localStorage.setItem(
       AI_SETTINGS_KEY,
       JSON.stringify({ ...defaultAiSettings(), opencodePlan: 'zen' }),
@@ -96,9 +111,49 @@ describe('AI settings', () => {
 
     localStorage.setItem(
       AI_SETTINGS_KEY,
+      JSON.stringify({
+        provider: 'opencode',
+        keys: { opencode: 'opencode-test' },
+        models: {},
+        proxies: { opencode: 'http://127.0.0.1:8787/zen/v1/chat/completions' },
+      }),
+    )
+    expect(readAiSettings().opencodePlan).toBe('zen')
+
+    localStorage.setItem(
+      AI_SETTINGS_KEY,
       JSON.stringify({ ...defaultAiSettings(), opencodePlan: 'enterprise' }),
     )
     expect(readAiSettings().opencodePlan).toBe('go')
+
+    localStorage.setItem(
+      AI_SETTINGS_KEY,
+      JSON.stringify({
+        provider: 'opencode',
+        opencodePlan: 'enterprise',
+        keys: { opencode: 'opencode-test' },
+        models: {},
+        proxies: { opencode: 'http://127.0.0.1:8787/zen/v1' },
+      }),
+    )
+    expect(readAiSettings().opencodePlan).toBe('zen')
+  })
+
+  it('falls back when localStorage access itself throws', () => {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('denied', 'SecurityError')
+      },
+    })
+    try {
+      expect(readAiSettings()).toEqual(defaultAiSettings())
+      expect(writeAiSettings(defaultAiSettings())).toBe(false)
+    } finally {
+      if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+      else Reflect.deleteProperty(globalThis, 'localStorage')
+    }
   })
 
   it('migrates an unversioned v0.1.0 record and keeps retired provider ids', () => {

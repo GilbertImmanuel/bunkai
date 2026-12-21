@@ -13,6 +13,7 @@ import {
   BUNKAI_CLIENT_VERSION,
   CLIENT_VERSION_HEADER,
   REQUEST_ID_HEADER,
+  isLoopbackWebOrigin,
   isOpenCodePlan,
   openCodeProxyBasePath,
   type OpenCodePlan,
@@ -153,17 +154,6 @@ interface CallModelResult {
 type ModelBodyResult = Omit<CallModelResult, 'requestId'>
 
 const CSP_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
-const LOOPBACK_PAGE_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
-
-function isLoopbackOrigin(origin: string): boolean {
-  try {
-    const url = new URL(origin)
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
-    return LOOPBACK_PAGE_HOSTS.has(url.hostname)
-  } catch {
-    return false
-  }
-}
 
 function invalidProxy(message: string): AiRequestError {
   return new AiRequestError('invalid-proxy', message, { detail: 'invalid-proxy' })
@@ -495,7 +485,7 @@ function resolveProxyEndpoint(
       detail: 'missing-proxy',
     })
   }
-  if (!isLoopbackOrigin(window.location.origin)) {
+  if (!isLoopbackWebOrigin(window.location.origin)) {
     throw new AiRequestError(
       'missing-proxy',
       'The built-in OpenCode bridge is only available when Bunkai runs on localhost. Start bun run proxy and enter its URL in AI settings.',
@@ -596,6 +586,9 @@ async function requestModel(
         })
         const bridgeHandled = response.headers.get('x-bunkai-bridge') === '1'
         const bridgeError = bridgeHandled ? response.headers.get('x-bunkai-bridge-error') : null
+        const jsonResponse = (response.headers.get('content-type') ?? '')
+          .toLowerCase()
+          .includes('application/json')
         if (!response.ok) {
           await response.body?.cancel().catch(() => {})
           if (resolved.builtIn && !bridgeHandled) {
@@ -636,11 +629,31 @@ async function requestModel(
               { detail: 'bridge-not-found', status: response.status },
             )
           }
+          if (
+            provider.requiresProxy &&
+            !bridgeHandled &&
+            !jsonResponse &&
+            (response.status === 403 || response.status === 404 || response.status === 405)
+          ) {
+            throw new AiRequestError(
+              'invalid-proxy',
+              'The OpenCode bridge was not found at that URL. Check the Proxy base URL in AI settings (for example http://127.0.0.1:8787/go/v1).',
+              { detail: 'bridge-unavailable', status: response.status },
+            )
+          }
           throw mapStatus(provider, response.status)
         }
         if (resolved.builtIn && !bridgeHandled) {
           await response.body?.cancel().catch(() => {})
           throw bridgeUnavailableError(response.status, requestId)
+        }
+        if (provider.requiresProxy && !jsonResponse) {
+          await response.body?.cancel().catch(() => {})
+          throw new AiRequestError(
+            'invalid-proxy',
+            'The OpenCode bridge returned a non-JSON response. Check the Proxy base URL in AI settings.',
+            { detail: 'bridge-unavailable', status: response.status },
+          )
         }
         if (options.readBody === false) {
           await response.body?.cancel().catch(() => {})
@@ -665,6 +678,15 @@ async function requestModel(
               'The browser security policy blocked the provider request. Check the Content Security Policy or extension settings.',
               { detail: 'blocked' },
             ),
+            requestId,
+            provider.requiresProxy,
+          )
+        }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          throw attachRequestId(
+            new AiRequestError('network', 'You appear to be offline. Reconnect and try again.', {
+              detail: 'offline',
+            }),
             requestId,
             provider.requiresProxy,
           )

@@ -69,6 +69,63 @@ describe('AI settings store', () => {
     })
   })
 
+  it('preserves settings written by another tab when saving', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+    store.saveAiPreferences({
+      provider: 'openrouter',
+      model: 'openrouter/auto',
+      key: 'sk-or-old',
+      proxy: '',
+    })
+    const external = {
+      ...JSON.parse(storage.getItem(AI_SETTINGS_KEY) ?? '{}'),
+      opencodePlan: 'zen',
+      keys: { openrouter: 'sk-or-old', opencode: 'external-opencode-key' },
+    }
+    storage.setItem(AI_SETTINGS_KEY, JSON.stringify(external))
+
+    const result = store.saveAiPreferences({
+      provider: 'openrouter',
+      model: 'openrouter/auto',
+      key: 'sk-or-new',
+      proxy: '',
+    })
+
+    expect(result.persisted).toBe(true)
+    const saved = JSON.parse(storage.getItem(AI_SETTINGS_KEY) ?? '{}')
+    expect(saved.opencodePlan).toBe('zen')
+    expect(saved.keys.opencode).toBe('external-opencode-key')
+    expect(saved.keys.openrouter).toBe('sk-or-new')
+    expect(store.aiState.settings.keys.opencode).toBe('external-opencode-key')
+  })
+
+  it('reports readiness from the page origin and validates custom proxies', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    vi.stubGlobal('window', { location: { origin: 'https://static.example' } })
+    const store = await loadStore()
+    store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'oc-test-key',
+      proxy: '',
+      opencodePlan: 'go',
+    })
+    expect(store.providerReady('opencode')).toBe(false)
+    expect(store.activeAiReady()).toBe(false)
+    expect(store.activeAiProxyRequired()).toBe(true)
+
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
+    expect(store.providerReady('opencode')).toBe(true)
+    expect(store.activeAiReady()).toBe(true)
+    expect(store.activeAiProxyRequired()).toBe(false)
+
+    store.aiState.settings.proxies.opencode = 'https://legacy.example/v1'
+    expect(store.providerReady('opencode')).toBe(false)
+  })
+
   it('does not switch the saved OpenCode plan when another provider is saved', async () => {
     const storage = new MemoryStorage()
     vi.stubGlobal('localStorage', storage)

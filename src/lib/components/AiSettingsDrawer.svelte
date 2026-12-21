@@ -154,6 +154,11 @@
         kind: 'success',
         message: 'Saved. Add an API key to use AI, or continue in sample mode.',
       }
+    } else if (provider.requiresProxy && !proxy.trim()) {
+      status = {
+        kind: 'info',
+        message: 'Saved. Set an OpenCode proxy URL to use AI on this origin.',
+      }
     } else {
       status = { kind: 'success', message: 'Saved in this browser.' }
     }
@@ -483,17 +488,17 @@
 
     {#if visibleTab === 'ai'}
       <footer class="settings-actions">
-        {#if status.message}
-          <p
-            class="status"
-            class:is-error={status.kind === 'error'}
-            class:is-success={status.kind === 'success'}
-            role="status"
-            aria-live="polite"
-          >
-            {status.message}
-          </p>
-        {/if}
+        <p
+          class="status"
+          class:is-empty={!status.message}
+          class:is-error={status.kind === 'error'}
+          class:is-success={status.kind === 'success'}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {status.message}
+        </p>
         {#if status.diagnostic}
           <div class="diagnostic-row">
             <DiagnosticsButton />
@@ -534,7 +539,7 @@
 
   .settings-scrim {
     position: fixed;
-    top: 52px;
+    top: 0;
     right: 0;
     bottom: 0;
     left: 0;
@@ -774,6 +779,7 @@
   }
 
   .settings-actions {
+    position: relative;
     flex: 0 0 auto;
     padding: 12px 18px 16px;
     border-top: 1px solid var(--line);
@@ -868,6 +874,18 @@
 
   .status.is-error {
     box-shadow: inset 3px 0 0 var(--ink);
+  }
+
+  .status.is-empty {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 
   :global(:root[data-theme='dark']) .settings-panel {

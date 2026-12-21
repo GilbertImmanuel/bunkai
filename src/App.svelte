@@ -21,6 +21,8 @@
   const historyWidth = $derived(historyColumnWidth(layout, appState.historyOpen))
   const noteWidth = $derived(noteColumnWidth(layout, appState.noteOpen))
   const historyModal = $derived(layout.history === 'drawer' && appState.historyOpen)
+  const settingsModal = $derived(aiState.settingsOpen)
+  const appInert = $derived(historyModal || settingsModal)
 
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     document.documentElement.dataset.layout = layoutFor(window.innerWidth).kind
@@ -40,10 +42,7 @@
       const before = layoutFor(lastWidth)
       const after = layoutFor(width)
 
-      if (
-        !after.canExpandHistory ||
-        (before.historyOpenByDefault && !after.historyOpenByDefault)
-      ) {
+      if (!after.canExpandHistory || (before.historyOpenByDefault && !after.historyOpenByDefault)) {
         appState.historyOpen = false
       }
 
@@ -90,9 +89,9 @@
   data-view={appState.view}
   data-history={appState.historyOpen ? 'open' : 'collapsed'}
 >
-  <a class="skip-link" href="#main-content" inert={historyModal}>Skip to main content</a>
+  <a class="skip-link" href="#main-content" inert={appInert}>Skip to main content</a>
 
-  <TopBar inert={historyModal} />
+  <TopBar inert={appInert} />
 
   {#if historyModal}
     <button
@@ -106,6 +105,7 @@
 
   <div
     class="shell"
+    inert={settingsModal}
     data-view={appState.view}
     data-note={appState.noteOpen ? 'open' : 'collapsed'}
     style:--history-w="{historyWidth}px"
@@ -120,7 +120,7 @@
         class="center"
         id="main-content"
         tabindex="-1"
-        inert={historyModal}
+        inert={appInert}
         data-testid="workspace-view"
         aria-label="Reading workspace"
       >
@@ -149,7 +149,7 @@
         class="center home-center"
         id="main-content"
         tabindex="-1"
-        inert={historyModal}
+        inert={appInert}
         aria-label="Home"
       >
         <Home />

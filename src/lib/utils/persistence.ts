@@ -17,35 +17,33 @@ export interface LayoutPreference {
   note: PanelState
 }
 
-function hasLocalStorage(): boolean {
-  return typeof localStorage !== 'undefined'
+function storage(): Storage | undefined {
+  try {
+    return typeof localStorage === 'undefined' ? undefined : localStorage
+  } catch {
+    return undefined
+  }
 }
 
 function readString(key: string): string | null {
-  if (!hasLocalStorage()) return null
-
   try {
-    return localStorage.getItem(key)
+    return storage()?.getItem(key) ?? null
   } catch {
     return null
   }
 }
 
 function writeString(key: string, value: string): void {
-  if (!hasLocalStorage()) return
-
   try {
-    localStorage.setItem(key, value)
+    storage()?.setItem(key, value)
   } catch {
     // Preferences are best-effort; the app still works without them.
   }
 }
 
 function removeString(key: string): void {
-  if (!hasLocalStorage()) return
-
   try {
-    localStorage.removeItem(key)
+    storage()?.removeItem(key)
   } catch {
     // Preferences are best-effort.
   }
@@ -168,10 +166,11 @@ export function prunePinnedIds(ids: string[], sessionIds: Iterable<string>): str
  * recover them. Best effort: the record is already unreadable to this build.
  */
 export function writeSessionQuarantine(values: unknown[]): boolean {
-  if (!values.length || !hasLocalStorage()) return false
+  const target = storage()
+  if (!values.length || !target) return false
 
   try {
-    localStorage.setItem(
+    target.setItem(
       STORAGE_KEYS.sessionsQuarantine,
       JSON.stringify({ at: new Date().toISOString(), values }),
     )

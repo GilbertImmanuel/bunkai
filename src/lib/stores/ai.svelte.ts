@@ -12,8 +12,8 @@ import { isOpenCodePlan, type OpenCodePlan } from '../ai/bridgeProtocol'
 import {
   AI_SETTINGS_KEY,
   activeModelFor,
+  browserStorage,
   hasKeyFor,
-  isActiveConfigured,
   isProviderConfigured,
   modelFor,
   proxyFor,
@@ -31,6 +31,14 @@ export const aiState = $state<AiState>({
   settings: readAiSettings(),
   settingsOpen: false,
 })
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('storage', (event: StorageEvent) => {
+    if (event.key === AI_SETTINGS_KEY || event.key === null) {
+      aiState.settings = readAiSettings()
+    }
+  })
+}
 
 export function openAiSettings(): void {
   aiState.settingsOpen = true
@@ -57,7 +65,12 @@ export function activeProxy(): string {
 }
 
 export function activeAiReady(): boolean {
-  return isActiveConfigured(aiState.settings)
+  return providerReady(aiState.settings.provider)
+}
+
+export function activeAiProxyRequired(): boolean {
+  const provider = activeProvider()
+  return provider.requiresProxy && hasStoredKey(provider.id) && !activeAiReady()
 }
 
 export function activeOpenCodePlan(): OpenCodePlan {
@@ -77,7 +90,16 @@ export function storedProxy(providerId: AiProviderId): string {
 }
 
 export function providerReady(providerId: AiProviderId): boolean {
-  return isProviderConfigured(aiState.settings, providerId)
+  if (!isProviderConfigured(aiState.settings, providerId)) return false
+  const provider = getAiProvider(providerId)
+  const proxy = proxyFor(aiState.settings, providerId)
+  if (!provider.requiresProxy || !proxy) return true
+  try {
+    normalizeProxyEndpoint(proxy)
+    return true
+  } catch {
+    return false
+  }
 }
 
 export interface SettingsWriteResult {
@@ -114,19 +136,19 @@ function sameSettings(a: AiSettings, b: AiSettings): boolean {
 }
 
 function rawSettingsValue(): string | null {
-  if (typeof localStorage === 'undefined') return null
   try {
-    return localStorage.getItem(AI_SETTINGS_KEY)
+    return browserStorage()?.getItem(AI_SETTINGS_KEY) ?? null
   } catch {
     return null
   }
 }
 
 function restoreRawSettings(value: string | null): void {
-  if (typeof localStorage === 'undefined') return
   try {
-    if (value === null) localStorage.removeItem(AI_SETTINGS_KEY)
-    else localStorage.setItem(AI_SETTINGS_KEY, value)
+    const storage = browserStorage()
+    if (!storage) return
+    if (value === null) storage.removeItem(AI_SETTINGS_KEY)
+    else storage.setItem(AI_SETTINGS_KEY, value)
   } catch {
     // Best-effort rollback; the in-memory state stays untouched.
   }
@@ -147,9 +169,8 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
 
   const provider = getAiProvider(input.provider)
   const key = input.key.trim()
-  const plan = isOpenCodePlan(input.opencodePlan)
-    ? input.opencodePlan
-    : aiState.settings.opencodePlan
+  const candidate = cloneSettings(readAiSettings())
+  const plan = isOpenCodePlan(input.opencodePlan) ? input.opencodePlan : candidate.opencodePlan
 
   let proxy = ''
   if (provider.requiresProxy) {
@@ -163,7 +184,6 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
     }
   }
 
-  const candidate = cloneSettings(aiState.settings)
   candidate.provider = provider.id
   if (provider.id === 'opencode') candidate.opencodePlan = plan
   candidate.models[provider.id] = input.model.trim() || provider.defaultModel
@@ -207,7 +227,7 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
 }
 
 export function removeStoredKey(providerId: AiProviderId): SettingsWriteResult {
-  const candidate = cloneSettings(aiState.settings)
+  const candidate = cloneSettings(readAiSettings())
   delete candidate.keys[providerId]
   const previousRaw = rawSettingsValue()
 
