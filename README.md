@@ -54,7 +54,7 @@ desk, not a dictionary, chatbot, flashcard app, or course.
 - **Bring your own AI key (optional).** OpenRouter, OpenCode Go or Zen via the local bridge,
   OpenAI, or Claude. With no key, the sample and manual modes work fully.
 - **Japanese quality checks.** New input and AI breakdowns are checked for Japanese script,
-  kana readings, roles, and chunks that rebuild the sentence. Failures show a toast and are
+  kana readings, roles, and chunks that rebuild the sentence. Failures show inline errors and are
   not saved.
 - **Local-first.** No hosted service, backend, login, cloud sync, or analytics. AI keys
   and sessions stay in your browser on your machine.

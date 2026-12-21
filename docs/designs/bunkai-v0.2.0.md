@@ -954,7 +954,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] `assert-preview-bundle.mjs` and `write-preview-headers.mjs`.
 - [x] Cloudflare static origin (deployed as a Worker with static assets).
 - [x] `tests/preview/preview.spec.ts`, the mobile preview spec and the incognito check.
-- [ ] Re-record run-07 with `辞めた方がましだ` when the OpenCode proxy is available.
+- [x] Verify run-07 already contains the corrected ending (`run-07.json`); no re-record needed.
 
 **Stage 4: AI layer.** No layout change. **Status (2026-12-21):** complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`; code head `cd16291`).
 
@@ -975,6 +975,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 
 **Stage 6: release.**
 
+- [ ] Bump `package.json` to `0.2.0` and refresh identity docs.
 - [ ] Full suite green in CI.
 - [ ] Lighthouse at 390 and 1440.
 - [ ] `RELEASE.md` upgrade notes.
