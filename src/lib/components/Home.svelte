@@ -135,7 +135,7 @@
     aiError = ''
 
     try {
-      if (!aiReady) {
+      if (!aiReady && !proxyRequired) {
         await wait(320)
         phase = 'success'
         await wait(SUCCESS_MS)

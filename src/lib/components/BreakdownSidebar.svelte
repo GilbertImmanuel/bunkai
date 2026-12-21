@@ -3,6 +3,7 @@
   import { referencesForChunk } from '../data/references'
   import type { NoteSurface } from '../layout'
   import { appState, closeNote, openNote, selectChunk } from '../stores/app.svelte'
+  import { aiState } from '../stores/ai.svelte'
   import { lookupForChunk } from '../tatoeba/lookup'
   import { animateScrim, animateSidebarPanel, animateSidebarRail } from '../utils/motion'
   import ConstructionTrace from './ConstructionTrace.svelte'
@@ -87,7 +88,7 @@
     focusFirst()
 
     function handleTab(event: KeyboardEvent): void {
-      if (event.key !== 'Tab') return
+      if (event.key !== 'Tab' || aiState.settingsOpen) return
 
       const items = getFocusable(root)
       if (items.length === 0) return
@@ -115,7 +116,7 @@
     if (!isFullSheet) return
 
     function handleEscape(event: KeyboardEvent): void {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.key !== 'Escape' || event.defaultPrevented || aiState.settingsOpen) return
       event.preventDefault()
       void collapseSheet()
     }

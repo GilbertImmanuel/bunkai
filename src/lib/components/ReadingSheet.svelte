@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Session } from '../data/types'
   import { aiErrorMessage } from '../ui/errorCopy'
-  import { activeAiReady, aiState, enrichSession } from '../stores/ai.svelte'
+  import { activeAiProxyRequired, activeAiReady, aiState, enrichSession } from '../stores/ai.svelte'
   import {
     appState,
     chooseChunk,
@@ -26,6 +26,7 @@
   let enrichSessionId: string | null = null
   let lastSettings = aiState.settings
   const canMap = $derived(activeAiReady())
+  const proxyRequired = $derived(activeAiProxyRequired())
 
   $effect(() => {
     const current = aiState.settings
@@ -175,7 +176,11 @@
           {mapping ? 'Adding colors & readings…' : 'Add colors & readings'}
         </button>
       {:else}
-        <span class="enrich-hint">Add an AI key to restore colors and furigana.</span>
+        <span class="enrich-hint">
+          {proxyRequired
+            ? 'Set a usable OpenCode proxy URL to restore colors and furigana.'
+            : 'Add an AI key to restore colors and furigana.'}
+        </span>
       {/if}
       {#if mapError}
         <span class="enrich-error" role="alert">{mapError}</span>

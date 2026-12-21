@@ -600,6 +600,7 @@ describe('AI provider requests', () => {
 
     expect(recorded.session.chunks).toHaveLength(2)
     expect(recorded.raw).toContain('"chunks"')
+    expect(recorded.repairs).toContain('trailing punctuation attached')
     expect(recorded.usage).toEqual({ inputTokens: 123, outputTokens: 456 })
     expect(recorded.latencyMs).toBeGreaterThanOrEqual(0)
   })

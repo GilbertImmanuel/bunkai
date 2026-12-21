@@ -1530,6 +1530,34 @@ test('settings dialog makes the background inert and restores it on close', asyn
   )
 })
 
+test('settings focus trap still works over the tablet breakdown dialog', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto('/')
+  await page.getByTestId('sample-card').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await page.locator('[data-chunk="2"]').click()
+  await expect(page.getByTestId('sidebar-panel')).toHaveAttribute('role', 'dialog')
+
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await expect(drawer).toBeVisible()
+  await drawer.getByLabel('API key').focus()
+  for (let index = 0; index < 6; index += 1) {
+    await page.keyboard.press('Tab')
+    expect(
+      await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[data-testid="ai-settings"]')),
+      ),
+    ).toBe(true)
+  }
+  await page.keyboard.press('Shift+Tab')
+  expect(
+    await page.evaluate(() =>
+      Boolean(document.activeElement?.closest('[data-testid="ai-settings"]')),
+    ),
+  ).toBe(true)
+})
+
 test('the workspace has a page heading and the skip link focuses main', async ({ page }) => {
   await page.goto('/')
 

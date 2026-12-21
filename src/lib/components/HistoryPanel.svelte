@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { appState, goHome, openSession, toggleHistory } from '../stores/app.svelte'
+  import { aiState } from '../stores/ai.svelte'
   import { deleteSession, historyState, undoDeletedSession } from '../stores/history.svelte'
   import { showToast } from '../stores/toast.svelte'
   import {
@@ -9,7 +10,12 @@
     groupHistoryEntries,
     type HistoryEntry,
   } from '../utils/history'
-  import { clearLastSessionId, prunePinnedIds, readPinnedIds, writePinnedIds } from '../utils/persistence'
+  import {
+    clearLastSessionId,
+    prunePinnedIds,
+    readPinnedIds,
+    writePinnedIds,
+  } from '../utils/persistence'
 
   let { drawer = false }: { drawer?: boolean } = $props()
 
@@ -90,9 +96,7 @@
     appState.view === 'workspace' ? appState.currentSession.id : null,
   )
   const menuEntry = $derived(entries.find((entry) => entry.id === menuSessionId) ?? null)
-  const menuPinned = $derived(
-    menuEntry ? pinnedIds.includes(menuEntry.sessionId) : false,
-  )
+  const menuPinned = $derived(menuEntry ? pinnedIds.includes(menuEntry.sessionId) : false)
 
   function togglePinnedMenu(): void {
     const entry = menuEntry
@@ -146,6 +150,10 @@
       void tick().then(() => menuButton?.focus())
     }
   }
+
+  $effect(() => {
+    if (aiState.settingsOpen && menuSessionId) closeMenu()
+  })
 
   function positionMenu(): void {
     if (!menuButton) return
