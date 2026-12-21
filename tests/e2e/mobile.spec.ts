@@ -205,6 +205,9 @@ test.describe('phone layout', () => {
     await expect(settings).toContainText('AI breakdowns')
     await expect(settings.getByRole('heading', { name: 'Connection' })).toBeVisible()
     await expect(settings.getByRole('heading', { name: 'Access' })).toBeVisible()
+    await settings.getByLabel('Provider').selectOption('opencode')
+    await expect(settings.getByLabel('Plan')).toBeVisible()
+    await expect(settings.getByLabel('Proxy base URL')).toBeVisible()
 
     const thumb = page.locator('.settings-thumb')
     await expect(thumb).toHaveAttribute('data-tab', 'ai')
@@ -503,10 +506,9 @@ test.describe('phone layout', () => {
         if (!box) continue
 
         // Subpixel layout can report 35.9999 for a 36px target.
-        expect(
-          Math.min(box.width, box.height),
-          `${label} target ${index}`,
-        ).toBeGreaterThanOrEqual(35.5)
+        expect(Math.min(box.width, box.height), `${label} target ${index}`).toBeGreaterThanOrEqual(
+          35.5,
+        )
       }
     }
 

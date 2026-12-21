@@ -90,6 +90,17 @@ function logRequest(
   }
 }
 
+function errorBody(code: string): { error: { code: string } } {
+  return { error: { code } }
+}
+
+function errorCodeOf(body: unknown): string | undefined {
+  if (!isRecord(body)) return undefined
+  const error = body.error
+  if (!isRecord(error) || typeof error.code !== 'string') return undefined
+  return error.code.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || undefined
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown): boolean {
   if (res.writableEnded || res.destroyed) return false
   const text = JSON.stringify(body)
@@ -97,12 +108,10 @@ function sendJson(res: ServerResponse, status: number, body: unknown): boolean {
   res.setHeader('content-type', 'application/json; charset=utf-8')
   res.setHeader('cache-control', 'no-store')
   res.setHeader('content-length', String(Buffer.byteLength(text)))
+  const code = errorCodeOf(body)
+  if (code) res.setHeader('x-bunkai-bridge-error', code)
   res.end(text)
   return true
-}
-
-function errorBody(code: string): { error: { code: string } } {
-  return { error: { code } }
 }
 
 function handleCorsPreflight(
@@ -136,6 +145,7 @@ function handleCorsPreflight(
     'Access-Control-Allow-Headers',
     'Authorization, Content-Type, X-Bunkai-Client-Version, X-Bunkai-Request-Id',
   )
+  res.setHeader('Access-Control-Expose-Headers', 'X-Bunkai-Bridge, X-Bunkai-Bridge-Error')
   res.setHeader('Access-Control-Max-Age', '600')
   res.setHeader('Access-Control-Allow-Private-Network', 'true')
   res.setHeader('Vary', 'Origin')
@@ -322,6 +332,10 @@ async function handleChat(
     try {
       responseBody = await readUpstreamBody(upstream)
     } catch (error) {
+      if (clientClosed || controller.signal.aborted || res.destroyed) {
+        logRequest(options, { method, pathname, status: 499, model, requestId, clientVersion })
+        return true
+      }
       const code =
         error instanceof ResponseTooLargeError ? 'response-too-large' : 'upstream-read-error'
       sendJson(res, 502, errorBody(code))
@@ -372,6 +386,7 @@ export async function handleBridgeRequest(
   pathname: string,
   options: BridgeOptions = {},
 ): Promise<boolean> {
+  res.setHeader('x-bunkai-bridge', '1')
   const method = (req.method ?? 'GET').toUpperCase()
   const requestId = requestIdFromHeader(req)
   const clientVersion = headerString(req, CLIENT_VERSION_HEADER).trim().slice(0, 64)
@@ -387,7 +402,10 @@ export async function handleBridgeRequest(
       logRequest(options, { method, pathname, status: 403, requestId, clientVersion })
       return true
     }
-    if (allowedOrigin) res.setHeader('Access-Control-Allow-Origin', allowedOrigin)
+    if (allowedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', allowedOrigin)
+      res.setHeader('Access-Control-Expose-Headers', 'X-Bunkai-Bridge, X-Bunkai-Bridge-Error')
+    }
   }
 
   if (method === 'OPTIONS') {
@@ -479,7 +497,14 @@ export function assertLoopbackHost(host: string): string {
 
 export function createBridgeServer(options: BridgeOptions = {}): Server {
   return createServer((req, res) => {
-    const url = new URL(req.url ?? '/', `http://${BRIDGE_HOST}`)
+    let url: URL
+    try {
+      url = new URL(req.url ?? '/', `http://${BRIDGE_HOST}`)
+    } catch {
+      res.setHeader('x-bunkai-bridge', '1')
+      sendJson(res, 400, errorBody('invalid-url'))
+      return
+    }
     handleBridgeRequest(req, res, url.pathname, options).catch(() => {
       if (!res.headersSent) sendJson(res, 500, errorBody('bridge-error'))
       else if (!res.writableEnded) res.destroy()

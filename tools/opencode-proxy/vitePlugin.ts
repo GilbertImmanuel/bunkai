@@ -10,7 +10,7 @@ const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void
 
 function headerText(req: IncomingMessage, name: string): string {
-  const value = req.headers[name]
+  const value = req.headers[name.toLowerCase()]
   if (Array.isArray(value)) return value[0] ?? ''
   return typeof value === 'string' ? value : ''
 }
@@ -23,16 +23,20 @@ function hostnameOf(hostHeader: string): string | undefined {
   }
 }
 
-function isLoopbackRemote(req: IncomingMessage): boolean {
-  const address = req.socket.remoteAddress ?? ''
-  return LOOPBACK_ADDRESSES.has(address)
+export function isLoopbackAddress(address: string | undefined): boolean {
+  return Boolean(address && LOOPBACK_ADDRESSES.has(address))
 }
 
-function isSameOrigin(origin: string, hostHeader: string): boolean {
+function isLoopbackRemote(req: IncomingMessage): boolean {
+  return isLoopbackAddress(req.socket.remoteAddress)
+}
+
+function isSameOrigin(req: IncomingMessage, origin: string, hostHeader: string): boolean {
   try {
     const originUrl = new URL(origin)
-    if (originUrl.protocol !== 'http:' && originUrl.protocol !== 'https:') return false
-    return originUrl.host.toLowerCase() === hostHeader.toLowerCase()
+    const protocol = (req.socket as { encrypted?: boolean }).encrypted ? 'https:' : 'http:'
+    const expected = new URL(`${protocol}//${hostHeader}`)
+    return originUrl.origin === expected.origin
   } catch {
     return false
   }
@@ -45,10 +49,12 @@ function reject(res: ServerResponse, status: number, code: string): void {
   res.setHeader('content-type', 'application/json; charset=utf-8')
   res.setHeader('cache-control', 'no-store')
   res.setHeader('content-length', String(Buffer.byteLength(body)))
+  res.setHeader('x-bunkai-bridge', '1')
+  res.setHeader('x-bunkai-bridge-error', code)
   res.end(body)
 }
 
-function bridgeMiddleware(): Middleware {
+export function createOpenCodeBridgeMiddleware(): Middleware {
   return (req, res, next) => {
     const rawUrl = req.url ?? '/'
     let url: URL
@@ -71,7 +77,7 @@ function bridgeMiddleware(): Middleware {
     }
 
     const origin = headerText(req, 'origin')
-    if (origin && !isSameOrigin(origin, hostHeader)) {
+    if (origin && !isSameOrigin(req, origin, hostHeader)) {
       reject(res, 403, 'forbidden-origin')
       return
     }
@@ -95,10 +101,10 @@ export function openCodeBridgePlugin(): Plugin {
   return {
     name: 'bunkai-opencode-bridge',
     configureServer(server) {
-      server.middlewares.use(bridgeMiddleware())
+      server.middlewares.use(createOpenCodeBridgeMiddleware())
     },
     configurePreviewServer(server) {
-      server.middlewares.use(bridgeMiddleware())
+      server.middlewares.use(createOpenCodeBridgeMiddleware())
     },
   }
 }

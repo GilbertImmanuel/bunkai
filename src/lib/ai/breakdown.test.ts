@@ -638,20 +638,39 @@ describe('AI provider requests', () => {
   })
 
   it('rejects unsafe proxy endpoints', () => {
-    expect(() => normalizeProxyEndpoint('//evil.example/v1')).toThrowError(/HTTPS/)
-    expect(() => normalizeProxyEndpoint('http://evil.example/v1')).toThrowError(/HTTPS/)
-    expect(() => normalizeProxyEndpoint('https://user:pass@evil.example/v1')).toThrowError(
+    expect(() => normalizeProxyEndpoint('//evil.example/v1')).toThrowError(/localhost|same-origin/)
+    expect(() => normalizeProxyEndpoint('http://evil.example/v1')).toThrowError(
+      /localhost|same-origin/,
+    )
+    expect(() => normalizeProxyEndpoint('https://proxy.example/v1')).toThrowError(
+      /localhost|same-origin/,
+    )
+    expect(() => normalizeProxyEndpoint('http://user:pass@127.0.0.1:8787/v1')).toThrowError(
       /username or password/,
     )
-    expect(() => normalizeProxyEndpoint('https://proxy.example/v1?x=1')).toThrowError(
+    expect(() => normalizeProxyEndpoint('http://127.0.0.1:8787/v1?x=1')).toThrowError(
       /query string/,
     )
   })
 
-  it('canonicalizes an HTTPS proxy base', () => {
-    expect(normalizeProxyEndpoint('https://proxy.example/v1/')).toBe(
-      'https://proxy.example/v1/chat/completions',
+  it('canonicalizes a loopback proxy base', () => {
+    expect(normalizeProxyEndpoint('http://127.0.0.1:8787/go/v1/')).toBe(
+      'http://127.0.0.1:8787/go/v1/chat/completions',
     )
+  })
+
+  it('accepts a same-origin proxy path when running in a browser', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://app.example' } })
+    try {
+      expect(normalizeProxyEndpoint('/opencode/go/v1')).toBe(
+        'https://app.example/opencode/go/v1/chat/completions',
+      )
+      expect(() => normalizeProxyEndpoint('https://proxy.example/v1')).toThrowError(
+        /localhost|same-origin/,
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('requires a proxy for OpenCode', async () => {
@@ -699,8 +718,12 @@ describe('AI provider requests', () => {
       const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
         urls.push(String(input))
         ids.push((init?.headers as Record<string, string>)[REQUEST_ID_HEADER] ?? '')
-        if (ids.length === 1) return openAiResponse(missingRoleResponse)
-        return openAiResponse(JSON.stringify(breakdown))
+        const response =
+          ids.length === 1
+            ? openAiResponse(missingRoleResponse)
+            : openAiResponse(JSON.stringify(breakdown))
+        response.headers.set('x-bunkai-bridge', '1')
+        return response
       })
 
       const session = await requestBreakdown({
@@ -729,7 +752,11 @@ describe('AI provider requests', () => {
   it('uses the built-in Go route when the proxy field is blank', async () => {
     vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
     try {
-      const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse(JSON.stringify(breakdown)))
+      const fetchMock = vi.fn<typeof fetch>(async () => {
+        const response = openAiResponse(JSON.stringify(breakdown))
+        response.headers.set('x-bunkai-bridge', '1')
+        return response
+      })
 
       await requestBreakdown({
         providerId: 'opencode',
@@ -824,6 +851,272 @@ describe('AI provider requests', () => {
     expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
     expect((error as Error).message).toContain('OpenCode bridge')
     expect((error as Error).message).toContain(requestId ?? 'missing-id')
+  })
+
+  it('keeps upstream 404 passthrough as a model error when the bridge handled it', async () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
+    try {
+      const error = await requestBreakdown({
+        providerId: 'opencode',
+        model: 'does-not-exist',
+        key: 'opencode-test',
+        sentence: '猫が好きです。',
+        fetchImpl: vi.fn<typeof fetch>(
+          async () =>
+            new Response(JSON.stringify({ error: { code: 'upstream-http-error' } }), {
+              status: 404,
+              headers: {
+                'content-type': 'application/json',
+                'x-bunkai-bridge': '1',
+                'x-bunkai-bridge-error': 'upstream-http-error',
+              },
+            }),
+        ),
+      }).catch((reason: unknown) => reason)
+
+      expect(error).toMatchObject({ kind: 'model', detail: 'http-404', status: 404, attempts: 1 })
+      const requestId = (error as { requestId?: string }).requestId
+      expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+      expect((error as Error).message).toContain(requestId ?? 'missing-id')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('maps a bridge response-too-large failure to a format error', async () => {
+    const error = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(
+        async () =>
+          new Response(JSON.stringify({ error: { code: 'response-too-large' } }), {
+            status: 502,
+            headers: {
+              'content-type': 'application/json',
+              'x-bunkai-bridge': '1',
+              'x-bunkai-bridge-error': 'response-too-large',
+            },
+          }),
+      ),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({
+      kind: 'format',
+      detail: 'response-too-large',
+      status: 502,
+      attempts: 1,
+    })
+    expect((error as Error).message).toContain('too much data')
+  })
+
+  it('maps a local guard rejection without the bridge marker to bridge-unavailable', async () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
+    try {
+      const error = await requestBreakdown({
+        providerId: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'opencode-test',
+        sentence: '猫が好きです。',
+        fetchImpl: vi.fn<typeof fetch>(
+          async () =>
+            new Response(JSON.stringify({ error: { code: 'forbidden-origin' } }), {
+              status: 403,
+              headers: { 'content-type': 'application/json' },
+            }),
+        ),
+      }).catch((reason: unknown) => reason)
+
+      expect(error).toMatchObject({
+        kind: 'missing-proxy',
+        detail: 'bridge-unavailable',
+        status: 403,
+      })
+      expect((error as Error).message).toContain('bun run proxy')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('attaches the request id to OpenCode parse failures after a successful response', async () => {
+    const error = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(async () => openAiResponse('not valid json')),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({ kind: 'format', detail: 'invalid-format', attempts: 1 })
+    const requestId = (error as { requestId?: string }).requestId
+    expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+    expect((error as Error).message).toContain(`Reference: ${requestId}.`)
+  })
+
+  it('attaches the request id to OpenCode enrichment parse failures', async () => {
+    const error = await requestSessionEnrichment({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      natural: 'I like cats.',
+      chunks: breakdown.chunks as unknown as Chunk[],
+      fetchImpl: vi.fn<typeof fetch>(async () => openAiResponse('{}')),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({ kind: 'format', detail: 'enrichment-format' })
+    const requestId = (error as { requestId?: string }).requestId
+    expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+    expect((error as Error).message).toContain(`Reference: ${requestId}.`)
+  })
+
+  it('rejects a blank built-in proxy on a remote origin without sending the request', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://static.example' } })
+    const fetchMock = vi.fn<typeof fetch>()
+    try {
+      const error = await requestBreakdown({
+        providerId: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'opencode-secret-key',
+        sentence: '猫が好きです。',
+        fetchImpl: fetchMock,
+      }).catch((reason: unknown) => reason)
+
+      expect(error).toMatchObject({ kind: 'missing-proxy', detail: 'bridge-unavailable' })
+      expect((error as Error).message).toContain('bun run proxy')
+      expect((error as { requestId?: string }).requestId).toBeUndefined()
+      expect(fetchMock).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('maps a bridge not-found marker to an invalid-proxy error', async () => {
+    const error = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(
+        async () =>
+          new Response(JSON.stringify({ error: { code: 'not-found' } }), {
+            status: 404,
+            headers: {
+              'content-type': 'application/json',
+              'x-bunkai-bridge': '1',
+              'x-bunkai-bridge-error': 'not-found',
+            },
+          }),
+      ),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({
+      kind: 'invalid-proxy',
+      detail: 'bridge-not-found',
+      status: 404,
+      attempts: 1,
+    })
+    expect((error as Error).message).toContain('/go/v1 or /zen/v1')
+    const requestId = (error as { requestId?: string }).requestId
+    expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+    expect((error as Error).message).toContain(requestId ?? 'missing-id')
+  })
+
+  it('maps marker-tagged upstream 405 to a model error', async () => {
+    const error = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(
+        async () =>
+          new Response(JSON.stringify({ error: { code: 'upstream-http-error' } }), {
+            status: 405,
+            headers: {
+              'content-type': 'application/json',
+              'x-bunkai-bridge': '1',
+              'x-bunkai-bridge-error': 'upstream-http-error',
+            },
+          }),
+      ),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({ kind: 'model', detail: 'http-405', status: 405, attempts: 1 })
+  })
+
+  it('maps marked local guard responses to origin and host errors', async () => {
+    const originError = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(
+        async () =>
+          new Response(JSON.stringify({ error: { code: 'forbidden-origin' } }), {
+            status: 403,
+            headers: {
+              'content-type': 'application/json',
+              'x-bunkai-bridge': '1',
+              'x-bunkai-bridge-error': 'forbidden-origin',
+            },
+          }),
+      ),
+    }).catch((reason: unknown) => reason)
+
+    expect(originError).toMatchObject({
+      kind: 'network',
+      detail: 'forbidden-origin',
+      status: 403,
+    })
+    expect((originError as Error).message).toContain('page origin')
+
+    const hostError = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(
+        async () =>
+          new Response(JSON.stringify({ error: { code: 'forbidden-host' } }), {
+            status: 403,
+            headers: {
+              'content-type': 'application/json',
+              'x-bunkai-bridge': '1',
+              'x-bunkai-bridge-error': 'forbidden-host',
+            },
+          }),
+      ),
+    }).catch((reason: unknown) => reason)
+
+    expect(hostError).toMatchObject({
+      kind: 'missing-proxy',
+      detail: 'bridge-unavailable',
+      status: 403,
+    })
+  })
+
+  it('aligns a custom bridge lane URL with the selected OpenCode plan', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse(JSON.stringify(breakdown)))
+
+    await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      opencodePlan: 'zen',
+      sentence: '猫が好きです。',
+      fetchImpl: fetchMock,
+    })
+
+    expect(fetchMock.mock.calls[0][0]).toBe('http://127.0.0.1:8787/zen/v1/chat/completions')
   })
 
   it('uses the Anthropic messages request shape for Claude', async () => {
@@ -1526,6 +1819,7 @@ describe('callModel transport', () => {
       text: 'OK',
       usage: { input: 10, output: 20 },
       finishReason: 'stop',
+      requestId: expect.any(String),
     })
   })
 
@@ -1557,6 +1851,7 @@ describe('callModel transport', () => {
       text: 'OK',
       usage: { input: 11, output: 22 },
       finishReason: 'end_turn',
+      requestId: expect.any(String),
     })
   })
 
@@ -1574,7 +1869,7 @@ describe('callModel transport', () => {
       fetchImpl: fetchMock,
     })
 
-    expect(result).toEqual({ text: 'OK' })
+    expect(result).toEqual({ text: 'OK', requestId: expect.any(String) })
     const [, init] = fetchMock.mock.calls[0]
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>
     expect(body.model).toBe('gpt-5.2')

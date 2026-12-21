@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import type { AddressInfo } from 'node:net'
-import type { Server } from 'node:http'
+import { createServer, request as httpRequest, type Server } from 'node:http'
+import { connect, type AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   BUNKAI_CLIENT_VERSION,
@@ -21,6 +21,7 @@ import {
   PROXY_VERSION,
   type BridgeOptions,
 } from './core.ts'
+import { createOpenCodeBridgeMiddleware, isLoopbackAddress } from './vitePlugin.ts'
 
 const servers: Server[] = []
 
@@ -150,6 +151,7 @@ describe('OpenCode bridge routes', () => {
     })
 
     expect(response.status).toBe(200)
+    expect(response.headers.get('x-bunkai-bridge')).toBe('1')
     expect(await response.json()).toEqual({ choices: [{ message: { content: '{}' } }] })
     expect(fetchImpl).toHaveBeenCalledTimes(1)
     const [url, init] = fetchImpl.mock.calls[0]
@@ -291,6 +293,8 @@ describe('OpenCode bridge routes', () => {
       body: JSON.stringify(chatBody()),
     })
     expect(response.status).toBe(429)
+    expect(response.headers.get('x-bunkai-bridge')).toBe('1')
+    expect(response.headers.get('x-bunkai-bridge-error')).toBe('upstream-http-error')
     const text = await response.text()
     expect(text).toBe(JSON.stringify({ error: { code: 'upstream-http-error' } }))
     expect(text).not.toContain('秘密の文です。')
@@ -371,6 +375,64 @@ describe('OpenCode bridge routes', () => {
     expect(logs.at(-1)).toContain(' 499 ')
   })
 
+  it('logs 499 when the client disconnects while the upstream response is streaming', async () => {
+    let streamController: ReadableStreamDefaultController<Uint8Array> | undefined
+    let signal: AbortSignal | undefined
+    const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
+      signal = init?.signal ?? undefined
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          streamController = controller
+        },
+      })
+      signal?.addEventListener('abort', () => {
+        streamController?.error(new DOMException('Aborted', 'AbortError'))
+      })
+      return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } })
+    })
+    const { options, logs } = captureOptions({ fetchImpl })
+    const base = await startBridge(options)
+    const controller = new AbortController()
+
+    const request = fetch(`${base}/go/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(chatBody()),
+      signal: controller.signal,
+    }).catch(() => undefined)
+
+    while (!streamController) {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+    controller.abort()
+    await request
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(signal?.aborted).toBe(true)
+    expect(logs.at(-1)).toContain(' 499 ')
+  })
+
+  it('rejects a malformed request target without crashing', async () => {
+    const { options } = captureOptions()
+    const base = await startBridge(options)
+    const port = Number(new URL(base).port)
+    const response = await new Promise<string>((resolve, reject) => {
+      const socket = connect(port, BRIDGE_HOST, () => {
+        socket.write(
+          'POST http://[ HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n',
+        )
+      })
+      let text = ''
+      socket.setEncoding('utf8')
+      socket.on('data', (chunk) => {
+        text += chunk
+      })
+      socket.on('end', () => resolve(text))
+      socket.on('error', reject)
+    })
+    expect(response).toMatch(/^HTTP\/1\.1 400/)
+    expect(response).toContain('invalid-url')
+  })
+
   it('returns one sanitized log line even when the request id is missing or invalid', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () =>
       upstreamResponse({ choices: [{ message: { content: '{}' } }] }),
@@ -416,6 +478,7 @@ describe('OpenCode bridge CORS and PNA', () => {
     expect(response.status).toBe(204)
     expect(response.headers.get('access-control-allow-origin')).toBe(origin)
     expect(response.headers.get('access-control-allow-private-network')).toBe('true')
+    expect(response.headers.get('access-control-expose-headers')).toContain('X-Bunkai-Bridge')
     expect(response.headers.get('access-control-allow-methods')).toContain('POST')
     expect(response.headers.get('access-control-allow-headers')).toContain(
       'X-Bunkai-Client-Version',
@@ -468,6 +531,7 @@ describe('OpenCode bridge CORS and PNA', () => {
     })
     expect(withOrigin.status).toBe(200)
     expect(withOrigin.headers.get('access-control-allow-origin')).toBe(origin)
+    expect(withOrigin.headers.get('access-control-expose-headers')).toContain('X-Bunkai-Bridge')
     expect(withOrigin.headers.get('vary')).toBe('Origin')
 
     const withoutOrigin = await fetch(`${base}/healthz`)
@@ -479,5 +543,111 @@ describe('OpenCode bridge CORS and PNA', () => {
 describe('OpenCode bridge handler entry point', () => {
   it('is exported for the Vite middleware', () => {
     expect(typeof handleBridgeRequest).toBe('function')
+  })
+})
+
+describe('Vite local bridge middleware', () => {
+  async function startMiddleware(): Promise<string> {
+    const middleware = createOpenCodeBridgeMiddleware()
+    const server = createServer((req, res) => {
+      middleware(req, res, () => {
+        res.statusCode = 404
+        res.end('next')
+      })
+    })
+    servers.push(server)
+    await new Promise<void>((resolve) => server.listen(0, BRIDGE_HOST, () => resolve()))
+    const port = (server.address() as AddressInfo).port
+    return `http://${BRIDGE_HOST}:${port}`
+  }
+
+  it('classifies loopback addresses', () => {
+    expect(isLoopbackAddress('127.0.0.1')).toBe(true)
+    expect(isLoopbackAddress('::1')).toBe(true)
+    expect(isLoopbackAddress('::ffff:127.0.0.1')).toBe(true)
+    expect(isLoopbackAddress('192.168.1.20')).toBe(false)
+    expect(isLoopbackAddress(undefined)).toBe(false)
+  })
+
+  it('serves health on the /opencode prefix and leaves other paths to Vite', async () => {
+    const base = await startMiddleware()
+    const originalLog = console.log
+    console.log = () => {}
+    try {
+      const health = await fetch(`${base}/opencode/healthz`)
+      expect(health.status).toBe(200)
+      expect(health.headers.get('x-bunkai-bridge')).toBe('1')
+      expect(await health.json()).toMatchObject({ ok: true, plans: ['go', 'zen'] })
+
+      const invalidJson = await fetch(`${base}/opencode/go/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{',
+      })
+      expect(invalidJson.status).toBe(400)
+      expect(invalidJson.headers.get('x-bunkai-bridge')).toBe('1')
+      expect(invalidJson.headers.get('x-bunkai-bridge-error')).toBe('invalid-json')
+      expect(await invalidJson.json()).toEqual({ error: { code: 'invalid-json' } })
+
+      const other = await fetch(`${base}/healthz`)
+      expect(other.status).toBe(404)
+      expect(await other.text()).toBe('next')
+    } finally {
+      console.log = originalLog
+    }
+  })
+
+  it('rejects foreign origins, scheme mismatches and non-loopback Host headers', async () => {
+    const base = await startMiddleware()
+    const port = Number(new URL(base).port)
+
+    const foreignOrigin = await fetch(`${base}/opencode/healthz`, {
+      headers: { origin: 'https://evil.example' },
+    })
+    expect(foreignOrigin.status).toBe(403)
+    expect(foreignOrigin.headers.get('x-bunkai-bridge')).toBe('1')
+    expect(foreignOrigin.headers.get('x-bunkai-bridge-error')).toBe('forbidden-origin')
+    expect(await foreignOrigin.json()).toEqual({ error: { code: 'forbidden-origin' } })
+
+    const schemeMismatch = await fetch(`${base}/opencode/healthz`, {
+      headers: { origin: `https://${BRIDGE_HOST}:${port}` },
+    })
+    expect(schemeMismatch.status).toBe(403)
+    expect(schemeMismatch.headers.get('x-bunkai-bridge-error')).toBe('forbidden-origin')
+    expect(await schemeMismatch.json()).toEqual({ error: { code: 'forbidden-origin' } })
+
+    const sameOrigin = await fetch(`${base}/opencode/healthz`, {
+      headers: { origin: base },
+    })
+    expect(sameOrigin.status).toBe(200)
+
+    const badHost = await new Promise<{
+      status: number
+      headers: Record<string, string | string[] | undefined>
+      body: string
+    }>((resolve, reject) => {
+      const req = httpRequest(
+        {
+          host: BRIDGE_HOST,
+          port,
+          path: '/opencode/healthz',
+          headers: { host: 'evil.example' },
+        },
+        (res) => {
+          let body = ''
+          res.setEncoding('utf8')
+          res.on('data', (chunk) => {
+            body += chunk
+          })
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body }))
+        },
+      )
+      req.on('error', reject)
+      req.end()
+    })
+    expect(badHost.status).toBe(403)
+    expect(badHost.headers['x-bunkai-bridge']).toBe('1')
+    expect(badHost.headers['x-bunkai-bridge-error']).toBe('forbidden-host')
+    expect(badHost.body).toContain('forbidden-host')
   })
 })

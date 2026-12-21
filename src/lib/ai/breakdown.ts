@@ -13,6 +13,7 @@ import {
   BUNKAI_CLIENT_VERSION,
   CLIENT_VERSION_HEADER,
   REQUEST_ID_HEADER,
+  alignOpenCodeProxyPlan,
   isOpenCodePlan,
   openCodeProxyBasePath,
   type OpenCodePlan,
@@ -147,18 +148,32 @@ interface CallModelResult {
   text: string
   usage?: { input?: number; output?: number }
   finishReason?: string
+  requestId: string
 }
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
+type ModelBodyResult = Omit<CallModelResult, 'requestId'>
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin)
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
+    return LOOPBACK_HOSTS.has(url.hostname)
+  } catch {
+    return false
+  }
+}
 
 function invalidProxy(message: string): AiRequestError {
   return new AiRequestError('invalid-proxy', message, { detail: 'invalid-proxy' })
 }
 
 /**
- * Canonicalizes the user-supplied OpenCode proxy. Only HTTPS endpoints and
- * loopback HTTP endpoints are accepted; credentials, protocol-relative URLs,
- * query strings, and fragments are rejected.
+ * Canonicalizes the user-supplied OpenCode bridge URL. Only loopback HTTP
+ * endpoints and same-origin proxies accepted by the CSP are allowed;
+ * credentials, protocol-relative URLs, query strings, and fragments are
+ * rejected.
  */
 export function normalizeProxyEndpoint(proxy: string): string {
   const trimmed = proxy.trim()
@@ -169,7 +184,9 @@ export function normalizeProxyEndpoint(proxy: string): string {
   }
 
   if (trimmed.startsWith('//')) {
-    throw invalidProxy('Use an HTTPS proxy, or an HTTP proxy on localhost.')
+    throw invalidProxy(
+      'Use the built-in bridge, an HTTP proxy on localhost, or a same-origin proxy.',
+    )
   }
 
   const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
@@ -186,8 +203,10 @@ export function normalizeProxyEndpoint(proxy: string): string {
 
   const isLoopback = url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname)
   const isSameOrigin = typeof window !== 'undefined' && url.origin === window.location.origin
-  if (url.protocol !== 'https:' && !isLoopback && !isSameOrigin) {
-    throw invalidProxy('Use an HTTPS proxy, or an HTTP proxy on localhost.')
+  if (!isLoopback && !isSameOrigin) {
+    throw invalidProxy(
+      'Use the built-in bridge, an HTTP proxy on localhost, or a same-origin proxy.',
+    )
   }
 
   if (url.search || url.hash) {
@@ -258,7 +277,7 @@ function mapStatus(provider: AiProvider, status: number): AiRequestError {
     )
   }
 
-  if (status === 404) {
+  if (status === 404 || status === 405) {
     return new AiRequestError(
       'model',
       'The model was not found. Check the model name in AI settings.',
@@ -337,7 +356,7 @@ function usageNumber(value: unknown): number | null {
     : null
 }
 
-function usageFromResponse(data: object): CallModelResult['usage'] | undefined {
+function usageFromResponse(data: object): ModelBodyResult['usage'] | undefined {
   const usage = (data as { usage?: unknown }).usage
   if (!usage || typeof usage !== 'object') return undefined
 
@@ -352,7 +371,7 @@ function usageFromResponse(data: object): CallModelResult['usage'] | undefined {
   return result
 }
 
-function usageFromResult(usage: CallModelResult['usage']): AiUsage | null {
+function usageFromResult(usage: ModelBodyResult['usage']): AiUsage | null {
   if (!usage) return null
   return { inputTokens: usage.input ?? 0, outputTokens: usage.output ?? 0 }
 }
@@ -366,7 +385,7 @@ async function readResponse(
   provider: AiProvider,
   signal: AbortSignal,
   onResponseBytes?: (bytes: number) => void,
-): Promise<CallModelResult> {
+): Promise<ModelBodyResult> {
   let bodyText: string
   let responseBytes = 0
   try {
@@ -438,7 +457,7 @@ async function readResponse(
     )
   }
 
-  const result: CallModelResult = { text }
+  const result: ModelBodyResult = { text }
   const usage = usageFromResponse(data)
   if (usage) result.usage = usage
   if (typeof finishReason === 'string' && finishReason) result.finishReason = finishReason
@@ -457,14 +476,21 @@ function resolveProxyEndpoint(
 ): ResolvedProxyEndpoint {
   if (!provider.requiresProxy) return { endpoint: provider.endpoint, builtIn: false }
 
-  const trimmed = (proxyUrl ?? '').trim()
+  const plan = isOpenCodePlan(opencodePlan) ? opencodePlan : 'go'
+  const trimmed = alignOpenCodeProxyPlan(proxyUrl ?? '', plan)
   if (trimmed) return { endpoint: normalizeProxyEndpoint(trimmed), builtIn: false }
 
-  const plan = isOpenCodePlan(opencodePlan) ? opencodePlan : 'go'
   if (typeof window === 'undefined' || !window.location?.origin) {
     throw new AiRequestError('missing-proxy', 'OpenCode needs a proxy endpoint in AI settings.', {
       detail: 'missing-proxy',
     })
+  }
+  if (!isLoopbackOrigin(window.location.origin)) {
+    throw new AiRequestError(
+      'missing-proxy',
+      'The built-in OpenCode bridge is only available when Bunkai runs on localhost. Start bun run proxy and enter its URL in AI settings.',
+      { detail: 'bridge-unavailable' },
+    )
   }
   return { endpoint: normalizeProxyEndpoint(openCodeProxyBasePath(plan)), builtIn: true }
 }
@@ -495,6 +521,15 @@ function attachRequestId(
     truncated: error.truncated,
     requestId: id,
   })
+}
+
+function ensureRequestId(
+  error: unknown,
+  requestId: string | undefined,
+  referenceInMessage: boolean,
+): unknown {
+  if (!(error instanceof AiRequestError) || !requestId || error.requestId) return error
+  return attachRequestId(error, requestId, referenceInMessage)
 }
 
 function bridgeUnavailableError(status: number, requestId: string): AiRequestError {
@@ -549,25 +584,60 @@ async function requestModel(
           body: JSON.stringify(body),
           signal,
         })
+        const bridgeHandled = response.headers.get('x-bunkai-bridge') === '1'
+        const bridgeError = bridgeHandled ? response.headers.get('x-bunkai-bridge-error') : null
         if (!response.ok) {
           await response.body?.cancel().catch(() => {})
-          if (resolved.builtIn && (response.status === 404 || response.status === 405)) {
+          if (resolved.builtIn && !bridgeHandled) {
             throw bridgeUnavailableError(response.status, requestId)
+          }
+          if (bridgeError === 'response-too-large') {
+            throw new AiRequestError(
+              'format',
+              'The provider returned too much data. Try again or use the sample.',
+              { detail: 'response-too-large', status: response.status },
+            )
+          }
+          if (bridgeError === 'request-too-large') {
+            throw new AiRequestError(
+              'format',
+              'The request was too large for OpenCode. Try a shorter sentence.',
+              { detail: 'request-too-large', status: response.status },
+            )
+          }
+          if (bridgeError === 'origin-not-allowed' || bridgeError === 'forbidden-origin') {
+            throw new AiRequestError(
+              'network',
+              'The OpenCode bridge did not allow this page origin. Open the app from localhost or check the bridge origin settings.',
+              { detail: bridgeError, status: response.status },
+            )
+          }
+          if (bridgeError === 'forbidden-host' || bridgeError === 'bridge-error') {
+            throw new AiRequestError(
+              'missing-proxy',
+              'The built-in OpenCode bridge is unavailable for this host. Open the app from localhost or start the standalone bridge with bun run proxy and enter its URL in AI settings.',
+              { detail: 'bridge-unavailable', status: response.status },
+            )
+          }
+          if (bridgeError === 'not-found' || bridgeError === 'method-not-allowed') {
+            throw new AiRequestError(
+              'invalid-proxy',
+              'The OpenCode bridge did not recognize that path. Point Proxy base URL at /go/v1 or /zen/v1 in AI settings.',
+              { detail: 'bridge-not-found', status: response.status },
+            )
           }
           throw mapStatus(provider, response.status)
         }
-        if (resolved.builtIn) {
-          const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
-          if (!contentType.includes('application/json')) {
-            await response.body?.cancel().catch(() => {})
-            throw bridgeUnavailableError(response.status, requestId)
-          }
+        if (resolved.builtIn && !bridgeHandled) {
+          await response.body?.cancel().catch(() => {})
+          throw bridgeUnavailableError(response.status, requestId)
         }
         if (options.readBody === false) {
           await response.body?.cancel().catch(() => {})
-          return { text: '' }
+          return { text: '', requestId }
         }
-        return await readResponse(response, provider, signal, onResponseBytes)
+        const result = await readResponse(response, provider, signal, onResponseBytes)
+        return { ...result, requestId }
       } catch (error) {
         if (error instanceof AiRequestError) {
           throw attachRequestId(error, requestId, provider.requiresProxy)
@@ -1104,12 +1174,15 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
   }
   const attemptMs: number[] = []
   let responseBytes: number | undefined
+  let attemptRequestId: string | undefined
   const attempt = async (userMessage: string, deadlineMs: number): Promise<CallModelResult> => {
     const attemptStart = Date.now()
     try {
-      return await requestModel({ ...base, userMessage, deadlineMs }, (bytes) => {
+      const result = await requestModel({ ...base, userMessage, deadlineMs }, (bytes) => {
         responseBytes = bytes
       })
+      attemptRequestId = result.requestId
+      return result
     } finally {
       attemptMs.push(Math.max(0, Date.now() - attemptStart))
     }
@@ -1160,7 +1233,7 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
     }
   } catch (error) {
     throw attachAttemptMeta(
-      error,
+      ensureRequestId(error, attemptRequestId, provider.requiresProxy),
       attemptMs,
       failureResponseBytes ?? (truncatedFailure ? responseBytes : undefined),
       truncatedFailure ? true : undefined,
@@ -1194,10 +1267,17 @@ export async function requestRecordedBreakdown(
     fetchImpl: options.fetchImpl,
   })
   const latencyMs = Math.max(0, Date.now() - startedAt)
-  if (result.finishReason === 'length') throw lengthError()
-  const session = parseAiBreakdown(result.text, options.sentence, options.now ?? new Date()).session
-
-  return { session, raw: result.text, usage: usageFromResult(result.usage), latencyMs }
+  try {
+    if (result.finishReason === 'length') throw lengthError()
+    const session = parseAiBreakdown(
+      result.text,
+      options.sentence,
+      options.now ?? new Date(),
+    ).session
+    return { session, raw: result.text, usage: usageFromResult(result.usage), latencyMs }
+  } catch (error) {
+    throw ensureRequestId(error, result.requestId, provider.requiresProxy)
+  }
 }
 
 export interface SessionEnrichmentOptions {
@@ -1252,7 +1332,11 @@ export async function requestSessionEnrichment(
     deadlineMs: 60_000,
     fetchImpl: options.fetchImpl,
   })
-  return parseSessionEnrichmentResponse(result.text, options.natural, options.chunks)
+  try {
+    return parseSessionEnrichmentResponse(result.text, options.natural, options.chunks)
+  } catch (error) {
+    throw ensureRequestId(error, result.requestId, provider.requiresProxy)
+  }
 }
 
 export async function testProviderConnection(

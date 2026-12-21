@@ -35,6 +35,15 @@ test('installs a manifest and serves the shell offline', async ({ page, context 
   const ogImageStatus = await page.evaluate(async () => (await fetch('/og-bunkai.png')).status)
   expect(ogImageStatus).toBe(200)
 
+  const bridgeHealth = await page.evaluate(async () => {
+    const response = await fetch('/opencode/healthz')
+    return { status: response.status, body: await response.json() }
+  })
+  expect(bridgeHealth).toMatchObject({
+    status: 200,
+    body: { ok: true, clientVersion: '0.2.0', plans: ['go', 'zen'] },
+  })
+
   const manifestLink = page.locator('link[rel="manifest"]')
   await expect(manifestLink).toHaveAttribute('href', '/manifest.webmanifest')
 

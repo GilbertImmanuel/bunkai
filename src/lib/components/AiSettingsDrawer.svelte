@@ -5,6 +5,7 @@
   import {
     AI_PROVIDERS,
     OPENCODE_PLANS,
+    alignOpenCodeProxyPlan,
     getAiProvider,
     isOpenCodePlan,
     type AiProviderId,
@@ -35,6 +36,7 @@
   let proxy = $state(storedProxy(initialProvider))
   let opencodePlan = $state<OpenCodePlan>(aiState.settings.opencodePlan)
   let testing = $state(false)
+  let testToken = 0
   let status = $state<{ kind: StatusKind; message: string; diagnostic?: boolean }>({
     kind: 'idle',
     message: '',
@@ -99,23 +101,37 @@
     if (returnFocus?.isConnected) returnFocus.focus()
   })
 
+  function invalidateTest(): void {
+    testToken += 1
+    testing = false
+  }
+
   function selectProvider(event: Event): void {
     const next = (event.currentTarget as HTMLSelectElement).value as AiProviderId
+    invalidateTest()
     providerId = next
     model = storedModel(next)
     proxy = storedProxy(next)
-    opencodePlan = aiState.settings.opencodePlan
     key = ''
     status = { kind: 'idle', message: '' }
   }
 
+  function clearStatus(): void {
+    invalidateTest()
+    if (status.kind !== 'idle') status = { kind: 'idle', message: '' }
+  }
+
   function selectPlan(event: Event): void {
     const next = (event.currentTarget as HTMLSelectElement).value
-    if (isOpenCodePlan(next)) opencodePlan = next
+    if (!isOpenCodePlan(next)) return
+    opencodePlan = next
+    proxy = alignOpenCodeProxyPlan(proxy, next)
+    clearStatus()
   }
 
   function handleSave(event: SubmitEvent): void {
     event.preventDefault()
+    invalidateTest()
     const result = saveAiPreferences({ provider: providerId, model, key, proxy, opencodePlan })
 
     if (!result.persisted) {
@@ -146,6 +162,7 @@
     const testedProvider = provider.id
     const testedModel = model.trim() || provider.defaultModel
     const testedPlan = opencodePlan
+    const token = ++testToken
     testing = true
     status = { kind: 'info', message: `Testing ${provider.label}…` }
 
@@ -157,8 +174,10 @@
         proxy,
         opencodePlan: testedPlan,
       })
+      if (token !== testToken) return
       status = { kind: 'success', message: 'Connection works.' }
     } catch (error) {
+      if (token !== testToken) return
       recordDiagnostic(
         buildDiagnosticRecord({
           error,
@@ -168,11 +187,12 @@
       )
       status = { kind: 'error', message: aiErrorMessage(error), diagnostic: true }
     } finally {
-      testing = false
+      if (token === testToken) testing = false
     }
   }
 
   function handleRemove(): void {
+    invalidateTest()
     const result = removeStoredKey(providerId)
     key = ''
 
@@ -383,17 +403,21 @@
                 <label class="field">
                   <span class="field-label">Proxy base URL</span>
                   <input
-                    type="url"
+                    type="text"
+                    inputmode="url"
                     placeholder={provider.proxyPlaceholder}
                     autocomplete="off"
                     spellcheck="false"
                     bind:value={proxy}
+                    oninput={clearStatus}
                   />
                 </label>
                 <p class="field-help">
                   Leave blank to use Bunkai's built-in local bridge with bun run dev or bun run
                   preview. For a static-hosted copy, run bun run proxy and paste its URL, such as
-                  http://127.0.0.1:8787/go/v1 (or /zen/v1). A custom proxy can see the API key.
+                  http://127.0.0.1:8787/go/v1 (or /zen/v1). A custom HTTP bridge must allow the
+                  Authorization, Content-Type, X-Bunkai-Client-Version, and X-Bunkai-Request-Id
+                  headers.
                 </p>
               {/if}
 
@@ -405,6 +429,7 @@
                   autocomplete="off"
                   spellcheck="false"
                   bind:value={model}
+                  oninput={clearStatus}
                 />
               </label>
               <p class="field-help">Default: {provider.defaultModel}</p>
@@ -423,6 +448,7 @@
                   autocomplete="off"
                   spellcheck="false"
                   bind:value={key}
+                  oninput={clearStatus}
                 />
               </label>
               <p class="field-help">

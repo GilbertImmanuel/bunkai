@@ -52,11 +52,28 @@ function main(): void {
     console.log('[bunkai-bridge] Press Ctrl+C to stop.')
   })
 
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.on(signal, () => {
-      console.log('[bunkai-bridge] shutting down')
-      server.close(() => process.exit(0))
+  let shuttingDown = false
+  const shutdown = (): void => {
+    if (shuttingDown) {
+      server.closeAllConnections?.()
+      process.exit(0)
+    }
+    shuttingDown = true
+    console.log('[bunkai-bridge] shutting down')
+    const force = setTimeout(() => {
+      server.closeAllConnections?.()
+      process.exit(0)
+    }, 3_000)
+    force.unref?.()
+    server.close(() => {
+      clearTimeout(force)
+      process.exit(0)
     })
+    server.closeIdleConnections?.()
+  }
+
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(signal, shutdown)
   }
 }
 

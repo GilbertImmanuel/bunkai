@@ -4,6 +4,7 @@ export type AiApiStyle = 'openai' | 'anthropic'
 
 export {
   OPENCODE_PLANS,
+  alignOpenCodeProxyPlan,
   isOpenCodePlan,
   openCodePlanLabel,
   openCodeProxyBasePath,

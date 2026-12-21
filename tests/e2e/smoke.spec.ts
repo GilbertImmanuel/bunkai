@@ -4,7 +4,8 @@ import { expect, test } from './fixtures'
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'POST, OPTIONS',
-  'access-control-allow-headers': 'authorization,content-type,http-referer,x-openrouter-title',
+  'access-control-allow-headers':
+    'authorization,content-type,http-referer,x-openrouter-title,x-bunkai-client-version,x-bunkai-request-id',
 }
 
 const AI_BREAKDOWN = {
@@ -208,14 +209,24 @@ async function mockOpenCodeBuiltIn(
   options: {
     status?: number
     body?: unknown
+    bridgeError?: string
+    delayMs?: number
     onRequest?: (request: Request) => void
   } = {},
 ): Promise<void> {
   await page.route(`**/opencode/${plan}/v1/chat/completions`, async (route) => {
     options.onRequest?.(route.request())
+    if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, options.delayMs))
+    const status = options.status ?? 200
     await route.fulfill({
-      status: options.status ?? 200,
-      headers: { 'content-type': 'application/json' },
+      status,
+      headers: {
+        'content-type': 'application/json',
+        'x-bunkai-bridge': '1',
+        ...(status >= 400
+          ? { 'x-bunkai-bridge-error': options.bridgeError ?? 'upstream-http-error' }
+          : {}),
+      },
       body: JSON.stringify(options.body ?? {}),
     })
   })
@@ -1769,6 +1780,7 @@ test('OpenCode built-in bridge failure shows an offline-aware error and request 
   await mockOpenCodeBuiltIn(page, 'go', {
     status: 502,
     body: { error: { code: 'upstream-unreachable' } },
+    bridgeError: 'upstream-unreachable',
   })
 
   await page.goto('/')
@@ -1831,8 +1843,68 @@ test('OpenCode settings expose the plan selector and save Zen with a blank proxy
   })
   expect((saved as { proxies?: Record<string, string> }).proxies?.opencode).toBeUndefined()
 
+  await drawer.getByLabel('Proxy base URL').fill('/opencode/zen/v1')
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(drawer).toContainText('Saved in this browser. AI is ready.')
+  const savedProxy = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('bunkai.ai') ?? '{}').proxies?.opencode,
+  )
+  expect(savedProxy).toBe('http://127.0.0.1:4173/opencode/zen/v1/chat/completions')
+
   await drawer.getByRole('button', { name: 'Close settings' }).click()
   await expect(page.getByTestId('ai-status')).toContainText('AI breakdown via OpenCode')
+})
+
+test('changing OpenCode plan during a connection test discards the stale result', async ({
+  page,
+}) => {
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  await mockOpenCodeBuiltIn(page, 'go', { body: {}, delayMs: 350 })
+
+  await page.goto('/')
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await expect(drawer).toContainText('Testing OpenCode')
+  await drawer.getByLabel('Plan').selectOption('zen')
+  await page.waitForTimeout(500)
+  await expect(drawer).not.toContainText('Connection works.')
+  await expect(drawer.getByRole('button', { name: 'Copy diagnostics' })).toHaveCount(0)
+})
+
+test('OpenCode test connection uses the built-in route after a saved proxy is cleared', async ({
+  page,
+}) => {
+  let requestUrl = ''
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: { opencode: 'http://127.0.0.1:8787/go/v1' },
+  })
+  await mockOpenCodeBuiltIn(page, 'go', {
+    body: {},
+    onRequest: (request) => {
+      requestUrl = request.url()
+    },
+  })
+
+  await page.goto('/')
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await expect(drawer.getByLabel('Provider')).toHaveValue('opencode')
+  await expect(drawer.getByLabel('Proxy base URL')).toHaveValue('http://127.0.0.1:8787/go/v1')
+  await drawer.getByLabel('Proxy base URL').fill('')
+  await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await expect(drawer).toContainText('Connection works.')
+  expect(requestUrl).toContain('/opencode/go/v1/chat/completions')
 })
 
 test('invalid AI keys show an inline error and a manual fallback', async ({ page }) => {

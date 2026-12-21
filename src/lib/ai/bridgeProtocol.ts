@@ -27,3 +27,13 @@ export function openCodeProxyBasePath(plan: OpenCodePlan): string {
 export function openCodePlanLabel(plan: OpenCodePlan): string {
   return OPENCODE_PLANS.find((entry) => entry.id === plan)?.label ?? plan
 }
+
+const LANE_PATH_SEGMENT = /\/(go|zen)\/v1(?=\/|[?#]|$)/
+
+/**
+ * Keeps a custom bridge URL's lane path in sync with the selected plan. URLs
+ * without a `/go/v1` or `/zen/v1` segment are left untouched.
+ */
+export function alignOpenCodeProxyPlan(proxyUrl: string, plan: OpenCodePlan): string {
+  return proxyUrl.trim().replace(LANE_PATH_SEGMENT, `/${plan}/v1`)
+}
