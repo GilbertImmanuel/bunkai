@@ -9,6 +9,7 @@ import {
   requestSessionEnrichment,
   testProviderConnection,
 } from './breakdown'
+import { BUNKAI_CLIENT_VERSION, CLIENT_VERSION_HEADER, REQUEST_ID_HEADER } from './bridgeProtocol'
 import { getAiProvider } from './providers'
 
 const breakdown = {
@@ -571,7 +572,7 @@ describe('AI provider requests', () => {
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer sk-or-test')
     expect((init?.headers as Record<string, string>)['X-OpenRouter-Title']).toBe('Bunkai')
     const body = JSON.parse(String(init?.body)) as Record<string, unknown>
-    expect(body.max_completion_tokens).toBe(4000)
+    expect(body.max_completion_tokens).toBe(32000)
     expect(body.max_tokens).toBeUndefined()
     expect(body.response_format).toEqual({ type: 'json_object' })
   })
@@ -668,6 +669,163 @@ describe('AI provider requests', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('sends OpenCode-specific headers, token field and shared max budget', async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse(JSON.stringify(breakdown)))
+
+    await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: fetchMock,
+    })
+
+    const [url, init] = fetchMock.mock.calls[0]
+    const headers = init?.headers as Record<string, string>
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    expect(url).toBe('http://127.0.0.1:8787/go/v1/chat/completions')
+    expect(headers[CLIENT_VERSION_HEADER]).toBe(BUNKAI_CLIENT_VERSION)
+    expect(headers[REQUEST_ID_HEADER]).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+    expect(body.max_tokens).toBe(32000)
+    expect(body.max_completion_tokens).toBeUndefined()
+  })
+
+  it('uses fresh request ids for each repair attempt and sends the plan route by default', async () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
+    try {
+      const ids: string[] = []
+      const urls: string[] = []
+      const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+        urls.push(String(input))
+        ids.push((init?.headers as Record<string, string>)[REQUEST_ID_HEADER] ?? '')
+        if (ids.length === 1) return openAiResponse(missingRoleResponse)
+        return openAiResponse(JSON.stringify(breakdown))
+      })
+
+      const session = await requestBreakdown({
+        providerId: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'opencode-test',
+        opencodePlan: 'zen',
+        sentence: '猫が好きです。',
+        fetchImpl: fetchMock,
+      })
+
+      expect(session.chunks).toHaveLength(2)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(urls).toEqual([
+        'http://localhost:4173/opencode/zen/v1/chat/completions',
+        'http://localhost:4173/opencode/zen/v1/chat/completions',
+      ])
+      expect(ids[0]).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+      expect(ids[1]).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+      expect(ids[0]).not.toBe(ids[1])
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('uses the built-in Go route when the proxy field is blank', async () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
+    try {
+      const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse(JSON.stringify(breakdown)))
+
+      await requestBreakdown({
+        providerId: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'opencode-test',
+        sentence: '猫が好きです。',
+        fetchImpl: fetchMock,
+      })
+
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        'http://localhost:4173/opencode/go/v1/chat/completions',
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('maps an unavailable built-in bridge to a missing-proxy error with its request id', async () => {
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
+    try {
+      const htmlResponse = new Response('<html>not found</html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      })
+      const error = await requestBreakdown({
+        providerId: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'opencode-test',
+        sentence: '猫が好きです。',
+        fetchImpl: vi.fn<typeof fetch>(async () => htmlResponse),
+      }).catch((reason: unknown) => reason)
+
+      expect(error).toMatchObject({
+        kind: 'missing-proxy',
+        detail: 'bridge-unavailable',
+        status: 200,
+        attempts: 1,
+      })
+      const requestId = (error as { requestId?: string }).requestId
+      expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+      expect((error as Error).message).toContain('bun run proxy')
+      expect((error as Error).message).toContain(requestId ?? 'missing-id')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('maps a bridge 502 to an offline-aware provider error with a reference id', async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(JSON.stringify({ error: { code: 'upstream-unreachable' } }), {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    const error = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: fetchMock,
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({
+      kind: 'provider',
+      detail: 'http-502',
+      status: 502,
+      attempts: 1,
+    })
+    const requestId = (error as { requestId?: string }).requestId
+    expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+    expect((error as Error).message).toContain('internet connection')
+    expect((error as Error).message).toContain(requestId ?? 'missing-id')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('maps proxy network failures to a reference id and the bridge copy', async () => {
+    const error = await requestBreakdown({
+      providerId: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'opencode-test',
+      proxyUrl: 'http://127.0.0.1:8787/go/v1',
+      sentence: '猫が好きです。',
+      fetchImpl: vi.fn<typeof fetch>(async () => {
+        throw new TypeError('Failed to fetch')
+      }),
+    }).catch((reason: unknown) => reason)
+
+    expect(error).toMatchObject({ kind: 'network', detail: 'proxy-network' })
+    const requestId = (error as { requestId?: string }).requestId
+    expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+    expect((error as Error).message).toContain('OpenCode bridge')
+    expect((error as Error).message).toContain(requestId ?? 'missing-id')
+  })
+
   it('uses the Anthropic messages request shape for Claude', async () => {
     const fetchMock = vi.fn<typeof fetch>(async (_, init) => {
       expect((init?.headers as Record<string, string>)['x-api-key']).toBe('sk-ant-test')
@@ -677,7 +835,7 @@ describe('AI provider requests', () => {
       ).toBe('true')
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
       expect(body.system).toContain('Bunkai')
-      expect(body.max_tokens).toBe(4000)
+      expect(body.max_tokens).toBe(32000)
       expect(body.max_completion_tokens).toBeUndefined()
       expect(body.response_format).toBeUndefined()
       return anthropicResponse(JSON.stringify(breakdown))
@@ -910,7 +1068,7 @@ describe('AI breakdown repair loop', () => {
 
     expect(session.chunks).toHaveLength(2)
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(bodies[1]).toMatchObject({ max_completion_tokens: 4000 })
+    expect(bodies[1]).toMatchObject({ max_completion_tokens: 32000 })
     const messages = bodies[1].messages as Array<{ role: string; content: string }>
     const repairMessage = messages.at(-1)?.content ?? ''
     expect(repairMessage).toContain('chunks.0.role')

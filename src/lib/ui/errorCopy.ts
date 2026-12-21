@@ -25,6 +25,7 @@ interface AiRequestErrorMeta {
   attemptMs?: number[]
   responseBytes?: number
   truncated?: boolean
+  requestId?: string
 }
 
 export class AiRequestError extends Error {
@@ -35,6 +36,7 @@ export class AiRequestError extends Error {
   readonly attemptMs?: number[]
   readonly responseBytes?: number
   readonly truncated?: boolean
+  readonly requestId?: string
 
   constructor(
     public readonly kind: AiErrorKind,
@@ -50,6 +52,7 @@ export class AiRequestError extends Error {
     this.attemptMs = meta.attemptMs ? [...meta.attemptMs] : undefined
     this.responseBytes = meta.responseBytes
     this.truncated = meta.truncated
+    this.requestId = meta.requestId
   }
 }
 

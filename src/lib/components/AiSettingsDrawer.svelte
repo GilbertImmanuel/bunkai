@@ -2,7 +2,14 @@
   import { onDestroy, onMount, tick } from 'svelte'
   import { aiErrorMessage } from '../ui/errorCopy'
   import { buildDiagnosticRecord } from '../ai/diagnostics'
-  import { AI_PROVIDERS, getAiProvider, type AiProviderId } from '../ai/providers'
+  import {
+    AI_PROVIDERS,
+    OPENCODE_PLANS,
+    getAiProvider,
+    isOpenCodePlan,
+    type AiProviderId,
+    type OpenCodePlan,
+  } from '../ai/providers'
   import { recordDiagnostic } from '../stores/diagnostics.svelte'
   import DiagnosticsButton from '../ui/DiagnosticsButton.svelte'
   import {
@@ -26,6 +33,7 @@
   let model = $state(storedModel(initialProvider))
   let key = $state('')
   let proxy = $state(storedProxy(initialProvider))
+  let opencodePlan = $state<OpenCodePlan>(aiState.settings.opencodePlan)
   let testing = $state(false)
   let status = $state<{ kind: StatusKind; message: string; diagnostic?: boolean }>({
     kind: 'idle',
@@ -42,11 +50,7 @@
 
   const provider = $derived(getAiProvider(providerId))
   const keySaved = $derived(hasStoredKey(providerId))
-  const canTest = $derived(
-    (key.trim().length > 0 || keySaved) &&
-      (!provider.requiresProxy || proxy.trim().length > 0) &&
-      !testing,
-  )
+  const canTest = $derived((key.trim().length > 0 || keySaved) && !testing)
 
   onMount(() => {
     returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -100,13 +104,19 @@
     providerId = next
     model = storedModel(next)
     proxy = storedProxy(next)
+    opencodePlan = aiState.settings.opencodePlan
     key = ''
     status = { kind: 'idle', message: '' }
   }
 
+  function selectPlan(event: Event): void {
+    const next = (event.currentTarget as HTMLSelectElement).value
+    if (isOpenCodePlan(next)) opencodePlan = next
+  }
+
   function handleSave(event: SubmitEvent): void {
     event.preventDefault()
-    const result = saveAiPreferences({ provider: providerId, model, key, proxy })
+    const result = saveAiPreferences({ provider: providerId, model, key, proxy, opencodePlan })
 
     if (!result.persisted) {
       status = {
@@ -118,6 +128,7 @@
 
     key = ''
     proxy = storedProxy(providerId)
+    opencodePlan = aiState.settings.opencodePlan
 
     if (providerReady(providerId)) {
       status = { kind: 'success', message: 'Saved in this browser. AI is ready.' }
@@ -125,11 +136,6 @@
       status = {
         kind: 'success',
         message: 'Saved. Add an API key to use AI, or continue in sample mode.',
-      }
-    } else if (provider.requiresProxy && !proxy.trim()) {
-      status = {
-        kind: 'info',
-        message: 'Saved. Add the OpenCode proxy endpoint to use AI.',
       }
     } else {
       status = { kind: 'success', message: 'Saved in this browser.' }
@@ -139,11 +145,18 @@
   async function handleTest(): Promise<void> {
     const testedProvider = provider.id
     const testedModel = model.trim() || provider.defaultModel
+    const testedPlan = opencodePlan
     testing = true
     status = { kind: 'info', message: `Testing ${provider.label}…` }
 
     try {
-      await testAiConnection({ provider: testedProvider, model: testedModel, key, proxy })
+      await testAiConnection({
+        provider: testedProvider,
+        model: testedModel,
+        key,
+        proxy,
+        opencodePlan: testedPlan,
+      })
       status = { kind: 'success', message: 'Connection works.' }
     } catch (error) {
       recordDiagnostic(
@@ -360,6 +373,14 @@
 
               {#if provider.requiresProxy}
                 <label class="field">
+                  <span class="field-label">Plan</span>
+                  <select value={opencodePlan} onchange={selectPlan}>
+                    {#each OPENCODE_PLANS as plan (plan.id)}
+                      <option value={plan.id}>{plan.label}</option>
+                    {/each}
+                  </select>
+                </label>
+                <label class="field">
                   <span class="field-label">Proxy base URL</span>
                   <input
                     type="url"
@@ -370,9 +391,9 @@
                   />
                 </label>
                 <p class="field-help">
-                  Paste the proxy base URL or the full chat-completions URL. Bunkai adds
-                  /chat/completions when needed. The proxy must allow browser CORS and can see the
-                  API key.
+                  Leave blank to use Bunkai's built-in local bridge with bun run dev or bun run
+                  preview. For a static-hosted copy, run bun run proxy and paste its URL, such as
+                  http://127.0.0.1:8787/go/v1 (or /zen/v1). A custom proxy can see the API key.
                 </p>
               {/if}
 
@@ -416,8 +437,14 @@
 
               <p class="security-note">
                 Browser storage is not a vault. Use a scoped key and do not share this device.
-                Requests go directly from this browser to {provider.label}; there is no Bunkai
-                server. AI output can be wrong — verify it before saving.
+                {#if provider.requiresProxy}
+                  Requests go from this browser through your local OpenCode bridge to {provider.label};
+                  there is no Bunkai server.
+                {:else}
+                  Requests go directly from this browser to {provider.label}; there is no Bunkai
+                  server.
+                {/if}
+                AI output can be wrong — verify it before saving.
               </p>
             </section>
           </form>

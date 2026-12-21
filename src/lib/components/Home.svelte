@@ -10,7 +10,6 @@
   import type { Session } from '../data/types'
   import { validateJapaneseSentence } from '../utils/japanese'
   import {
-    activeAiMissingProxy,
     activeAiReady,
     activeModel,
     activeProvider,
@@ -34,7 +33,6 @@
   const provider = $derived(activeProvider())
   const model = $derived(activeModel())
   const aiReady = $derived(activeAiReady())
-  const missingProxy = $derived(activeAiMissingProxy())
   const canSend = $derived(
     value.trim().length > 0 && value.trim().length <= MAX_LONG_TEXT_LENGTH && !submitting,
   )
@@ -212,7 +210,7 @@
           Paste one sentence. Each chunk shows its role, literal gloss, and grammar note.
         </p>
 
-        {#if !aiError && !submitting && !aiReady && !missingProxy}
+        {#if !aiError && !submitting && !aiReady}
           <p class="ai-meta home-status" data-testid="ai-status">
             Sample mode.
             <button class="text-link" type="button" onclick={openAiSettings}>Add an AI key</button>
@@ -296,11 +294,6 @@
         <p class="ai-meta" data-testid="ai-status">
           AI breakdown via {provider.label}, <span class="ai-model">{model}</span>
           <button class="text-link" type="button" onclick={openAiSettings}>Settings</button>
-        </p>
-      {:else if missingProxy}
-        <p class="ai-meta" data-testid="ai-status">
-          OpenCode proxy required for AI.
-          <button class="text-link" type="button" onclick={openAiSettings}>AI settings</button>
         </p>
       {/if}
 

@@ -121,6 +121,22 @@ describe('diagnostic record builder', () => {
     expect(overridden.attempts).toBe(1)
     expect(overridden.attemptMs).toEqual([7])
   })
+
+  it('copies a safe request id and drops unsafe ones', () => {
+    const requestId = '123e4567-e89b-12d3-a456-426614174000'
+    const withId = buildDiagnosticRecord({
+      ...context,
+      error: new AiRequestError('network', 'Failed', { requestId }),
+    })
+    expect(withId.requestId).toBe(requestId)
+
+    const unsafe = buildDiagnosticRecord({
+      ...context,
+      error: new AiRequestError('network', 'Failed', { requestId: 'bad id 猫が好きです。' }),
+    })
+    expect(unsafe.requestId).toBeUndefined()
+    expect(JSON.stringify(unsafe)).not.toContain('猫が好きです。')
+  })
 })
 
 describe('diagnostic record ring', () => {

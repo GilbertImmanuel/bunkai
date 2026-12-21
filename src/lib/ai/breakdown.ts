@@ -9,6 +9,14 @@ import type {
 } from '../data/types'
 import { AiBreakdown } from '../data/schema'
 import { getAiProvider, type AiProvider, type AiProviderId } from './providers'
+import {
+  BUNKAI_CLIENT_VERSION,
+  CLIENT_VERSION_HEADER,
+  REQUEST_ID_HEADER,
+  isOpenCodePlan,
+  openCodeProxyBasePath,
+  type OpenCodePlan,
+} from './bridgeProtocol'
 import { SYSTEM_PROMPT } from './prompt'
 import { AiRequestError } from '../ui/errorCopy'
 import {
@@ -39,7 +47,11 @@ const MAX_AI_ENRICHMENT_ENTRIES = 200
 const BREAKDOWN_BUDGET_MS = 75_000
 const BREAKDOWN_ATTEMPT_MS = 60_000
 const BREAKDOWN_REPAIR_MIN_MS = 10_000
-const BREAKDOWN_MAX_TOKENS = 4000
+// Standard response ceiling shared by every provider. The current provider
+// models allow at least 128k output tokens (DeepSeek V4.1 Flash 384k); T3
+// Code caps OpenCode output at OpenCode's own 32k default. 32k leaves room
+// for reasoning tokens without forcing extra generation.
+const BREAKDOWN_MAX_TOKENS = 32_000
 
 const TRAILING_PUNCTUATION = /^[。．.!！?？、,，」』）)】]+$/
 
@@ -93,6 +105,7 @@ export interface AiRequestOptions {
   model: string
   key: string
   proxyUrl?: string
+  opencodePlan?: OpenCodePlan
   sentence: string
   fetchImpl?: typeof fetch
   now?: Date
@@ -120,6 +133,7 @@ interface CallModelOptions {
   model: string
   apiKey: string
   proxyUrl?: string
+  opencodePlan?: OpenCodePlan
   systemPrompt: string
   userMessage: string
   maxTokens: number
@@ -191,7 +205,11 @@ export function normalizeProxyEndpoint(proxy: string): string {
   return url.toString()
 }
 
-function requestHeaders(provider: AiProvider, key: string): Record<string, string> {
+function requestHeaders(
+  provider: AiProvider,
+  key: string,
+  requestId: string,
+): Record<string, string> {
   if (provider.apiStyle === 'anthropic') {
     return {
       'Content-Type': 'application/json',
@@ -211,6 +229,11 @@ function requestHeaders(provider: AiProvider, key: string): Record<string, strin
     if (typeof window !== 'undefined' && window.location?.origin) {
       headers['HTTP-Referer'] = window.location.origin
     }
+  }
+
+  if (provider.requiresProxy) {
+    headers[CLIENT_VERSION_HEADER] = BUNKAI_CLIENT_VERSION
+    headers[REQUEST_ID_HEADER] = requestId
   }
 
   return headers
@@ -254,7 +277,9 @@ function mapStatus(provider: AiProvider, status: number): AiRequestError {
   if (status >= 500) {
     return new AiRequestError(
       'provider',
-      `${provider.label} is unavailable right now. Try again later.`,
+      provider.requiresProxy
+        ? 'OpenCode is unavailable. Check your internet connection and try again.'
+        : `${provider.label} is unavailable right now. Try again later.`,
       meta,
     )
   }
@@ -420,14 +445,73 @@ async function readResponse(
   return result
 }
 
+interface ResolvedProxyEndpoint {
+  endpoint: string
+  builtIn: boolean
+}
+
+function resolveProxyEndpoint(
+  provider: AiProvider,
+  proxyUrl?: string,
+  opencodePlan?: OpenCodePlan,
+): ResolvedProxyEndpoint {
+  if (!provider.requiresProxy) return { endpoint: provider.endpoint, builtIn: false }
+
+  const trimmed = (proxyUrl ?? '').trim()
+  if (trimmed) return { endpoint: normalizeProxyEndpoint(trimmed), builtIn: false }
+
+  const plan = isOpenCodePlan(opencodePlan) ? opencodePlan : 'go'
+  if (typeof window === 'undefined' || !window.location?.origin) {
+    throw new AiRequestError('missing-proxy', 'OpenCode needs a proxy endpoint in AI settings.', {
+      detail: 'missing-proxy',
+    })
+  }
+  return { endpoint: normalizeProxyEndpoint(openCodeProxyBasePath(plan)), builtIn: true }
+}
+
+function createRequestId(): string {
+  const cryptoApi = globalThis.crypto
+  if (typeof cryptoApi?.randomUUID === 'function') return cryptoApi.randomUUID()
+  return `bq-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+function attachRequestId(
+  error: AiRequestError,
+  requestId: string,
+  referenceInMessage: boolean,
+): AiRequestError {
+  const id = error.requestId ?? requestId
+  const message =
+    referenceInMessage && !error.message.includes(id)
+      ? `${error.message} Reference: ${id}.`
+      : error.message
+  return new AiRequestError(error.kind, message, {
+    detail: error.detail,
+    issues: error.issues,
+    status: error.status,
+    attempts: error.attempts,
+    attemptMs: error.attemptMs,
+    responseBytes: error.responseBytes,
+    truncated: error.truncated,
+    requestId: id,
+  })
+}
+
+function bridgeUnavailableError(status: number, requestId: string): AiRequestError {
+  return new AiRequestError(
+    'missing-proxy',
+    'The built-in OpenCode bridge is not available on this origin. Run the app locally with bun run dev or bun run preview, or start the standalone bridge with bun run proxy and paste its URL in AI settings.',
+    { detail: 'bridge-unavailable', status, requestId },
+  )
+}
+
 async function requestModel(
   options: CallModelOptions,
   onResponseBytes?: (bytes: number) => void,
 ): Promise<CallModelResult> {
   const { provider } = options
-  const endpoint = provider.requiresProxy
-    ? normalizeProxyEndpoint(options.proxyUrl ?? '')
-    : provider.endpoint
+  const resolved = resolveProxyEndpoint(provider, options.proxyUrl, options.opencodePlan)
+  const requestId = createRequestId()
   const model = options.model.trim() || provider.defaultModel
   const body: Record<string, unknown> = {
     model,
@@ -446,58 +530,94 @@ async function requestModel(
     body.response_format = { type: 'json_object' }
   }
 
-  return withDeadline(options.deadlineMs, async (signal) => {
-    let policyBlocked = false
-    const onPolicyViolation = () => {
-      policyBlocked = true
-    }
-    const canListenPolicy =
-      typeof window !== 'undefined' &&
-      typeof window.addEventListener === 'function' &&
-      typeof window.removeEventListener === 'function'
-    if (canListenPolicy) window.addEventListener('securitypolicyviolation', onPolicyViolation)
-
-    try {
-      const response = await (options.fetchImpl ?? fetch)(endpoint, {
-        method: 'POST',
-        headers: requestHeaders(provider, options.apiKey),
-        body: JSON.stringify(body),
-        signal,
-      })
-      if (!response.ok) {
-        await response.body?.cancel().catch(() => {})
-        throw mapStatus(provider, response.status)
+  try {
+    return await withDeadline(options.deadlineMs, async (signal) => {
+      let policyBlocked = false
+      const onPolicyViolation = () => {
+        policyBlocked = true
       }
-      if (options.readBody === false) {
-        await response.body?.cancel().catch(() => {})
-        return { text: '' }
-      }
-      return await readResponse(response, provider, signal, onResponseBytes)
-    } catch (error) {
-      if (error instanceof AiRequestError) throw error
-      if (signal.aborted) throw error
+      const canListenPolicy =
+        typeof window !== 'undefined' &&
+        typeof window.addEventListener === 'function' &&
+        typeof window.removeEventListener === 'function'
+      if (canListenPolicy) window.addEventListener('securitypolicyviolation', onPolicyViolation)
 
-      const name = (error as { name?: string } | null)?.name
-      if (name === 'AbortError') throw timeoutError()
-      if (policyBlocked) {
-        throw new AiRequestError(
-          'blocked',
-          'The browser security policy blocked the provider request. Check the Content Security Policy or extension settings.',
-          { detail: 'blocked' },
+      try {
+        const response = await (options.fetchImpl ?? fetch)(resolved.endpoint, {
+          method: 'POST',
+          headers: requestHeaders(provider, options.apiKey, requestId),
+          body: JSON.stringify(body),
+          signal,
+        })
+        if (!response.ok) {
+          await response.body?.cancel().catch(() => {})
+          if (resolved.builtIn && (response.status === 404 || response.status === 405)) {
+            throw bridgeUnavailableError(response.status, requestId)
+          }
+          throw mapStatus(provider, response.status)
+        }
+        if (resolved.builtIn) {
+          const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
+          if (!contentType.includes('application/json')) {
+            await response.body?.cancel().catch(() => {})
+            throw bridgeUnavailableError(response.status, requestId)
+          }
+        }
+        if (options.readBody === false) {
+          await response.body?.cancel().catch(() => {})
+          return { text: '' }
+        }
+        return await readResponse(response, provider, signal, onResponseBytes)
+      } catch (error) {
+        if (error instanceof AiRequestError) {
+          throw attachRequestId(error, requestId, provider.requiresProxy)
+        }
+        if (signal.aborted) throw error
+
+        const name = (error as { name?: string } | null)?.name
+        if (name === 'AbortError') {
+          throw attachRequestId(timeoutError(), requestId, provider.requiresProxy)
+        }
+        if (policyBlocked) {
+          throw attachRequestId(
+            new AiRequestError(
+              'blocked',
+              'The browser security policy blocked the provider request. Check the Content Security Policy or extension settings.',
+              { detail: 'blocked' },
+            ),
+            requestId,
+            provider.requiresProxy,
+          )
+        }
+
+        const message = provider.requiresProxy
+          ? resolved.builtIn
+            ? 'Could not reach the built-in OpenCode bridge. Restart the local app server and try again.'
+            : 'Could not reach the OpenCode bridge. Check that it is running and allows this origin.'
+          : `Could not reach ${provider.label} from this browser. It may block direct browser requests.`
+        throw attachRequestId(
+          new AiRequestError('network', message, {
+            detail: provider.requiresProxy
+              ? resolved.builtIn
+                ? 'bridge-network'
+                : 'proxy-network'
+              : 'network',
+          }),
+          requestId,
+          provider.requiresProxy,
         )
+      } finally {
+        if (canListenPolicy)
+          window.removeEventListener('securitypolicyviolation', onPolicyViolation)
       }
-
-      throw new AiRequestError(
-        'network',
-        provider.requiresProxy
-          ? 'Could not reach the OpenCode proxy. Check that it is running and returns Access-Control-Allow-Origin on POST responses.'
-          : `Could not reach ${provider.label} from this browser. It may block direct browser requests.`,
-        { detail: provider.requiresProxy ? 'proxy-network' : 'network' },
-      )
-    } finally {
-      if (canListenPolicy) window.removeEventListener('securitypolicyviolation', onPolicyViolation)
+    })
+  } catch (error) {
+    if (error instanceof AiRequestError) {
+      if (error.requestId) throw error
+      throw attachRequestId(error, requestId, provider.requiresProxy)
     }
-  })
+    throw error
+  }
 }
 
 export async function callModel(options: CallModelOptions): Promise<CallModelResult> {
@@ -942,8 +1062,8 @@ function repairMessage(sentence: string, previous: string, issues: string[]): st
   return `Sentence to analyze:\n${sentence}\n\nYour previous response was:\n${previous}\n\nFix these invalid fields and return the complete corrected JSON object:\n${issues.map((issue) => `- ${issue}`).join('\n')}`
 }
 
-function validateProxy(provider: AiProvider, proxyUrl?: string): void {
-  if (provider.requiresProxy) normalizeProxyEndpoint(proxyUrl ?? '')
+function validateProxy(provider: AiProvider, proxyUrl?: string, opencodePlan?: OpenCodePlan): void {
+  resolveProxyEndpoint(provider, proxyUrl, opencodePlan)
 }
 
 function attachAttemptMeta(
@@ -961,13 +1081,14 @@ function attachAttemptMeta(
     attemptMs,
     responseBytes: responseBytes ?? error.responseBytes,
     truncated: truncated ?? error.truncated,
+    requestId: error.requestId,
   })
 }
 
 export async function requestBreakdown(options: AiRequestOptions): Promise<Session> {
   const provider = getAiProvider(options.providerId)
   const key = requireApiKey(options.key)
-  validateProxy(provider, options.proxyUrl)
+  validateProxy(provider, options.proxyUrl, options.opencodePlan)
 
   const startedAt = Date.now()
   const now = options.now ?? new Date()
@@ -976,6 +1097,7 @@ export async function requestBreakdown(options: AiRequestOptions): Promise<Sessi
     model: options.model,
     apiKey: key,
     proxyUrl: options.proxyUrl,
+    opencodePlan: options.opencodePlan,
     systemPrompt: SYSTEM_PROMPT,
     maxTokens: BREAKDOWN_MAX_TOKENS,
     fetchImpl: options.fetchImpl,
@@ -1056,6 +1178,7 @@ export async function requestRecordedBreakdown(
 ): Promise<RecordedBreakdown> {
   const provider = getAiProvider(options.providerId)
   const key = requireApiKey(options.key)
+  validateProxy(provider, options.proxyUrl, options.opencodePlan)
 
   const startedAt = Date.now()
   const result = await callModel({
@@ -1063,6 +1186,7 @@ export async function requestRecordedBreakdown(
     model: options.model,
     apiKey: key,
     proxyUrl: options.proxyUrl,
+    opencodePlan: options.opencodePlan,
     systemPrompt: SYSTEM_PROMPT,
     userMessage: `Sentence to analyze:\n${options.sentence}`,
     maxTokens: BREAKDOWN_MAX_TOKENS,
@@ -1081,6 +1205,7 @@ export interface SessionEnrichmentOptions {
   model: string
   key: string
   proxyUrl?: string
+  opencodePlan?: OpenCodePlan
   sentence: string
   natural: string
   chunks: Chunk[]
@@ -1095,6 +1220,7 @@ export async function requestSessionEnrichment(
     options.key,
     'Add an API key in AI settings to add colors and furigana.',
   )
+  validateProxy(provider, options.proxyUrl, options.opencodePlan)
 
   if (!options.natural.trim()) {
     throw new AiRequestError('format', 'This session has no natural translation to color.', {
@@ -1119,6 +1245,7 @@ export async function requestSessionEnrichment(
     model: options.model,
     apiKey: key,
     proxyUrl: options.proxyUrl,
+    opencodePlan: options.opencodePlan,
     systemPrompt: SESSION_ENRICHMENT_PROMPT,
     userMessage: JSON.stringify(payload),
     maxTokens: 2_400,
@@ -1137,7 +1264,7 @@ export async function testProviderConnection(
     'Add an API key in AI settings before testing the connection.',
   )
 
-  validateProxy(provider, options.proxyUrl)
+  validateProxy(provider, options.proxyUrl, options.opencodePlan)
   const startedAt = Date.now()
   try {
     await requestModel({
@@ -1145,6 +1272,7 @@ export async function testProviderConnection(
       model: options.model,
       apiKey: key,
       proxyUrl: options.proxyUrl,
+      opencodePlan: options.opencodePlan,
       systemPrompt: 'Connection test.',
       userMessage: 'Reply with exactly: OK',
       maxTokens: 8,

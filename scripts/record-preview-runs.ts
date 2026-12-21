@@ -3,6 +3,7 @@ import path from 'node:path'
 import { requestRecordedBreakdown } from '../src/lib/ai/breakdown'
 import { SYSTEM_PROMPT_HASH } from '../src/lib/ai/prompt'
 import { getAiProvider, isAiProviderId, type AiProviderId } from '../src/lib/ai/providers'
+import { isOpenCodePlan, type OpenCodePlan } from '../src/lib/ai/bridgeProtocol'
 
 const DEFAULT_SENTENCES = [
   '猫が好きです。',
@@ -38,6 +39,7 @@ Options:
   --file <path>         one sentence per line
   --out <dir>           output directory (default: tmp/preview-runs)
   --proxy <url>         OpenAI-compatible proxy for OpenCode
+  --plan <go|zen>       OpenCode plan when using a custom or built-in bridge (default: go)
   --key-env <name>      env var holding the key
   --timeout <seconds>   per-request deadline (default: 180)
   --resume              skip runs whose JSON already exists
@@ -103,6 +105,11 @@ async function main(): Promise<void> {
   if (provider.requiresProxy && !proxyUrl) {
     throw new Error('Pass --proxy or set OPENCODE_PROXY for the OpenCode provider.')
   }
+  const planOption = option('plan') ?? 'go'
+  if (!isOpenCodePlan(planOption)) {
+    throw new Error('--plan must be "go" or "zen".')
+  }
+  const opencodePlan: OpenCodePlan = planOption
 
   const outDir = path.resolve(option('out') ?? 'tmp/preview-runs')
   const sentences = (await readSentences(option('file'))).slice(0, 10)
@@ -148,6 +155,7 @@ async function main(): Promise<void> {
         model,
         key,
         proxyUrl: proxyUrl || undefined,
+        opencodePlan,
         sentence,
         now,
         timeoutMs: timeoutSeconds * 1000,

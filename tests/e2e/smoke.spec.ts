@@ -202,6 +202,25 @@ async function mockOpenCodeProxy(
   })
 }
 
+async function mockOpenCodeBuiltIn(
+  page: Page,
+  plan: 'go' | 'zen',
+  options: {
+    status?: number
+    body?: unknown
+    onRequest?: (request: Request) => void
+  } = {},
+): Promise<void> {
+  await page.route(`**/opencode/${plan}/v1/chat/completions`, async (route) => {
+    options.onRequest?.(route.request())
+    await route.fulfill({
+      status: options.status ?? 200,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(options.body ?? {}),
+    })
+  })
+}
+
 function collectPageErrors(page: Page): string[] {
   const errors: string[] = []
 
@@ -1678,6 +1697,142 @@ test('OpenCode uses the supplied OpenAI-compatible proxy endpoint', async ({ pag
   expect(model).toBe('deepseek-v4.1-flash')
 
   expect(consoleErrors).toEqual([])
+})
+
+test('OpenCode built-in bridge uses the selected plan, route and request headers', async ({
+  page,
+}) => {
+  const consoleErrors = collectPageErrors(page)
+  let authorization = ''
+  let model = ''
+  let requestUrl = ''
+  let requestId = ''
+  let clientVersion = ''
+
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'zen',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  await mockOpenCodeBuiltIn(page, 'zen', {
+    body: OPENAI_COMPLETION,
+    onRequest: (request) => {
+      requestUrl = request.url()
+      requestId = request.headers()['x-bunkai-request-id'] ?? ''
+      clientVersion = request.headers()['x-bunkai-client-version'] ?? ''
+      authorization = request.headers()['authorization'] ?? ''
+      const body = request.postDataJSON() as { model?: string; max_tokens?: number }
+      model = body.model ?? ''
+    },
+  })
+
+  await page.goto('/')
+  const health = await page.evaluate(async () => {
+    const response = await fetch('/opencode/healthz')
+    return { status: response.status, body: await response.json() }
+  })
+  expect(health).toEqual({
+    status: 200,
+    body: { ok: true, version: '0.2.0', clientVersion: '0.2.0', plans: ['go', 'zen'] },
+  })
+
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill('猫が好きです。')
+  await input.press('Enter')
+
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expect(page.locator('[data-chunk]')).toHaveCount(2)
+  expect(requestUrl).toContain('/opencode/zen/v1/chat/completions')
+  expect(authorization).toBe('Bearer opencode-e2e-secret')
+  expect(clientVersion).toBe('0.2.0')
+  expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+  expect(model).toBe('deepseek-v4.1-flash')
+
+  expect(consoleErrors).toEqual([])
+})
+
+test('OpenCode built-in bridge failure shows an offline-aware error and request id', async ({
+  page,
+}) => {
+  const consoleErrors = collectPageErrors(page)
+  const sentence = '猫が好きです。'
+  await mockClipboard(page)
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  await mockOpenCodeBuiltIn(page, 'go', {
+    status: 502,
+    body: { error: { code: 'upstream-unreachable' } },
+  })
+
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill(sentence)
+  await input.press('Enter')
+
+  const error = page.getByTestId('ai-error')
+  await expect(error).toBeVisible()
+  await expect(error).toContainText('OpenCode is unavailable')
+  await expect(error).toContainText('internet connection')
+  await expect(error).toContainText('Reference:')
+  const errorText = await error.innerText()
+  const reference = /Reference: ([A-Za-z0-9._-]+)\./.exec(errorText)?.[1]
+  expect(reference).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+
+  await error.getByRole('button', { name: 'Copy diagnostics' }).click()
+  const copied = JSON.parse(await copiedText(page)) as Record<string, unknown>
+  expect(copied).toMatchObject({
+    provider: 'opencode',
+    model: 'deepseek-v4.1-flash',
+    kind: 'provider',
+    detail: 'http-502',
+    status: 502,
+    attempts: 1,
+    requestId: reference,
+  })
+  const copiedJson = JSON.stringify(copied)
+  expect(copiedJson).not.toContain(sentence)
+  expect(copiedJson).not.toContain('opencode-e2e-secret')
+
+  expect(consoleErrors.filter((message) => !message.includes('Failed to load resource'))).toEqual(
+    [],
+  )
+})
+
+test('OpenCode settings expose the plan selector and save Zen with a blank proxy', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByLabel('Provider').selectOption('opencode')
+  await expect(drawer.getByLabel('Plan')).toBeVisible()
+  await expect(drawer.getByLabel('Plan')).toHaveValue('go')
+  await expect(drawer.getByLabel('Proxy base URL')).toHaveAttribute(
+    'placeholder',
+    /Built-in bridge/,
+  )
+  await drawer.getByLabel('Plan').selectOption('zen')
+  await drawer.getByLabel('API key').fill('opencode-e2e-secret')
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(drawer).toContainText('Saved in this browser. AI is ready.')
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('bunkai.ai') ?? '{}'))
+  expect(saved).toMatchObject({
+    provider: 'opencode',
+    opencodePlan: 'zen',
+    keys: { opencode: 'opencode-e2e-secret' },
+  })
+  expect((saved as { proxies?: Record<string, string> }).proxies?.opencode).toBeUndefined()
+
+  await drawer.getByRole('button', { name: 'Close settings' }).click()
+  await expect(page.getByTestId('ai-status')).toContainText('AI breakdown via OpenCode')
 })
 
 test('invalid AI keys show an inline error and a manual fallback', async ({ page }) => {

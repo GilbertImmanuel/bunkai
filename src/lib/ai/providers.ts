@@ -2,6 +2,14 @@ export type AiProviderId = 'openrouter' | 'opencode' | 'openai' | 'claude'
 
 export type AiApiStyle = 'openai' | 'anthropic'
 
+export {
+  OPENCODE_PLANS,
+  isOpenCodePlan,
+  openCodePlanLabel,
+  openCodeProxyBasePath,
+  type OpenCodePlan,
+} from './bridgeProtocol'
+
 interface AiProviderBase {
   id: AiProviderId
   label: string
@@ -49,14 +57,14 @@ export const AI_PROVIDERS: AiProvider[] = [
     label: 'OpenCode',
     defaultModel: 'deepseek-v4.1-flash',
     apiStyle: 'openai',
-    maxTokensField: MAX_COMPLETION_TOKENS,
+    maxTokensField: 'max_tokens',
     supportsJsonMode: true,
     endpoint: '',
     requiresProxy: true,
-    proxyPlaceholder: 'http://127.0.0.1:8787/v1/',
+    proxyPlaceholder: 'Built-in bridge, or http://127.0.0.1:8787/go/v1',
     keyPlaceholder: 'OpenCode Console API key',
     keyUrl: 'https://opencode.ai/console',
-    note: 'OpenCode blocks direct browser calls. Use your own OpenAI-compatible proxy endpoint.',
+    note: 'OpenCode Go and Zen block direct browser calls. Bunkai bridges them locally when you run bun run dev or bun run preview; a static-hosted copy needs bun run proxy.',
   },
   {
     id: 'openai',

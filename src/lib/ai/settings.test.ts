@@ -68,7 +68,7 @@ describe('AI settings', () => {
     expect(writeAiSettings(defaultAiSettings())).toBe(false)
   })
 
-  it('validates settings and requires a proxy for OpenCode', () => {
+  it('validates settings and configures OpenCode with a key only', () => {
     localStorage.setItem(
       AI_SETTINGS_KEY,
       JSON.stringify({
@@ -81,12 +81,24 @@ describe('AI settings', () => {
 
     const settings = readAiSettings()
     expect(settings.provider).toBe('openrouter')
+    expect(settings.opencodePlan).toBe('go')
     expect(settings.keys).toEqual({ opencode: 'opencode-test', unknown: 'ignored' })
     expect(settings.models).toEqual({ opencode: 'custom-model' })
-    expect(isProviderConfigured(settings, 'opencode')).toBe(false)
-
-    settings.proxies.opencode = 'http://127.0.0.1:8787/v1/chat/completions'
     expect(isProviderConfigured(settings, 'opencode')).toBe(true)
+  })
+
+  it('keeps a valid OpenCode plan and falls back from an invalid one', () => {
+    localStorage.setItem(
+      AI_SETTINGS_KEY,
+      JSON.stringify({ ...defaultAiSettings(), opencodePlan: 'zen' }),
+    )
+    expect(readAiSettings().opencodePlan).toBe('zen')
+
+    localStorage.setItem(
+      AI_SETTINGS_KEY,
+      JSON.stringify({ ...defaultAiSettings(), opencodePlan: 'enterprise' }),
+    )
+    expect(readAiSettings().opencodePlan).toBe('go')
   })
 
   it('migrates an unversioned v0.1.0 record and keeps retired provider ids', () => {

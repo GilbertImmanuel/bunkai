@@ -1,4 +1,5 @@
 import { getAiProvider, isAiProviderId, type AiProviderId } from './providers'
+import { isOpenCodePlan, type OpenCodePlan } from './bridgeProtocol'
 
 export const AI_SETTINGS_KEY = 'bunkai.ai'
 
@@ -16,6 +17,7 @@ export type AiSettingsMap = Record<string, string>
 export interface AiSettings {
   schema: typeof AI_SETTINGS_SCHEMA
   provider: AiProviderId
+  opencodePlan: OpenCodePlan
   keys: AiSettingsMap
   models: AiSettingsMap
   proxies: AiSettingsMap
@@ -25,6 +27,7 @@ export function defaultAiSettings(): AiSettings {
   return {
     schema: AI_SETTINGS_SCHEMA,
     provider: 'openrouter',
+    opencodePlan: 'go',
     keys: {},
     models: {},
     proxies: {},
@@ -55,6 +58,7 @@ export function migrateSettings(value: unknown): AiSettings {
   return {
     schema: AI_SETTINGS_SCHEMA,
     provider: isAiProviderId(raw.provider) ? raw.provider : 'openrouter',
+    opencodePlan: isOpenCodePlan(raw.opencodePlan) ? raw.opencodePlan : 'go',
     keys: stringMap(raw.keys),
     models: stringMap(raw.models),
     proxies: stringMap(raw.proxies),
@@ -77,7 +81,10 @@ export function writeAiSettings(settings: AiSettings): boolean {
   if (typeof localStorage === 'undefined') return false
 
   try {
-    localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify({ ...settings, schema: AI_SETTINGS_SCHEMA }))
+    localStorage.setItem(
+      AI_SETTINGS_KEY,
+      JSON.stringify({ ...settings, schema: AI_SETTINGS_SCHEMA }),
+    )
     return true
   } catch {
     // AI settings are best-effort. The app still works in sample mode.
@@ -98,11 +105,7 @@ export function hasKeyFor(settings: AiSettings, providerId: AiProviderId): boole
 }
 
 export function isProviderConfigured(settings: AiSettings, providerId: AiProviderId): boolean {
-  const provider = getAiProvider(providerId)
-  return (
-    hasKeyFor(settings, providerId) &&
-    (!provider.requiresProxy || Boolean(proxyFor(settings, providerId)))
-  )
+  return hasKeyFor(settings, providerId)
 }
 
 export function isActiveConfigured(settings: AiSettings): boolean {

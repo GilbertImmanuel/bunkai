@@ -7,6 +7,7 @@ export interface DiagnosticRecord {
   model: string
   kind: AiErrorKind
   detail?: string
+  requestId?: string
   status?: number
   attempts: number
   attemptMs: number[]
@@ -92,6 +93,8 @@ export function buildDiagnosticRecord(input: DiagnosticInput): DiagnosticRecord 
     attemptMs,
     userAgent: userAgent.slice(0, 300),
   }
+  const requestId = safeToken(aiError?.requestId)
+  if (requestId !== undefined) record.requestId = requestId
   if (status !== undefined) record.status = status
   if (responseBytes !== undefined) record.responseBytes = responseBytes
   if (truncated !== undefined) record.truncated = truncated

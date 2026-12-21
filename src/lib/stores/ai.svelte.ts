@@ -8,6 +8,7 @@ import {
   testProviderConnection,
 } from '../ai/breakdown'
 import { getAiProvider, isAiProviderId, type AiProvider, type AiProviderId } from '../ai/providers'
+import { isOpenCodePlan, type OpenCodePlan } from '../ai/bridgeProtocol'
 import {
   activeModelFor,
   hasKeyFor,
@@ -58,9 +59,8 @@ export function activeAiReady(): boolean {
   return isActiveConfigured(aiState.settings)
 }
 
-export function activeAiMissingProxy(): boolean {
-  const provider = activeProvider()
-  return provider.requiresProxy && hasKeyFor(aiState.settings, provider.id) && !activeProxy()
+export function activeOpenCodePlan(): OpenCodePlan {
+  return aiState.settings.opencodePlan
 }
 
 export function hasStoredKey(providerId: AiProviderId): boolean {
@@ -93,6 +93,7 @@ export interface SaveAiPreferencesInput {
   model: string
   key: string
   proxy: string
+  opencodePlan?: OpenCodePlan
 }
 
 export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteResult {
@@ -102,6 +103,9 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
 
   const provider = getAiProvider(input.provider)
   const key = input.key.trim()
+  const plan = isOpenCodePlan(input.opencodePlan)
+    ? input.opencodePlan
+    : aiState.settings.opencodePlan
 
   let proxy = input.proxy.trim()
   if (provider.requiresProxy && proxy) {
@@ -113,6 +117,7 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
   }
 
   aiState.settings.provider = provider.id
+  aiState.settings.opencodePlan = plan
   aiState.settings.models[provider.id] = input.model.trim() || provider.defaultModel
 
   if (key) aiState.settings.keys[provider.id] = key
@@ -180,15 +185,12 @@ export async function generateWithAi(sentence: string): Promise<Session> {
   }
 
   const proxyUrl = activeProxy()
-  if (provider.requiresProxy && !proxyUrl) {
-    throw new AiRequestError('missing-proxy', 'OpenCode needs a proxy endpoint in AI settings.')
-  }
-
   return requestBreakdown({
     providerId: provider.id,
     model: activeModel(),
     key,
     proxyUrl,
+    opencodePlan: activeOpenCodePlan(),
     sentence,
   })
 }
@@ -204,15 +206,12 @@ export async function enrichSession(session: Session): Promise<Session> {
   }
 
   const proxyUrl = activeProxy()
-  if (provider.requiresProxy && !proxyUrl) {
-    throw new AiRequestError('missing-proxy', 'OpenCode needs a proxy endpoint in AI settings.')
-  }
-
   const enrichment = await requestSessionEnrichment({
     providerId: provider.id,
     model: activeModel(),
     key,
     proxyUrl,
+    opencodePlan: activeOpenCodePlan(),
     sentence: session.sentence,
     natural: session.natural,
     chunks: session.chunks,
@@ -233,6 +232,7 @@ export interface TestAiConnectionInput {
   model: string
   key: string
   proxy: string
+  opencodePlan?: OpenCodePlan
 }
 
 export async function testAiConnection(input: TestAiConnectionInput): Promise<void> {
@@ -246,17 +246,13 @@ export async function testAiConnection(input: TestAiConnectionInput): Promise<vo
   }
 
   const proxyUrl = input.proxy.trim() || aiState.settings.proxies[provider.id]?.trim() || ''
-  if (provider.requiresProxy && !proxyUrl) {
-    throw new AiRequestError(
-      'missing-proxy',
-      'Add an OpenCode proxy endpoint before testing the connection.',
-    )
-  }
-
   await testProviderConnection({
     providerId: provider.id,
     model: input.model.trim() || provider.defaultModel,
     key,
     proxyUrl,
+    opencodePlan: isOpenCodePlan(input.opencodePlan)
+      ? input.opencodePlan
+      : aiState.settings.opencodePlan,
   })
 }
