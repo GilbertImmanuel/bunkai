@@ -98,6 +98,7 @@
   })
 
   onDestroy(() => {
+    testToken += 1
     if (returnFocus?.isConnected) returnFocus.focus()
   })
 

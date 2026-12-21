@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import { BUNKAI_CLIENT_VERSION } from '../../src/lib/ai/bridgeProtocol.ts'
-import { handleBridgeRequest, PROXY_VERSION } from './core.ts'
+import { BUNKAI_CLIENT_VERSION, CLIENT_VERSION_HEADER } from '../../src/lib/ai/bridgeProtocol.ts'
+import { bridgeRequestId, handleBridgeRequest, logBridgeRequest, PROXY_VERSION } from './core.ts'
 
 const BRIDGE_PREFIX = '/opencode'
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -42,7 +42,14 @@ function isSameOrigin(req: IncomingMessage, origin: string, hostHeader: string):
   }
 }
 
-function reject(res: ServerResponse, status: number, code: string): void {
+function reject(
+  req: IncomingMessage,
+  res: ServerResponse,
+  status: number,
+  code: string,
+  pathname: string,
+  log: (line: string) => void,
+): void {
   if (res.writableEnded || res.destroyed) return
   const body = JSON.stringify({ error: { code } })
   res.statusCode = status
@@ -52,9 +59,22 @@ function reject(res: ServerResponse, status: number, code: string): void {
   res.setHeader('x-bunkai-bridge', '1')
   res.setHeader('x-bunkai-bridge-error', code)
   res.end(body)
+  logBridgeRequest(
+    { log },
+    {
+      method: (req.method ?? 'GET').toUpperCase(),
+      pathname,
+      status,
+      requestId: bridgeRequestId(req),
+      clientVersion: headerText(req, CLIENT_VERSION_HEADER).trim().slice(0, 64),
+    },
+  )
 }
 
-export function createOpenCodeBridgeMiddleware(): Middleware {
+export function createOpenCodeBridgeMiddleware(
+  options: { log?: (line: string) => void } = {},
+): Middleware {
+  const log = options.log ?? ((line: string) => console.log(line))
   return (req, res, next) => {
     const rawUrl = req.url ?? '/'
     let url: URL
@@ -72,13 +92,13 @@ export function createOpenCodeBridgeMiddleware(): Middleware {
     const hostHeader = headerText(req, 'host')
     const hostname = hostnameOf(hostHeader)
     if (!isLoopbackRemote(req) || !hostname || !LOOPBACK_HOSTS.has(hostname)) {
-      reject(res, 403, 'forbidden-host')
+      reject(req, res, 403, 'forbidden-host', url.pathname, log)
       return
     }
 
     const origin = headerText(req, 'origin')
     if (origin && !isSameOrigin(req, origin, hostHeader)) {
-      reject(res, 403, 'forbidden-origin')
+      reject(req, res, 403, 'forbidden-origin', url.pathname, log)
       return
     }
 
@@ -86,9 +106,9 @@ export function createOpenCodeBridgeMiddleware(): Middleware {
     void handleBridgeRequest(req, res, pathname, {
       expectedClientVersion: BUNKAI_CLIENT_VERSION,
       proxyVersion: PROXY_VERSION,
-      log: (line) => console.log(line),
+      log,
     }).catch(() => {
-      reject(res, 500, 'bridge-error')
+      reject(req, res, 500, 'bridge-error', url.pathname, log)
     })
   }
 }

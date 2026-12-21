@@ -1907,6 +1907,43 @@ test('OpenCode test connection uses the built-in route after a saved proxy is cl
   expect(requestUrl).toContain('/opencode/go/v1/chat/completions')
 })
 
+test('closing settings during a delayed connection test discards stale diagnostics', async ({
+  page,
+}) => {
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  await mockOpenCodeBuiltIn(page, 'go', {
+    status: 502,
+    body: { error: { code: 'upstream-unreachable' } },
+    bridgeError: 'upstream-unreachable',
+    delayMs: 350,
+  })
+
+  await page.goto('/')
+  const readRecordCount = (): Promise<number> =>
+    page.evaluate(async () => {
+      const load = new Function(
+        'return import("/src/lib/stores/diagnostics.svelte.ts")',
+      ) as () => Promise<{ diagnosticsState: { records: unknown[] } }>
+      const module = await load()
+      return module.diagnosticsState.records.length
+    })
+  const before = await readRecordCount()
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await expect(drawer).toContainText('Testing OpenCode')
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  await page.waitForTimeout(500)
+  expect(await readRecordCount()).toBe(before)
+})
+
 test('invalid AI keys show an inline error and a manual fallback', async ({ page }) => {
   const consoleErrors = collectPageErrors(page)
   const secret = 'sk-or-v1-invalid-secret'

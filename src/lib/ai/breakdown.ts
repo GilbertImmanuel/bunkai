@@ -13,7 +13,6 @@ import {
   BUNKAI_CLIENT_VERSION,
   CLIENT_VERSION_HEADER,
   REQUEST_ID_HEADER,
-  alignOpenCodeProxyPlan,
   isOpenCodePlan,
   openCodeProxyBasePath,
   type OpenCodePlan,
@@ -153,13 +152,14 @@ interface CallModelResult {
 
 type ModelBodyResult = Omit<CallModelResult, 'requestId'>
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+const CSP_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
+const LOOPBACK_PAGE_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 
 function isLoopbackOrigin(origin: string): boolean {
   try {
     const url = new URL(origin)
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
-    return LOOPBACK_HOSTS.has(url.hostname)
+    return LOOPBACK_PAGE_HOSTS.has(url.hostname)
   } catch {
     return false
   }
@@ -175,7 +175,7 @@ function invalidProxy(message: string): AiRequestError {
  * credentials, protocol-relative URLs, query strings, and fragments are
  * rejected.
  */
-export function normalizeProxyEndpoint(proxy: string): string {
+export function normalizeProxyEndpoint(proxy: string, opencodePlan?: OpenCodePlan): string {
   const trimmed = proxy.trim()
   if (!trimmed) {
     throw new AiRequestError('missing-proxy', 'OpenCode needs a proxy endpoint in AI settings.', {
@@ -187,6 +187,11 @@ export function normalizeProxyEndpoint(proxy: string): string {
     throw invalidProxy(
       'Use the built-in bridge, an HTTP proxy on localhost, or a same-origin proxy.',
     )
+  }
+
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+  if (!hasScheme && !trimmed.startsWith('/')) {
+    throw invalidProxy('The OpenCode proxy endpoint is not a valid URL.')
   }
 
   const base = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
@@ -201,7 +206,7 @@ export function normalizeProxyEndpoint(proxy: string): string {
     throw invalidProxy('The proxy URL must not include a username or password.')
   }
 
-  const isLoopback = url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname)
+  const isLoopback = url.protocol === 'http:' && CSP_LOOPBACK_HOSTS.has(url.hostname)
   const isSameOrigin = typeof window !== 'undefined' && url.origin === window.location.origin
   if (!isLoopback && !isSameOrigin) {
     throw invalidProxy(
@@ -216,8 +221,13 @@ export function normalizeProxyEndpoint(proxy: string): string {
   let path = url.pathname.replace(/\/+$/, '')
   if (!path) {
     path = '/v1/chat/completions'
-  } else if (!path.endsWith('/chat/completions')) {
-    path = `${path}/chat/completions`
+  } else {
+    if (isOpenCodePlan(opencodePlan)) {
+      path = path.replace(/\/(go|zen)\/v1(?=\/|$)/, `/${opencodePlan}/v1`)
+    }
+    if (!path.endsWith('/chat/completions')) {
+      path = `${path}/chat/completions`
+    }
   }
 
   url.pathname = path
@@ -477,8 +487,8 @@ function resolveProxyEndpoint(
   if (!provider.requiresProxy) return { endpoint: provider.endpoint, builtIn: false }
 
   const plan = isOpenCodePlan(opencodePlan) ? opencodePlan : 'go'
-  const trimmed = alignOpenCodeProxyPlan(proxyUrl ?? '', plan)
-  if (trimmed) return { endpoint: normalizeProxyEndpoint(trimmed), builtIn: false }
+  const trimmed = (proxyUrl ?? '').trim()
+  if (trimmed) return { endpoint: normalizeProxyEndpoint(trimmed, plan), builtIn: false }
 
   if (typeof window === 'undefined' || !window.location?.origin) {
     throw new AiRequestError('missing-proxy', 'OpenCode needs a proxy endpoint in AI settings.', {

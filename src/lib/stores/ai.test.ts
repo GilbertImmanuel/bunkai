@@ -145,6 +145,35 @@ describe('AI settings store', () => {
     expect(originalGetItem(AI_SETTINGS_KEY)).toBeNull()
   })
 
+  it('rolls back storage when saved data is silently dropped or stale', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+    expect(
+      store.saveAiPreferences({
+        provider: 'openrouter',
+        model: 'openrouter/auto',
+        key: 'sk-or-old',
+        proxy: '',
+      }).persisted,
+    ).toBe(true)
+    const before = structuredClone(store.aiState.settings)
+    const rawBefore = storage.getItem(AI_SETTINGS_KEY)
+    storage.setItem = () => {}
+
+    const result = store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'oc-new',
+      proxy: '',
+      opencodePlan: 'zen',
+    })
+
+    expect(result.persisted).toBe(false)
+    expect(store.aiState.settings).toEqual(before)
+    expect(storage.getItem(AI_SETTINGS_KEY)).toBe(rawBefore)
+  })
+
   it('does not remove a key from memory when a storage write fails', async () => {
     const storage = new MemoryStorage()
     vi.stubGlobal('localStorage', storage)

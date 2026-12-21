@@ -659,6 +659,22 @@ describe('AI provider requests', () => {
     )
   })
 
+  it('aligns canonicalized lane paths and rejects scheme-less or IPv6 custom proxies', () => {
+    expect(normalizeProxyEndpoint('http://127.0.0.1:8787/go/./v1', 'zen')).toBe(
+      'http://127.0.0.1:8787/zen/v1/chat/completions',
+    )
+    expect(normalizeProxyEndpoint('http://127.0.0.1:8787\\go\\v1', 'zen')).toBe(
+      'http://127.0.0.1:8787/zen/v1/chat/completions',
+    )
+    expect(() => normalizeProxyEndpoint('http://127.0.0.1:8787/v1?x=/go/v1', 'zen')).toThrowError(
+      /query string/,
+    )
+    expect(() => normalizeProxyEndpoint('127.0.0.1:8787/go/v1')).toThrowError(/not a valid URL/)
+    expect(() => normalizeProxyEndpoint('http://[::1]:8787/go/v1')).toThrowError(
+      /localhost|same-origin/,
+    )
+  })
+
   it('accepts a same-origin proxy path when running in a browser', () => {
     vi.stubGlobal('window', { location: { origin: 'https://app.example' } })
     try {

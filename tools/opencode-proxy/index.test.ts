@@ -412,7 +412,7 @@ describe('OpenCode bridge routes', () => {
   })
 
   it('rejects a malformed request target without crashing', async () => {
-    const { options } = captureOptions()
+    const { options, logs } = captureOptions()
     const base = await startBridge(options)
     const port = Number(new URL(base).port)
     const response = await new Promise<string>((resolve, reject) => {
@@ -431,6 +431,8 @@ describe('OpenCode bridge routes', () => {
     })
     expect(response).toMatch(/^HTTP\/1\.1 400/)
     expect(response).toContain('invalid-url')
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toContain('POST invalid-url 400')
   })
 
   it('returns one sanitized log line even when the request id is missing or invalid', async () => {
@@ -547,8 +549,8 @@ describe('OpenCode bridge handler entry point', () => {
 })
 
 describe('Vite local bridge middleware', () => {
-  async function startMiddleware(): Promise<string> {
-    const middleware = createOpenCodeBridgeMiddleware()
+  async function startMiddleware(options: { log?: (line: string) => void } = {}): Promise<string> {
+    const middleware = createOpenCodeBridgeMiddleware(options)
     const server = createServer((req, res) => {
       middleware(req, res, () => {
         res.statusCode = 404
@@ -570,44 +572,44 @@ describe('Vite local bridge middleware', () => {
   })
 
   it('serves health on the /opencode prefix and leaves other paths to Vite', async () => {
-    const base = await startMiddleware()
-    const originalLog = console.log
-    console.log = () => {}
-    try {
-      const health = await fetch(`${base}/opencode/healthz`)
-      expect(health.status).toBe(200)
-      expect(health.headers.get('x-bunkai-bridge')).toBe('1')
-      expect(await health.json()).toMatchObject({ ok: true, plans: ['go', 'zen'] })
+    const logs: string[] = []
+    const base = await startMiddleware({ log: (line) => logs.push(line) })
+    const health = await fetch(`${base}/opencode/healthz`)
+    expect(health.status).toBe(200)
+    expect(health.headers.get('x-bunkai-bridge')).toBe('1')
+    expect(await health.json()).toMatchObject({ ok: true, plans: ['go', 'zen'] })
 
-      const invalidJson = await fetch(`${base}/opencode/go/v1/chat/completions`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{',
-      })
-      expect(invalidJson.status).toBe(400)
-      expect(invalidJson.headers.get('x-bunkai-bridge')).toBe('1')
-      expect(invalidJson.headers.get('x-bunkai-bridge-error')).toBe('invalid-json')
-      expect(await invalidJson.json()).toEqual({ error: { code: 'invalid-json' } })
+    const invalidJson = await fetch(`${base}/opencode/go/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{',
+    })
+    expect(invalidJson.status).toBe(400)
+    expect(invalidJson.headers.get('x-bunkai-bridge')).toBe('1')
+    expect(invalidJson.headers.get('x-bunkai-bridge-error')).toBe('invalid-json')
+    expect(await invalidJson.json()).toEqual({ error: { code: 'invalid-json' } })
 
-      const other = await fetch(`${base}/healthz`)
-      expect(other.status).toBe(404)
-      expect(await other.text()).toBe('next')
-    } finally {
-      console.log = originalLog
-    }
+    const other = await fetch(`${base}/healthz`)
+    expect(other.status).toBe(404)
+    expect(await other.text()).toBe('next')
+    expect(logs).toHaveLength(2)
+    expect(logs[1]).toContain('POST /go/v1/chat/completions 400')
   })
 
   it('rejects foreign origins, scheme mismatches and non-loopback Host headers', async () => {
-    const base = await startMiddleware()
+    const logs: string[] = []
+    const base = await startMiddleware({ log: (line) => logs.push(line) })
     const port = Number(new URL(base).port)
 
     const foreignOrigin = await fetch(`${base}/opencode/healthz`, {
-      headers: { origin: 'https://evil.example' },
+      headers: { origin: 'https://evil.example', 'x-bunkai-request-id': 'req-guard-1' },
     })
     expect(foreignOrigin.status).toBe(403)
     expect(foreignOrigin.headers.get('x-bunkai-bridge')).toBe('1')
     expect(foreignOrigin.headers.get('x-bunkai-bridge-error')).toBe('forbidden-origin')
     expect(await foreignOrigin.json()).toEqual({ error: { code: 'forbidden-origin' } })
+    expect(logs.at(-1)).toContain('GET /opencode/healthz 403')
+    expect(logs.at(-1)).toContain('request=req-guard-1')
 
     const schemeMismatch = await fetch(`${base}/opencode/healthz`, {
       headers: { origin: `https://${BRIDGE_HOST}:${port}` },

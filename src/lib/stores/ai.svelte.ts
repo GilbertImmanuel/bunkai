@@ -8,7 +8,7 @@ import {
   testProviderConnection,
 } from '../ai/breakdown'
 import { getAiProvider, isAiProviderId, type AiProvider, type AiProviderId } from '../ai/providers'
-import { alignOpenCodeProxyPlan, isOpenCodePlan, type OpenCodePlan } from '../ai/bridgeProtocol'
+import { isOpenCodePlan, type OpenCodePlan } from '../ai/bridgeProtocol'
 import {
   AI_SETTINGS_KEY,
   activeModelFor,
@@ -96,6 +96,23 @@ function cloneSettings(settings: AiSettings): AiSettings {
   }
 }
 
+function sameStringMap(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && a[key] === b[key])
+}
+
+function sameSettings(a: AiSettings, b: AiSettings): boolean {
+  return (
+    a.schema === b.schema &&
+    a.provider === b.provider &&
+    a.opencodePlan === b.opencodePlan &&
+    sameStringMap(a.keys, b.keys) &&
+    sameStringMap(a.models, b.models) &&
+    sameStringMap(a.proxies, b.proxies)
+  )
+}
+
 function rawSettingsValue(): string | null {
   if (typeof localStorage === 'undefined') return null
   try {
@@ -136,10 +153,10 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
 
   let proxy = ''
   if (provider.requiresProxy) {
-    proxy = alignOpenCodeProxyPlan(input.proxy, plan)
+    proxy = input.proxy.trim()
     if (proxy) {
       try {
-        proxy = normalizeProxyEndpoint(proxy)
+        proxy = normalizeProxyEndpoint(proxy, plan)
       } catch (error) {
         return { persisted: false, error: aiErrorMessage(error) }
       }
@@ -165,18 +182,23 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
   }
 
   const stored = readAiSettings()
-  if (key && !hasKeyFor(stored, provider.id)) {
+  if (!sameSettings(stored, candidate)) {
     restoreRawSettings(previousRaw)
-    return {
-      persisted: false,
-      error: 'The API key could not be saved in this browser. Check site storage permissions.',
+    if (key && stored.keys[provider.id] !== key) {
+      return {
+        persisted: false,
+        error: 'The API key could not be saved in this browser. Check site storage permissions.',
+      }
     }
-  }
-  if (provider.requiresProxy && proxy && proxyFor(stored, provider.id) !== proxy) {
-    restoreRawSettings(previousRaw)
+    if (provider.requiresProxy && stored.proxies[provider.id] !== candidate.proxies[provider.id]) {
+      return {
+        persisted: false,
+        error: 'The proxy endpoint could not be saved in this browser.',
+      }
+    }
     return {
       persisted: false,
-      error: 'The proxy endpoint could not be saved in this browser.',
+      error: 'Settings could not be saved in this browser. Check site storage permissions.',
     }
   }
 
@@ -196,7 +218,7 @@ export function removeStoredKey(providerId: AiProviderId): SettingsWriteResult {
     }
   }
 
-  if (hasKeyFor(readAiSettings(), providerId)) {
+  if (!sameSettings(readAiSettings(), candidate)) {
     restoreRawSettings(previousRaw)
     return {
       persisted: false,
@@ -282,7 +304,7 @@ export async function testAiConnection(input: TestAiConnectionInput): Promise<vo
   const plan = isOpenCodePlan(input.opencodePlan)
     ? input.opencodePlan
     : aiState.settings.opencodePlan
-  const proxyUrl = provider.requiresProxy ? alignOpenCodeProxyPlan(input.proxy, plan) : ''
+  const proxyUrl = provider.requiresProxy ? input.proxy.trim() : ''
   await testProviderConnection({
     providerId: provider.id,
     model: input.model.trim() || provider.defaultModel,

@@ -101,6 +101,24 @@ function errorCodeOf(body: unknown): string | undefined {
   return error.code.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || undefined
 }
 
+export function bridgeRequestId(req: IncomingMessage): string {
+  return requestIdFromHeader(req)
+}
+
+export function logBridgeRequest(
+  options: BridgeOptions,
+  input: {
+    method: string
+    pathname: string
+    status: number
+    model?: string
+    requestId: string
+    clientVersion?: string
+  },
+): void {
+  logRequest(options, input)
+}
+
 function sendJson(res: ServerResponse, status: number, body: unknown): boolean {
   if (res.writableEnded || res.destroyed) return false
   const text = JSON.stringify(body)
@@ -501,8 +519,18 @@ export function createBridgeServer(options: BridgeOptions = {}): Server {
     try {
       url = new URL(req.url ?? '/', `http://${BRIDGE_HOST}`)
     } catch {
+      const method = (req.method ?? 'GET').toUpperCase()
+      const requestId = requestIdFromHeader(req)
+      const clientVersion = headerString(req, CLIENT_VERSION_HEADER).trim().slice(0, 64)
       res.setHeader('x-bunkai-bridge', '1')
       sendJson(res, 400, errorBody('invalid-url'))
+      logRequest(options, {
+        method,
+        pathname: 'invalid-url',
+        status: 400,
+        requestId,
+        clientVersion,
+      })
       return
     }
     handleBridgeRequest(req, res, url.pathname, options).catch(() => {
