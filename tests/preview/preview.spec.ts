@@ -23,7 +23,14 @@ test('loads the recorded workspace, switches runs, and toggles raw output', asyn
   await expect(page).toHaveURL(/\?s=run-01$/)
   await expect(page.locator('input[type="password"]')).toHaveCount(0)
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(0)
-  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0)
+  expect(
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
+  ).toBe(0)
+  const health = await page.evaluate(async () => {
+    const response = await fetch('/opencode/healthz')
+    return { status: response.status, text: await response.text() }
+  })
+  expect(health.text).not.toContain('clientVersion')
 
   await page.locator('.sample-item').nth(2).click()
   await expect(page).toHaveURL(/\?s=run-03$/)
@@ -82,9 +89,7 @@ test('fresh incognito context leaves no app storage or service worker', async ({
   const storage = await page.evaluate(async () => ({
     local: localStorage.length,
     session: sessionStorage.length,
-    databases: typeof indexedDB.databases === 'function'
-      ? (await indexedDB.databases()).length
-      : 0,
+    databases: typeof indexedDB.databases === 'function' ? (await indexedDB.databases()).length : 0,
     serviceWorkers: (await navigator.serviceWorker.getRegistrations()).length,
     manifest: Boolean(document.querySelector('link[rel="manifest"]')),
   }))
@@ -98,7 +103,9 @@ test('fresh incognito context leaves no app storage or service worker', async ({
   })
   expect(await context.cookies()).toEqual([])
   expect(requests.filter((url) => FORBIDDEN_HOST.test(url))).toEqual([])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true)
 
   await context.close()
 })

@@ -1,6 +1,7 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { openCodeBridgePlugin } from './tools/opencode-proxy/vitePlugin.ts'
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -61,6 +62,7 @@ export default defineConfig(({ mode }) => {
       : [
           svelte(),
           cspPlugin(),
+          openCodeBridgePlugin(),
           VitePWA({
             registerType: 'prompt',
             injectRegister: null,

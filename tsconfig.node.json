@@ -25,6 +25,7 @@
     "playwright.config.ts",
     "playwright.preview.config.ts",
     "playwright.pwa.config.ts",
-    "pwa-assets.config.ts"
+    "pwa-assets.config.ts",
+    "tools/**/*.ts"
   ]
 }
