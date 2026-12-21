@@ -2,7 +2,7 @@
 
 ## Upcoming – v0.2.0 (in progress)
 
-Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md).
+Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md). Stages 0 to 4 are complete on `stage-4-ai` (code head `cd16291` pushed to `origin/stage-4-ai`; not merged); Stage 5 OpenCode bridge and Stage 6 release remain.
 
 When released, v0.2.0 will change the layout to work from 360px, publish a keyless preview
 at a separate origin, version settings and backups, add one repair attempt and a copyable

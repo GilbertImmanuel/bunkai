@@ -134,6 +134,7 @@ Use `^` ranges and commit `bun.lock`. These are the known latest versions at doc
 | `vitest`                        | `^5.0.5`          | Unit tests                            |
 | `@playwright/test`              | `^1.64.1`         | E2E/visual                            |
 | `idb-keyval`                    | `^6.3.0`          | IndexedDB                             |
+| `zod`                           | `^4.6.7`          | Schemas (Zod Mini runtime)            |
 | `@fontsource/shippori-mincho`   | `^5.3.0`          | Japanese                              |
 | `@fontsource/vollkorn`          | `^5.3.0`          | English reading                       |
 | `@fontsource/ia-writer-quattro` | `^5.3.0`          | UI                                    |
@@ -364,7 +365,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 3 complete, merged to `main`, and live at https://bunkai-preview.gilbertimmanuel13.workers.dev (Worker static assets); 10 recorded runs, app-shaped workspace, raw Receipt toggle, preview e2e; run-07 content re-record pending; Stage 4 next |
+| 10 v0.2.0    | Stage 4 complete on `stage-4-ai` (code head `cd16291` pushed to `origin/stage-4-ai`, 18 commits ahead of `main`, not merged; docs checkpoint on top); 251 unit, 82 e2e, 4 preview e2e, 2 PWA pass — schema/limits, prompt, single transport, repair/budget, diagnostics/button; Stage 3 preview live at https://bunkai-preview.gilbertimmanuel13.workers.dev; run-07 re-record pending; Stage 5 OpenCode probe/bridge next |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -388,6 +389,7 @@ node scripts/assert-preview-bundle.mjs
 Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests, and
 the production build pass. Run the two browser suites sequentially.
 v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 app e2e, 4 preview e2e, 2 PWA, `build:preview` 0 forbidden hits.
+v0.2 `stage-4-ai` (`cd16291`): `check`, `lint`, 251 unit, 82 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 290.96 kB raw / 97.01 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
 
 Accessibility checks:
 

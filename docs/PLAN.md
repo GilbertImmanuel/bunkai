@@ -513,7 +513,7 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 
 **Goal:** Ship v0.2.0 as defined in `docs/designs/bunkai-v0.2.0.md`. Responsive layout from 360px, a keyless preview on a separate origin, a two-object validation boundary, one AI transport pipeline, diagnostics, versioned storage, and the OpenCode loopback bridge.
 
-**Status:** Stage 3 is complete, merged to `main` (code `4092773`), and live at https://bunkai-preview.gilbertimmanuel13.workers.dev as a Cloudflare Worker with static assets. Run-07 content re-record (`辞めた方がましだ`) is pending. Stage 4, the AI layer, is next. Device checks deferred.
+**Status:** Stage 3 is complete, merged to `main` (code `4092773`), and live at https://bunkai-preview.gilbertimmanuel13.workers.dev as a Cloudflare Worker with static assets. Stage 4 (AI layer) is complete on `stage-4-ai` (code head `cd16291` pushed to `origin/stage-4-ai`, 18 code commits ahead of `main` `33c76cd`, not merged; docs checkpoint on top). Run-07 content re-record (`辞めた方がましだ`) is pending. Stage 5, the OpenCode probe and loopback bridge, is next. Device checks deferred.
 
 ### Tasks
 
@@ -521,8 +521,8 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 - [x] Stage 1: versioned settings, tolerant backups, quarantine, loud history read.
 - [x] Stage 2: phone surfaces, `viewport.ts`, touch targets, narrow map.
 - [x] Stage 3: recorded runs, `preview.html`/`main.preview.ts`, workspace shell, raw Receipt toggle, `dist-preview`, bundle assertion, preview e2e, live Cloudflare Worker with static assets.
-- [ ] Stage 4: schema module, `callModel`, token caps, repair retry, diagnostics.
-- [ ] Stage 5: OpenCode probe, bridge, error copy.
+- [x] Stage 4: `zod/mini` schema module and `limits.ts`, prompt module and hash, one `callModel`/`requestModel` transport with token caps/usage/finish reason, strict parser and repair logging, retry matrix and 75s budget, error metadata/blocked mapping, in-memory diagnostics ring, `DiagnosticsButton` and Home/Settings wiring.
+- [ ] Stage 5: OpenCode CORS/PNA probe, loopback bridge, provider/error copy, client version/request id.
 - [ ] Stage 6: full suite, Lighthouse, release notes, tag v0.2.0.
 
 ### Acceptance criteria

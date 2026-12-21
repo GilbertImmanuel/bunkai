@@ -10,17 +10,17 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 3 complete and merged to main; Stage 4 AI layer next** |
-| Phase status    | **Stage 3 complete 2026-12-15 (live Worker, merged to main)**; run-07 content re-record pending; Stage 4 next; device checks deferred |
-| Last updated    | 2026-12-15                                                         |
+| Current phase   | **v0.2.0 Stage 4 AI layer complete on `stage-4-ai`; Stage 5 next** |
+| Phase status    | **Stage 4 complete 2026-12-21 on `stage-4-ai` (code head `cd16291` pushed to `origin/stage-4-ai`; docs checkpoint ahead locally; not merged)**; run-07 content re-record pending; Stage 5 OpenCode next; device checks deferred |
+| Last updated    | 2026-12-21                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
-| Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3                      |
+| Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3 + Zod 4.6.7         |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `main` (fast-forward merge of `stage-3-preview`); code `4092773`   |
+| Source          | `stage-4-ai`; `origin/stage-4-ai` at `cd16291`; docs checkpoint ahead locally; `main` `33c76cd`; not merged |
 | Distribution    | App: `bun run build && bun run preview`. Preview: https://bunkai-preview.gilbertimmanuel13.workers.dev |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 4: schema, callModel, token caps, repair retry, diagnostics   |
+| Next action     | Review and push or merge `stage-4-ai`; then Stage 5: OpenCode CORS probe, loopback bridge, error copy |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -32,9 +32,10 @@ meta CSP, strict bounded import validation, unique chunk ids, proxy canonicaliza
 verified key removal, stale-enrichment guards, and decoded-byte/deadline limits for AI and
 Tatoeba responses. Phase 9 completes the accessibility and visual polish pass: skip link,
 heading hierarchy, tab/radiogroup keyboard support, focus return, light/dark contrast tokens,
-concentric radii, and control-border tokens. Distribution is **local-only**: there is no
-hosted instance and no share URL. The repository is public, MIT licensed, and v0.1.0 is the
-first local desktop release. Post-release layout polish widened the reading sheet and Home
+concentric radii, and control-border tokens. The app build is **local-only**: users serve it
+themselves, with no hosted app service or account. The keyless preview is a separate static
+artifact live at https://bunkai-preview.gilbertimmanuel13.workers.dev. The repository is
+public, MIT licensed, and v0.1.0 is the first local desktop release. Post-release layout polish widened the reading sheet and Home
 column to 1040px, restored the literal-key color chip inline with the number, lifted map
 dots above the connecting line, and replaced the sentence-note wall with labeled
 Core/Structure/Nuance rows. A final shape pass moved the UI to a printed-study-sheet
@@ -49,6 +50,21 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-21 (v0.2.0 Stage 4 complete on `stage-4-ai`)
+
+- **Branch:** `stage-4-ai`; code head `cd16291` pushed to `origin/stage-4-ai`; 18 code commits ahead of `main` (`33c76cd`), not merged. This docs checkpoint sits on top and is not pushed yet. `main` and `origin/main` remain at Stage 3 (`33c76cd`).
+- **Status:** Stage 4 (AI layer) complete, in four slices:
+  - **4.1 data schemas:** `e1cbda1`, `ead2938`. Zod 4.6.7 via `zod/mini`; strict `AiBreakdown` and tolerant `StoredSession` in `src/lib/data/schema.ts`; caps in `src/lib/data/limits.ts` keep Zod out of the preview bundle; `types.ts` derives from schemas with `KnownShape`; `sessionValidation.ts` is thin wrappers.
+  - **4.2 prompt module:** `0b0aa88`. `SYSTEM_PROMPT` moved byte-for-byte to `src/lib/ai/prompt.ts` with `SYSTEM_PROMPT_HASH` = `60c1767a15fd67a369cbddda7995ce49c0a5df43cfa331171479b52b2e4805ae`; recorded preview runs and prompt hash unchanged.
+  - **4.3 transport pipeline:** `e4899c7`, `5612f7c`, `bcedc07`, `f737bb0`. One `requestModel`/`callModel` path used by breakdown, recorded run, enrichment, and connection test; per-provider `maxTokensField`/`supportsJsonMode`; caps 4000/2400/8; OpenAI `max_completion_tokens`, Anthropic `max_tokens`; usage and finish/stop reason; JSON mode; body cancellation on non-2xx and status-only connection checks; connection probe uses short prompt; blocked-policy listener; timeout/network/stream error mapping.
+  - **4.4 parser, repair, and error metadata:** `d6fc012`, `7531508`, `2dc7c87`, `d688bc5`, `aca0764`, `3f66cb4`, `230fbe4`. `parseAiBreakdown` returns `{ session, repairs }`; strict schema validation with field paths; salvage and drop repair logs, cap clamps and stale-furigana fix; `AiRequestError` carries `detail`, `issues`, `status`, `attempts`, `attemptMs`, `responseBytes`, `truncated`; `blocked` kind; 75s budget with 60s first attempt and 10s repair floor; repair only on format with non-empty issues and not length; semantic rebuild/content no retry; empty truncated content and Anthropic `max_tokens` normalize to `length`; recorded path single-attempt.
+  - **4.5 diagnostics:** `00cf505`, `a51b43d`, `6c432f4`, `cd16291`. `src/lib/ai/diagnostics.ts` builds and sanitizes records (no message, sentence, key, or provider body; safe detail codes; 3-record newest-first ring); `src/lib/stores/diagnostics.svelte.ts` is in-memory only; `src/lib/ui/DiagnosticsButton.svelte` copies JSON with live status, failure handling, monotonic copy token, and `--ink` status text; Home records/snapshots provider/model, keeps AI error while typing until next attempt, and shows the button in the error block; Settings records only failed connection tests, snapshots provider/model, shows button only for that failure; `readLimitedText` exposes byte counts without re-encoding; `__BUILD_ID__` in `vite.config.ts` uses first 12 chars of `GITHUB_SHA` or `local`.
+- **Decisions:** `zod/mini` instead of full Zod for bundle size; `limits.ts` held Zods out of preview; `AiBreakdown` strict full session shape, `StoredSession` tolerant loose with `KnownShape`; prompt hash is a constant verified by test; 36px secondary controls retained per `DESIGN.md` (DiagnosticsButton uses 36px); diagnostics remain memory-only, no persistence/beacon; attempt metadata preflight proxy validation excluded from attempt count; repair logs all salvage/drop actions without changing valid outputs.
+- **Fresh review loop:** four fresh no-context reviewers with distinct optimization goals (privacy/metadata completeness, bundle/allocations, interaction/accessibility/coverage, release-gate falsification); all material findings fixed; final review returned `[✅ LGTM]`.
+- **Verification (code head `cd16291`, before docs checkpoint):** `bun run check`, `bun run lint`, Prettier pass; `bun run test` 251 unit tests in 21 files (3 repeated passes); `bun run test:e2e` 82 app e2e; `bun run test:preview` 4; `bun run test:pwa` 2; `bun run build` app JS 290.96 kB raw / 97.01 kB gzip; `bun run build:preview` 28 files, 0 forbidden hits, preview JS 222.19 kB raw / 66.04 kB gzip.
+- **Known note:** one earlier repeated browser loop hit transient dev-server navigation timeouts in four smoke tests; each passed alone and final 82 e2e passed on rerun.
+- **Next:** push the docs checkpoint, review and merge `stage-4-ai` (main remains Stage 3); then Stage 5: run and record the OpenCode CORS/PNA probe, add `tools/opencode-proxy` loopback bridge with `bun run proxy`, health route, path/host allowlists, CORS/PNA preflight, logging no key or sentence, client version/request id and error copy; provider label; tests/README. Then Stage 6: full suite in CI, Lighthouse at 390 and 1440, `RELEASE.md` upgrade notes, tag v0.2.0. Still pending: re-record preview `run-07` with `辞めた方がましだ` when the proxy is available; real-device checks remain deferred; merge docs sweep/update to main.
 
 ## Session checkpoint – 2026-12-15 (Stage 3 preview complete)
 

@@ -35,7 +35,7 @@ to those services. A keyless preview shows recorded breakdowns at a separate add
 cannot call a provider. It is a reading desk, not a dictionary, chatbot, flashcard app, or
 course.
 
-**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live); see the [design record](./docs/designs/bunkai-v0.2.0.md).
+**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer complete on the feature branch); see the [design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 
