@@ -942,7 +942,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] `tests/preview/preview.spec.ts`, the mobile preview spec and the incognito check.
 - [ ] Re-record run-07 with `辞めた方がましだ` when the OpenCode proxy is available.
 
-**Stage 4: AI layer.** No layout change. **Status (2026-12-21):** complete on `stage-4-ai` (code head `cd16291`, pushed to `origin/stage-4-ai`; docs checkpoint on top); not yet merged.
+**Stage 4: AI layer.** No layout change. **Status (2026-12-21):** complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`; code head `cd16291`).
 
 - [x] `schema.ts`, `schema.test.ts`, `types.ts`, `sessionValidation.ts`.
 - [x] `prompt.ts`.

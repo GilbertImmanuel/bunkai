@@ -365,7 +365,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 4 complete on `stage-4-ai` (code head `cd16291` pushed to `origin/stage-4-ai`, 18 commits ahead of `main`, not merged; docs checkpoint on top); 251 unit, 82 e2e, 4 preview e2e, 2 PWA pass — schema/limits, prompt, single transport, repair/budget, diagnostics/button; Stage 3 preview live at https://bunkai-preview.gilbertimmanuel13.workers.dev; run-07 re-record pending; Stage 5 OpenCode probe/bridge next |
+| 10 v0.2.0    | Stage 4 complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`, code head `cd16291`); 251 unit, 82 e2e, 4 preview e2e, 2 PWA pass — schema/limits, prompt, single transport, repair/budget, diagnostics/button; Stage 3 preview live at https://bunkai-preview.gilbertimmanuel13.workers.dev; run-07 re-record pending; Stage 5 OpenCode probe/bridge next |
 
 Every gate requires `HANDOFF.md` updated.
 

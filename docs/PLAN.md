@@ -513,7 +513,7 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 
 **Goal:** Ship v0.2.0 as defined in `docs/designs/bunkai-v0.2.0.md`. Responsive layout from 360px, a keyless preview on a separate origin, a two-object validation boundary, one AI transport pipeline, diagnostics, versioned storage, and the OpenCode loopback bridge.
 
-**Status:** Stage 3 is complete, merged to `main` (code `4092773`), and live at https://bunkai-preview.gilbertimmanuel13.workers.dev as a Cloudflare Worker with static assets. Stage 4 (AI layer) is complete on `stage-4-ai` (code head `cd16291` pushed to `origin/stage-4-ai`, 18 code commits ahead of `main` `33c76cd`, not merged; docs checkpoint on top). Run-07 content re-record (`辞めた方がましだ`) is pending. Stage 5, the OpenCode probe and loopback bridge, is next. Device checks deferred.
+**Status:** Stage 3 is complete, merged to `main` (code `4092773`), and live at https://bunkai-preview.gilbertimmanuel13.workers.dev as a Cloudflare Worker with static assets. Stage 4 (AI layer) is complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`; code head `cd16291`). Run-07 content re-record (`辞めた方がましだ`) is pending. Stage 5, the OpenCode probe and loopback bridge, is next. Device checks deferred.
 
 ### Tasks
 
