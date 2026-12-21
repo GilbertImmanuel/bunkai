@@ -99,7 +99,12 @@
 
   onDestroy(() => {
     testToken += 1
-    if (returnFocus?.isConnected) returnFocus.focus()
+    const target = returnFocus
+    if (target?.isConnected) {
+      setTimeout(() => {
+        if (target.isConnected) target.focus()
+      }, 0)
+    }
   })
 
   function invalidateTest(): void {
@@ -533,7 +538,7 @@
   .settings-layer {
     position: fixed;
     inset: 0;
-    z-index: 40;
+    z-index: 60;
     pointer-events: none;
   }
 

@@ -26,11 +26,22 @@ test('loads the recorded workspace, switches runs, and toggles raw output', asyn
   expect(
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length),
   ).toBe(0)
-  const health = await page.evaluate(async () => {
-    const response = await fetch('/opencode/healthz')
-    return { status: response.status, text: await response.text() }
-  })
+  const healthResponse = await page.request.get('/opencode/healthz')
+  const health = {
+    status: healthResponse.status(),
+    contentType: healthResponse.headers()['content-type'] ?? '',
+    bridge: healthResponse.headers()['x-bunkai-bridge'],
+    text: await healthResponse.text(),
+  }
   expect(health.text).not.toContain('clientVersion')
+  expect(health.contentType).not.toContain('application/json')
+  expect(health.bridge).toBeUndefined()
+  const chatResponse = await page.request.post('/opencode/go/v1/chat/completions', {
+    headers: { 'content-type': 'application/json' },
+    data: '{}',
+  })
+  expect(chatResponse.status()).toBe(404)
+  expect(chatResponse.headers()['x-bunkai-bridge']).toBeUndefined()
 
   await page.locator('.sample-item').nth(2).click()
   await expect(page).toHaveURL(/\?s=run-03$/)

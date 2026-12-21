@@ -85,6 +85,7 @@
 
 <div
   class="app"
+  inert={settingsModal}
   data-testid="app-shell"
   data-view={appState.view}
   data-history={appState.historyOpen ? 'open' : 'collapsed'}
@@ -170,7 +171,7 @@
   <PwaUpdate />
 </div>
 
-<Toast />
+<Toast inert={settingsModal} />
 {#if aiState.settingsOpen}
   <AiSettingsDrawer />
 {/if}

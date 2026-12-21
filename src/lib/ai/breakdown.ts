@@ -120,6 +120,7 @@ export interface AiUsage {
 export interface RecordedBreakdown {
   session: Session
   raw: string
+  repairs: string[]
   usage: AiUsage | null
   latencyMs: number
 }
@@ -210,14 +211,13 @@ export function normalizeProxyEndpoint(proxy: string, opencodePlan?: OpenCodePla
 
   let path = url.pathname.replace(/\/+$/, '')
   if (!path) {
-    path = '/v1/chat/completions'
-  } else {
-    if (isOpenCodePlan(opencodePlan)) {
-      path = path.replace(/\/(go|zen)\/v1(?=\/|$)/, `/${opencodePlan}/v1`)
-    }
-    if (!path.endsWith('/chat/completions')) {
-      path = `${path}/chat/completions`
-    }
+    path = isOpenCodePlan(opencodePlan) ? `/${opencodePlan}/v1` : '/v1'
+  }
+  if (isOpenCodePlan(opencodePlan)) {
+    path = path.replace(/\/(go|zen)\/v1(?=\/|$)/, `/${opencodePlan}/v1`)
+  }
+  if (!path.endsWith('/chat/completions')) {
+    path = `${path}/chat/completions`
   }
 
   url.pathname = path
@@ -1301,12 +1301,14 @@ export async function requestRecordedBreakdown(
   const latencyMs = Math.max(0, Date.now() - startedAt)
   try {
     if (result.finishReason === 'length') throw lengthError()
-    const session = parseAiBreakdown(
-      result.text,
-      options.sentence,
-      options.now ?? new Date(),
-    ).session
-    return { session, raw: result.text, usage: usageFromResult(result.usage), latencyMs }
+    const parsed = parseAiBreakdown(result.text, options.sentence, options.now ?? new Date())
+    return {
+      session: parsed.session,
+      raw: result.text,
+      repairs: parsed.repairs,
+      usage: usageFromResult(result.usage),
+      latencyMs,
+    }
   } catch (error) {
     throw ensureRequestId(error, result.requestId, provider.requiresProxy)
   }

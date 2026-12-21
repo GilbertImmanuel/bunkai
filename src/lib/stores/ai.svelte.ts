@@ -95,7 +95,7 @@ export function providerReady(providerId: AiProviderId): boolean {
   const proxy = proxyFor(aiState.settings, providerId)
   if (!provider.requiresProxy || !proxy) return true
   try {
-    normalizeProxyEndpoint(proxy)
+    normalizeProxyEndpoint(proxy, aiState.settings.opencodePlan)
     return true
   } catch {
     return false

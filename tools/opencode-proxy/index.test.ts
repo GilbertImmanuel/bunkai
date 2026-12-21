@@ -411,6 +411,23 @@ describe('OpenCode bridge routes', () => {
     expect(logs.at(-1)).toContain(' 499 ')
   })
 
+  it('keeps model log fields on one line when the model contains newlines', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      upstreamResponse({ choices: [{ message: { content: '{}' } }] }),
+    )
+    const { options, logs } = captureOptions({ fetchImpl })
+    const base = await startBridge(options)
+    const response = await fetch(`${base}/go/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(chatBody({ model: 'm\n[bunkai-bridge] forged\r\nline' })),
+    })
+    expect(response.status).toBe(200)
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).not.toMatch(/[\r\n]/)
+    expect(logs[0]).toContain('model=m?')
+  })
+
   it('rejects a malformed request target without crashing', async () => {
     const { options, logs } = captureOptions()
     const base = await startBridge(options)
@@ -482,8 +499,22 @@ describe('OpenCode bridge CORS and PNA', () => {
     expect(response.headers.get('access-control-allow-private-network')).toBe('true')
     expect(response.headers.get('access-control-expose-headers')).toContain('X-Bunkai-Bridge')
     expect(response.headers.get('access-control-allow-methods')).toContain('POST')
-    expect(response.headers.get('access-control-allow-headers')).toContain(
-      'X-Bunkai-Client-Version',
+    const allowedHeaders = (response.headers.get('access-control-allow-headers') ?? '')
+      .split(',')
+      .map((header) => header.trim().toLowerCase())
+    expect(allowedHeaders).toEqual(
+      expect.arrayContaining([
+        'authorization',
+        'content-type',
+        'x-bunkai-client-version',
+        'x-bunkai-request-id',
+      ]),
+    )
+    const preflightExposed = (response.headers.get('access-control-expose-headers') ?? '')
+      .split(',')
+      .map((header) => header.trim().toLowerCase())
+    expect(preflightExposed).toEqual(
+      expect.arrayContaining(['x-bunkai-bridge', 'x-bunkai-bridge-error']),
     )
     expect(response.headers.get('access-control-max-age')).toBe('600')
     expect(response.headers.get('vary')).toBe('Origin')
@@ -533,7 +564,10 @@ describe('OpenCode bridge CORS and PNA', () => {
     })
     expect(withOrigin.status).toBe(200)
     expect(withOrigin.headers.get('access-control-allow-origin')).toBe(origin)
-    expect(withOrigin.headers.get('access-control-expose-headers')).toContain('X-Bunkai-Bridge')
+    const exposed = (withOrigin.headers.get('access-control-expose-headers') ?? '')
+      .split(',')
+      .map((header) => header.trim().toLowerCase())
+    expect(exposed).toEqual(expect.arrayContaining(['x-bunkai-bridge', 'x-bunkai-bridge-error']))
     expect(withOrigin.headers.get('vary')).toBe('Origin')
 
     const withoutOrigin = await fetch(`${base}/healthz`)
@@ -549,7 +583,9 @@ describe('OpenCode bridge handler entry point', () => {
 })
 
 describe('Vite local bridge middleware', () => {
-  async function startMiddleware(options: { log?: (line: string) => void } = {}): Promise<string> {
+  async function startMiddleware(
+    options: { log?: (line: string) => void; fetchImpl?: typeof fetch } = {},
+  ): Promise<string> {
     const middleware = createOpenCodeBridgeMiddleware(options)
     const server = createServer((req, res) => {
       middleware(req, res, () => {
@@ -618,6 +654,71 @@ describe('Vite local bridge middleware', () => {
     expect(response).toContain('invalid-url')
     expect(logs).toHaveLength(1)
     expect(logs[0]).toContain('POST invalid-url 400')
+  })
+
+  it('forwards a valid chat POST through the real Vite middleware', async () => {
+    const logs: string[] = []
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      upstreamResponse({ choices: [{ message: { content: '{}' } }] }),
+    )
+    const base = await startMiddleware({ log: (line) => logs.push(line), fetchImpl })
+    const response = await fetch(`${base}/opencode/go/v1/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer middleware-key',
+        'x-bunkai-request-id': 'req-middleware',
+        'x-bunkai-client-version': '0.2.0',
+      },
+      body: JSON.stringify(chatBody()),
+    })
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-bunkai-bridge')).toBe('1')
+    expect(await response.json()).toEqual({ choices: [{ message: { content: '{}' } }] })
+    const [url, init] = fetchImpl.mock.calls[0]
+    expect(url).toBe(OPENCODE_UPSTREAM.go)
+    expect((init?.headers as Record<string, string>).authorization).toBe('Bearer middleware-key')
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toContain('POST /go/v1/chat/completions 200')
+    expect(logs[0]).not.toContain('middleware-key')
+  })
+
+  it('rejects a non-loopback remote address through the local middleware', () => {
+    const logs: string[] = []
+    const middleware = createOpenCodeBridgeMiddleware({ log: (line) => logs.push(line) })
+    let nextCalled = false
+    let body = ''
+    const headers: Record<string, string> = {}
+    const res = {
+      writableEnded: false,
+      destroyed: false,
+      statusCode: 0,
+      setHeader(name: string, value: string) {
+        headers[name.toLowerCase()] = value
+      },
+      end(chunk: string) {
+        body = chunk
+        this.writableEnded = true
+      },
+    }
+    const req = {
+      method: 'GET',
+      url: '/opencode/healthz',
+      headers: { host: '127.0.0.1:4173' },
+      socket: { remoteAddress: '192.168.1.20' },
+    }
+
+    middleware(req as never, res as never, () => {
+      nextCalled = true
+    })
+
+    expect(nextCalled).toBe(false)
+    expect(res.statusCode).toBe(403)
+    expect(headers['x-bunkai-bridge']).toBe('1')
+    expect(headers['x-bunkai-bridge-error']).toBe('forbidden-host')
+    expect(body).toContain('forbidden-host')
+    expect(logs).toHaveLength(1)
   })
 
   it('rejects foreign origins, scheme mismatches and non-loopback Host headers', async () => {

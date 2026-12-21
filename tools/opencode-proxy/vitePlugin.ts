@@ -72,7 +72,7 @@ function reject(
 }
 
 export function createOpenCodeBridgeMiddleware(
-  options: { log?: (line: string) => void } = {},
+  options: { log?: (line: string) => void; fetchImpl?: typeof fetch } = {},
 ): Middleware {
   const log = options.log ?? ((line: string) => console.log(line))
   return (req, res, next) => {
@@ -107,6 +107,7 @@ export function createOpenCodeBridgeMiddleware(
       expectedClientVersion: BUNKAI_CLIENT_VERSION,
       proxyVersion: PROXY_VERSION,
       log,
+      fetchImpl: options.fetchImpl,
     }).catch(() => {
       reject(req, res, 500, 'bridge-error', url.pathname, log)
     })

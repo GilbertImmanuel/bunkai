@@ -660,6 +660,12 @@ describe('AI provider requests', () => {
   })
 
   it('aligns canonicalized lane paths and rejects scheme-less or IPv6 custom proxies', () => {
+    expect(normalizeProxyEndpoint('http://127.0.0.1:8787', 'zen')).toBe(
+      'http://127.0.0.1:8787/zen/v1/chat/completions',
+    )
+    expect(normalizeProxyEndpoint('http://127.0.0.1:8787')).toBe(
+      'http://127.0.0.1:8787/v1/chat/completions',
+    )
     expect(normalizeProxyEndpoint('http://127.0.0.1:8787/go/./v1', 'zen')).toBe(
       'http://127.0.0.1:8787/zen/v1/chat/completions',
     )
@@ -988,6 +994,68 @@ describe('AI provider requests', () => {
     const requestId = (error as { requestId?: string }).requestId
     expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
     expect((error as Error).message).toContain(`Reference: ${requestId}.`)
+  })
+
+  it('maps remaining bridge error markers and HTML proxy responses', async () => {
+    const errorFor = (response: Response) =>
+      requestBreakdown({
+        providerId: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'opencode-test',
+        proxyUrl: 'http://127.0.0.1:8787/go/v1',
+        sentence: '猫が好きです。',
+        fetchImpl: vi.fn<typeof fetch>(async () => response),
+      }).catch((reason: unknown) => reason)
+
+    const marker = (status: number, code: string) =>
+      new Response(JSON.stringify({ error: { code } }), {
+        status,
+        headers: {
+          'content-type': 'application/json',
+          'x-bunkai-bridge': '1',
+          'x-bunkai-bridge-error': code,
+        },
+      })
+
+    expect(await errorFor(marker(413, 'request-too-large'))).toMatchObject({
+      kind: 'format',
+      detail: 'request-too-large',
+      status: 413,
+    })
+    expect(await errorFor(marker(403, 'origin-not-allowed'))).toMatchObject({
+      kind: 'network',
+      detail: 'origin-not-allowed',
+      status: 403,
+    })
+    expect(await errorFor(marker(405, 'method-not-allowed'))).toMatchObject({
+      kind: 'invalid-proxy',
+      detail: 'bridge-not-found',
+      status: 405,
+    })
+    expect(await errorFor(marker(500, 'bridge-error'))).toMatchObject({
+      kind: 'missing-proxy',
+      detail: 'bridge-unavailable',
+      status: 500,
+    })
+
+    for (const status of [403, 405]) {
+      expect(
+        await errorFor(
+          new Response('<html>proxy missing</html>', {
+            status,
+            headers: { 'content-type': 'text/html' },
+          }),
+        ),
+      ).toMatchObject({ kind: 'invalid-proxy', detail: 'bridge-unavailable', status })
+    }
+    expect(
+      await errorFor(
+        new Response('<html>spa fallback</html>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        }),
+      ),
+    ).toMatchObject({ kind: 'invalid-proxy', detail: 'bridge-unavailable', status: 200 })
   })
 
   it('rejects a blank built-in proxy on a remote origin without sending the request', async () => {

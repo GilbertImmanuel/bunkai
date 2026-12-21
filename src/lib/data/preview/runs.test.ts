@@ -41,7 +41,6 @@ describe('recorded preview runs', () => {
       expect(run.receipt.latencyMs, `${run.id} latency`).toBeGreaterThan(0)
       expect(run.receipt.inputTokens, `${run.id} input tokens`).toBeGreaterThan(0)
       expect(run.receipt.outputTokens, `${run.id} output tokens`).toBeGreaterThan(0)
-      expect(run.receipt.validation, `${run.id} validation`).toBe('passed')
       expect(Array.isArray(run.receipt.repairs), `${run.id} repairs`).toBe(true)
       expect(run.raw.trim(), `${run.id} raw output`).toBeTruthy()
 
@@ -54,12 +53,16 @@ describe('recorded preview runs', () => {
         `${run.id} chunk rebuild`,
       ).toBe(true)
 
-      const { session: reparsed } = parseAiBreakdown(
+      const { session: reparsed, repairs } = parseAiBreakdown(
         run.raw,
         run.session.sentence,
         new Date(run.receipt.generatedAt),
       )
 
+      expect(run.receipt.validation, `${run.id} validation`).toBe(
+        repairs.length > 0 ? 'repaired' : 'passed',
+      )
+      expect(run.receipt.repairs, `${run.id} repairs replay`).toEqual(repairs)
       expect(reparsed.sentence, `${run.id} sentence`).toBe(run.session.sentence)
       expect(reparsed.reading, `${run.id} reading`).toBe(run.session.reading)
       expect(reparsed.natural, `${run.id} natural`).toBe(run.session.natural)

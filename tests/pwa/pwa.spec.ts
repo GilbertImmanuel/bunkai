@@ -17,6 +17,7 @@ test('installs a manifest and serves the shell offline', async ({ page, context 
   expect(csp).toContain("script-src 'self'")
   expect(csp).toContain('https://*.tatoeba.org')
   expect(csp).toContain('http://127.0.0.1:*')
+  expect(csp).toContain('http://localhost:*')
   expect(csp).toContain("object-src 'none'")
 
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer')

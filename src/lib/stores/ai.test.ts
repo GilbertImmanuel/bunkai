@@ -101,6 +101,67 @@ describe('AI settings store', () => {
     expect(store.aiState.settings.keys.opencode).toBe('external-opencode-key')
   })
 
+  it('reloads settings on storage events for bunkai.ai and clear events only', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    let handler: ((event: StorageEvent) => void) | undefined
+    vi.stubGlobal('window', {
+      location: { origin: 'http://localhost:4173' },
+      addEventListener: (type: string, listener: (event: StorageEvent) => void) => {
+        if (type === 'storage') handler = listener
+      },
+    })
+    const store = await loadStore()
+    expect(handler).toBeTypeOf('function')
+
+    const writeProvider = (provider: string) => {
+      storage.setItem(AI_SETTINGS_KEY, JSON.stringify({ ...store.aiState.settings, provider }))
+    }
+
+    writeProvider('opencode')
+    handler!({ key: 'other-key' } as StorageEvent)
+    expect(store.aiState.settings.provider).toBe('openrouter')
+
+    handler!({ key: AI_SETTINGS_KEY } as StorageEvent)
+    expect(store.aiState.settings.provider).toBe('opencode')
+
+    writeProvider('claude')
+    handler!({ key: null } as StorageEvent)
+    expect(store.aiState.settings.provider).toBe('claude')
+  })
+
+  it('accepts a valid loopback custom proxy on a static origin and requires a key for proxyRequired', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    vi.stubGlobal('window', { location: { origin: 'https://static.example' } })
+    const store = await loadStore()
+
+    store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: '',
+      proxy: 'http://127.0.0.1:8787/go/v1',
+      opencodePlan: 'go',
+    })
+    expect(store.providerReady('opencode')).toBe(false)
+    expect(store.activeAiProxyRequired()).toBe(false)
+
+    store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'oc-test-key',
+      proxy: 'http://127.0.0.1:8787/go/v1',
+      opencodePlan: 'go',
+    })
+    expect(store.providerReady('opencode')).toBe(true)
+    expect(store.activeAiReady()).toBe(true)
+    expect(store.activeAiProxyRequired()).toBe(false)
+
+    store.removeStoredKey('opencode')
+    expect(store.providerReady('opencode')).toBe(false)
+    expect(store.activeAiProxyRequired()).toBe(false)
+  })
+
   it('reports readiness from the page origin and validates custom proxies', async () => {
     const storage = new MemoryStorage()
     vi.stubGlobal('localStorage', storage)
@@ -253,6 +314,63 @@ describe('AI settings store', () => {
 
     expect(result.persisted).toBe(false)
     expect(store.aiState.settings).toEqual(before)
+    expect(storage.getItem(AI_SETTINGS_KEY)).toBe(rawBefore)
+  })
+
+  it('does not remove a key from memory when storage silently ignores the removal', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+    store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'oc-test-key',
+      proxy: '',
+      opencodePlan: 'go',
+    })
+    const rawBefore = storage.getItem(AI_SETTINGS_KEY)
+    storage.setItem = () => {}
+
+    const result = store.removeStoredKey('opencode')
+
+    expect(result.persisted).toBe(false)
+    expect(store.aiState.settings.keys.opencode).toBe('oc-test-key')
+    expect(storage.getItem(AI_SETTINGS_KEY)).toBe(rawBefore)
+  })
+
+  it('restores the previous raw settings when a write corrupts stored data', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+    store.saveAiPreferences({
+      provider: 'openrouter',
+      model: 'openrouter/auto',
+      key: 'sk-or-old',
+      proxy: '',
+    })
+    const rawBefore = storage.getItem(AI_SETTINGS_KEY)
+    const originalSetItem = storage.setItem.bind(storage)
+    let firstWrite = true
+    storage.setItem = (key: string, value: string) => {
+      if (key === AI_SETTINGS_KEY && firstWrite) {
+        firstWrite = false
+        originalSetItem(key, '{"broken":')
+        return
+      }
+      originalSetItem(key, value)
+    }
+
+    const result = store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'oc-new',
+      proxy: '',
+      opencodePlan: 'zen',
+    })
+
+    expect(result.persisted).toBe(false)
+    expect(store.aiState.settings.provider).toBe('openrouter')
+    expect(originalSetItem).toBeDefined()
     expect(storage.getItem(AI_SETTINGS_KEY)).toBe(rawBefore)
   })
 

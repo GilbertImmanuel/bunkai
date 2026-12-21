@@ -1,13 +1,13 @@
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { requestRecordedBreakdown } from '../src/lib/ai/breakdown'
-import { SYSTEM_PROMPT_HASH } from '../src/lib/ai/prompt'
-import { getAiProvider, isAiProviderId, type AiProviderId } from '../src/lib/ai/providers'
+import { requestRecordedBreakdown } from '../src/lib/ai/breakdown.ts'
+import { SYSTEM_PROMPT_HASH } from '../src/lib/ai/prompt.ts'
+import { getAiProvider, isAiProviderId, type AiProviderId } from '../src/lib/ai/providers.ts'
 import {
   OPENCODE_PLAN_PATHS,
   isOpenCodePlan,
   type OpenCodePlan,
-} from '../src/lib/ai/bridgeProtocol'
+} from '../src/lib/ai/bridgeProtocol.ts'
 
 const DEFAULT_SENTENCES = [
   '猫が好きです。',
@@ -183,8 +183,8 @@ async function main(): Promise<void> {
           latencyMs: recorded.latencyMs,
           inputTokens: recorded.usage.inputTokens,
           outputTokens: recorded.usage.outputTokens,
-          validation: 'passed' as const,
-          repairs: [],
+          validation: recorded.repairs.length ? ('repaired' as const) : ('passed' as const),
+          repairs: recorded.repairs,
         },
         raw: recorded.raw,
       }

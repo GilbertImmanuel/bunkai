@@ -1476,6 +1476,9 @@ test('settings dialog makes the background inert and restores it on close', asyn
   await page.getByTestId('settings-toggle').click()
   const drawer = page.getByTestId('ai-settings')
   await expect(drawer).toBeVisible()
+  expect(await page.locator('.app').evaluate((element) => (element as HTMLElement).inert)).toBe(
+    true,
+  )
   expect(await page.locator('.shell').evaluate((element) => (element as HTMLElement).inert)).toBe(
     true,
   )
@@ -1485,9 +1488,44 @@ test('settings dialog makes the background inert and restores it on close', asyn
       .evaluate((element) => Boolean(element.closest('[inert]'))),
   ).toBe(true)
 
+  const status = drawer.locator('.settings-actions .status')
+  await expect(status).toHaveAttribute('role', 'status')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+  await expect(status).toHaveAttribute('aria-atomic', 'true')
+  await expect(status).toHaveText('')
+
+  const scrim = page.locator('.settings-scrim')
+  const scrimBox = await scrim.boundingBox()
+  const viewport = page.viewportSize()!
+  expect(scrimBox?.x).toBe(0)
+  expect(scrimBox?.y).toBe(0)
+  expect(Math.round(scrimBox?.width ?? 0)).toBe(viewport.width)
+  expect(Math.round(scrimBox?.height ?? 0)).toBe(viewport.height)
+
+  await drawer.getByLabel('API key').focus()
+  for (let index = 0; index < 10; index += 1) {
+    await page.keyboard.press('Tab')
+    expect(
+      await page.evaluate(() =>
+        Boolean(document.activeElement?.closest('[data-testid="ai-settings"]')),
+      ),
+    ).toBe(true)
+  }
+
   await page.keyboard.press('Escape')
   await expect(drawer).toHaveCount(0)
+  expect(await page.locator('.app').evaluate((element) => (element as HTMLElement).inert)).toBe(
+    false,
+  )
   expect(await page.locator('.shell').evaluate((element) => (element as HTMLElement).inert)).toBe(
+    false,
+  )
+
+  await page.getByTestId('settings-toggle').click()
+  await expect(drawer).toBeVisible()
+  await page.locator('.settings-scrim').click({ position: { x: 5, y: 5 } })
+  await expect(drawer).toHaveCount(0)
+  expect(await page.locator('.app').evaluate((element) => (element as HTMLElement).inert)).toBe(
     false,
   )
 })
@@ -1896,7 +1934,47 @@ test('changing OpenCode plan during a connection test discards the stale result'
   await drawer.getByLabel('Plan').selectOption('zen')
   await page.waitForTimeout(500)
   await expect(drawer).not.toContainText('Connection works.')
+  await expect(drawer.getByRole('button', { name: 'Test connection' })).toBeEnabled()
   await expect(drawer.getByRole('button', { name: 'Copy diagnostics' })).toHaveCount(0)
+})
+
+test('saving corrected settings clears a stale AI error in Home', async ({ page }) => {
+  let failing = true
+  await page.route('https://openrouter.ai/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS })
+      return
+    }
+    if (failing) {
+      await route.fulfill({
+        status: 401,
+        headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
+        body: JSON.stringify({ error: { message: 'bad key' } }),
+      })
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { ...CORS_HEADERS, 'content-type': 'application/json' },
+      body: JSON.stringify(OPENAI_COMPLETION),
+    })
+  })
+  await primeAiSettings(page, OPENROUTER_SETTINGS)
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill('猫が好きです。')
+  await input.press('Enter')
+  await expect(page.getByTestId('ai-error')).toContainText('API key was rejected')
+
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByLabel('API key').fill('sk-or-v1-corrected')
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(drawer).toContainText('Saved in this browser. AI is ready.')
+  failing = false
+  await drawer.getByRole('button', { name: 'Close settings' }).click()
+  await expect(page.getByTestId('ai-error')).toHaveCount(0)
+  await expect(page.getByTestId('ai-status')).toContainText('AI breakdown via OpenRouter')
 })
 
 test('OpenCode test connection uses the built-in route after a saved proxy is cleared', async ({

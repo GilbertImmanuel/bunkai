@@ -1,9 +1,18 @@
 <script lang="ts">
   import { runToastAction, toastState } from '../stores/toast.svelte'
+
+  let { inert = false }: { inert?: boolean } = $props()
 </script>
 
 {#if toastState.visible}
-  <div class="toast" role="status" aria-live="polite" aria-atomic="true" data-testid="toast">
+  <div
+    class="toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    data-testid="toast"
+    {inert}
+  >
     <span>{toastState.message}</span>
     {#if toastState.actionLabel}
       <button type="button" onclick={runToastAction}>{toastState.actionLabel}</button>
