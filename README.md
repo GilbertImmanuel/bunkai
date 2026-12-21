@@ -30,12 +30,12 @@ Paste a sentence, see it chunked, and select a chunk to read its role, construct
 literal gloss, real example sentences, and grammar note.
 
 The app and your local data run entirely on your device. There is no hosted service, no
-account, and no Bunkai server; optional AI and Tatoeba calls go directly from your browser
-to those services. A keyless preview shows recorded breakdowns at a separate address and
-cannot call a provider. It is a reading desk, not a dictionary, chatbot, flashcard app, or
-course.
+account, and no Bunkai server; optional Tatoeba and direct provider calls go from your
+browser to those services, while OpenCode uses a local loopback bridge. A keyless preview
+shows recorded breakdowns at a separate address and cannot call a provider. It is a reading
+desk, not a dictionary, chatbot, flashcard app, or course.
 
-**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer merged to `main`); see the [design record](./docs/designs/bunkai-v0.2.0.md).
+**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer merged to `main`; Stage 5 OpenCode bridge complete on `stage-5-opencode`); see the [design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 
@@ -51,8 +51,8 @@ course.
   translations, source links, and licensed audio where available. Cached locally.
 - **Local history.** Sessions live in IndexedDB. Search, reopen, save, and delete individual
   queries with Undo — no account or server.
-- **Bring your own AI key (optional).** OpenRouter, OpenCode via your proxy, OpenAI, or
-  Claude. With no key, the sample and manual modes work fully.
+- **Bring your own AI key (optional).** OpenRouter, OpenCode Go or Zen via the local bridge,
+  OpenAI, or Claude. With no key, the sample and manual modes work fully.
 - **Japanese quality checks.** New input and AI breakdowns are checked for Japanese script,
   kana readings, roles, and chunks that rebuild the sentence. Failures show a toast and are
   not saved.
@@ -121,6 +121,47 @@ bun run preview     # serve the production build
 
 The layout works from 360px to 1920px. Below 900px, history opens as a drawer and the breakdown as a sheet; the sentence stays visible while you read a chunk.
 
+## OpenCode (Go and Zen)
+
+Bunkai supports OpenCode Go subscriptions and Zen pay-as-you-go accounts through one
+OpenCode provider and one Console API key. Choose **Go (subscription)** or **Zen
+(pay-as-you-go)** under Settings → AI — the plan selects which OpenCode endpoint receives
+the request, so it decides whether usage comes from your Go plan or your Zen balance.
+
+### Local app: no separate script
+
+When you run the app locally (`bun run dev` or `bun run build && bun run preview`), the
+app server also runs the OpenCode bridge on the same origin. Select OpenCode, choose the
+plan, paste your key, and leave **Proxy base URL** empty. A blank proxy is only valid on
+loopback origins (`localhost`, `127.0.0.1`, or `[::1]`); other origins must use the
+standalone bridge. The built-in routes are POST `/opencode/go/v1/chat/completions` and
+POST `/opencode/zen/v1/chat/completions`, with health at `/opencode/healthz`.
+
+### Static-hosted app: standalone bridge
+
+A static host cannot run the bridge for you. Start it in a terminal:
+
+```bash
+bun run proxy
+```
+
+It binds only `http://127.0.0.1:8787` and serves chat-completions endpoints under the base
+URLs `/go/v1` and `/zen/v1`, plus `/healthz`. In Settings → AI, set **Proxy base URL** to
+`http://127.0.0.1:8787/go/v1` or `http://127.0.0.1:8787/zen/v1` to match your plan. The key
+stays in your browser and is forwarded per request; the bridge never logs the key or
+sentence. Check it with:
+
+```bash
+curl http://127.0.0.1:8787/healthz
+```
+
+Loopback app origins are allowed by default. To allow another app origin, set
+`BUNKAI_ALLOWED_ORIGINS=https://your-app.example` before `bun run proxy`. A custom proxy
+URL must use loopback HTTP or the app's own origin; a custom bridge must also allow the
+`Authorization`, `Content-Type`, `X-Bunkai-Client-Version`, and `X-Bunkai-Request-Id`
+request headers. See [`tools/opencode-proxy/README.md`](./tools/opencode-proxy/README.md)
+for the conformance list and security limits.
+
 ## Install and offline
 
 PWA assets are generated for production. The dev server does not register the production
@@ -136,6 +177,11 @@ first visit caches the app shell and fonts; later loads work offline. After inst
 the app can open offline; the preview server is only needed for the first install and for
 updates. AI and Tatoeba requests still need a network connection and degrade to their
 normal fallbacks.
+
+OpenCode's built-in bridge runs inside the local app server. Keep `bun run preview` (or
+`bun run dev`) running while using OpenCode with a blank proxy; an installed app opened
+with that server stopped needs the standalone `bun run proxy` URL instead. The keyless
+preview never mounts the bridge.
 
 You can close the preview terminal after the app has installed and cached once. If you
 clear site data, reinstall from the preview URL.
@@ -157,8 +203,9 @@ The preview is not the app. To break down your own sentences, run the app locall
 - **The PWA install icon is missing.** Open the production preview, not `bun run dev`, and
   do not use `file://`. Chrome or Edge is required.
 - **AI calls fail.** Check the key, the model name, and the provider's browser/CORS policy.
-  OpenCode requires the loopback bridge. The app always falls back to sample/manual
-  mode without a key.
+  For OpenCode, leave Proxy base URL empty when running locally, check the plan (Go vs Zen),
+  or start `bun run proxy` for a static-hosted copy. The app always falls back to
+  sample/manual mode without a key.
 - **Tatoeba examples are missing.** The API may be unavailable or blocked on your network;
   generated examples remain available.
 - **Offline mode does not work.** Load the app online once from the preview URL so the
@@ -194,8 +241,9 @@ New in v0.2.0: `preview.html`, `src/main.preview.ts`, `src/PreviewApp.svelte`,
 ## Local-first notes
 
 - Sessions are stored in **IndexedDB** (`bunkai.sessions`); preferences in `localStorage`.
-- AI keys are stored locally under `bunkai.ai` and go directly from your browser to the
-  provider you choose. Browser storage is not a vault; use a scoped, revocable key.
+- AI keys are stored locally under `bunkai.ai`. Direct providers receive requests from your
+  browser; OpenCode requests pass through the local bridge. Browser storage is not a vault;
+  use a scoped, revocable key.
 - Removing a key in Settings deletes the local copy. It does **not** revoke the key at the
   provider; revoke it in the provider dashboard if it may have been exposed.
 - Tatoeba examples are fetched directly from `api.tatoeba.org` and cached locally. Only
@@ -211,7 +259,7 @@ New in v0.2.0: `preview.html`, `src/main.preview.ts`, `src/PreviewApp.svelte`,
 - **The preview is isolated.** It ships without the AI module, registers no service worker,
   and its origin sends a `connect-src` header that blocks provider hosts.
 - **Keys stay local.** The key is read from this origin's `localStorage` and sent only to
-  the provider you selected (or the OpenCode proxy you configured).
+  the provider you selected (or your local OpenCode bridge).
 - **The production build adds a Content Security Policy.** It restricts scripts to the app
   bundle and network requests to the provider, Tatoeba, and loopback proxy origins. This is
   defense in depth; it does not make a compromised device safe. Because it is a meta tag,

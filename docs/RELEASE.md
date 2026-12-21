@@ -2,12 +2,13 @@
 
 ## Upcoming – v0.2.0 (in progress)
 
-Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md). Stages 0 to 4 are complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`); Stage 5 OpenCode bridge and Stage 6 release remain.
+Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md). Stages 0 to 4 are complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`); Stage 5 (OpenCode Go/Zen bridge and local integration) is complete on `stage-5-opencode` and awaits push/merge. Stage 6 release remains.
 
 When released, v0.2.0 will change the layout to work from 360px, publish a keyless preview
 at a separate origin, version settings and backups, add one repair attempt and a copyable
-diagnostic to a failed breakdown, and add an optional loopback bridge for OpenCode.
-Upgrade notes will be added here at release.
+diagnostic to a failed breakdown, and add OpenCode Go and Zen support through a built-in
+local same-origin bridge (or the standalone `bun run proxy` loopback bridge for static
+hosts). Upgrade notes will be added here at release.
 
 ## v0.1.0 – Local desktop release
 

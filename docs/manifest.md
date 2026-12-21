@@ -1,6 +1,6 @@
 # Bunkai — Project Manifest
 
-**Status:** Implementation inventory and contract. Last updated: 2026-12-08.
+**Status:** Implementation inventory and contract. Last updated: 2026-12-21.
 
 This is the **project manifest**, not the PWA manifest. The generated PWA
 `manifest.webmanifest` is a separate build artifact.
@@ -83,6 +83,10 @@ bunkai-sentence-expansion/
 Local-only and not committed: `design/`, `play/`, `archive/`, and the third-party
 grammar research files. They are ignored by `.gitignore`.
 
+Current additions: `preview.html`, `src/main.preview.ts`, `src/PreviewApp.svelte`,
+`src/lib/ai/`, `src/lib/ui/`, `tools/opencode-proxy/` (`core.ts`, `vitePlugin.ts`,
+`index.ts`, `index.test.ts`, `README.md`), `scripts/`, and `tests/preview/`.
+
 ---
 
 ## 3. Commands
@@ -94,12 +98,17 @@ Run from the repository root:
 | `bun install`                      | Install dependencies                                     |
 | `bun run dev`                      | Local dev server                                         |
 | `bun run build`                    | Static production build → `dist/`                        |
-| `bun run preview`                  | Preview the build                                        |
+| `bun run preview`                  | Preview the build (mounts the local OpenCode bridge)     |
+| `bun run build:preview`            | Keyless preview build + headers + bundle assertion       |
+| `bun run preview:local`            | Serve the keyless preview on port 4175 (no bridge)       |
+| `bun run proxy`                    | Standalone OpenCode bridge on 127.0.0.1:8787             |
+| `bun run preview:record`           | Record preview runs (`--provider`, `--plan`, `--proxy`)  |
 | `bun run check`                    | `svelte-check` + TypeScript                              |
 | `bun run lint`                     | ESLint                                                   |
 | `bun run format`                   | Prettier write                                           |
 | `bun run test`                     | Vitest                                                   |
 | `bun run test:e2e`                 | Playwright                                               |
+| `bun run test:preview`             | Playwright keyless preview suite                         |
 | `bun run test:pwa`                 | Build + preview; manifest, service worker, offline shell |
 | `bun run icons`                    | Regenerate PWA icons from `public/favicon.svg`           |
 | `bunx playwright install chromium` | Optional; or use system Chrome/Edge via `channel`        |
@@ -299,7 +308,7 @@ replaces the history after an explicit confirmation.
 | `bunkai.translation` | `"natural" \| "raw"` (default `"raw"`)                                                |
 | `bunkai.furigana`    | `{ name: boolean; word: boolean }` (default both `true`; legacy string modes migrate) |
 | `bunkai.lastSession` | session id                                                                            |
-| `bunkai.ai`          | per-provider AI keys, models, and OpenCode proxy URLs; local only                     |
+| `bunkai.ai`          | per-provider AI keys, models, proxy URLs, and OpenCode plan (`opencodePlan`: `go` or `zen`); local only. Blank OpenCode proxy uses the built-in same-origin bridge. |
 
 ### IndexedDB (`idb-keyval`)
 
@@ -365,7 +374,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 4 complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`, code head `cd16291`); 251 unit, 82 e2e, 4 preview e2e, 2 PWA pass — schema/limits, prompt, single transport, repair/budget, diagnostics/button; Stage 3 preview live at https://bunkai-preview.gilbertimmanuel13.workers.dev; run-07 re-record pending; Stage 5 OpenCode probe/bridge next |
+| 10 v0.2.0    | Stage 5 complete on `stage-5-opencode` (HEAD `7ecd111`; not pushed or merged yet): shared OpenCode Go/Zen bridge, local Vite same-origin route, standalone `bun run proxy`, CORS/PNA, derived `x-opencode-session`, plan selector, request/version headers, reference IDs in diagnostics and errors, offline-aware 502 mapping, 32,000-token standard, sanitized logs; 298 unit, 88 e2e, 4 preview e2e, 2 PWA pass; Stage 3 preview live; run-07 re-record pending OpenCode key; Stage 6 next |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -390,6 +399,7 @@ Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA 
 the production build pass. Run the two browser suites sequentially.
 v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 app e2e, 4 preview e2e, 2 PWA, `build:preview` 0 forbidden hits.
 v0.2 `stage-4-ai` (`cd16291`): `check`, `lint`, 251 unit, 82 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 290.96 kB raw / 97.01 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
+v0.2 `stage-5-opencode` (`7ecd111`): `check`, `lint`, 298 unit tests in 23 files (3 passes), 88 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 296.72 kB raw / 98.89 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
 
 Accessibility checks:
 
@@ -476,8 +486,16 @@ Backup checks:
 - The API key is optional and stored locally; browser storage is not a vault. Removing it
   deletes the local copy but does not revoke it at the provider.
 - Direct provider calls are allowed only if the provider supports browser CORS; OpenCode
-  uses a loopback bridge or a user-supplied proxy. The bridge binds to loopback, fixes its
-  upstream host, and logs neither the key nor the sentence.
+  Go/Zen use the built-in same-origin bridge on local dev/preview servers or the standalone
+  `bun run proxy` loopback bridge at 127.0.0.1:8787 for static-hosted copies. The bridge
+  binds to loopback, fixes its Go/Zen upstreams, validates paths/bodies, caps requests and
+  responses at 256 KiB, logs one sanitized line per request (no key, sentence, prompt, or
+  response body), and never acts as a generic relay. Standalone allows loopback origins
+  plus `BUNKAI_ALLOWED_ORIGINS`, with CORS/PNA preflight; local routes reject foreign hosts,
+  foreign origins, and non-loopback clients. Custom proxy URLs must be loopback HTTP or
+  same-origin; bridge responses carry `X-Bunkai-Bridge` markers for error classification.
+  OpenCode errors and diagnostics include a per-attempt request ID. API keys stay in
+  browser storage and are forwarded per request; the bridge stores no keys.
 - Do not log keys or send them to any Bunkai server.
 - The production build injects a meta CSP: `script-src 'self'`, restricted
   `connect-src`/`media-src`, `object-src 'none'`, `base-uri 'none'`.

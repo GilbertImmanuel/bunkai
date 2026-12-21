@@ -65,7 +65,7 @@ This document records the decisions behind each change and the file-level plan t
 * **Q1. The sheet.** Does a non-modal sheet preserve the loop of reading the sentence while reading its note, or does it degrade into dismiss-and-retap? Prototype first, then test on a real phone.
 * **Q2. Public model.** Which provider's terms allow its output to be displayed publicly in the recorded runs?
 * **Q3. The map.** Which narrow form does the sentence map take: `9px 1fr` with the role above the Japanese, or a collapsed summary with modifier chips?
-* **Q4. OpenCode.** Is the block plain CORS or the `x-opencode-session` header? A read-only probe decides whether a local bridge can work at all.
+* **Q4. OpenCode (resolved 2026-12-21).** The blocker is CORS, not the session header alone. Read-only probes on 2026-12-21: `OPTIONS` to both Go (`/inference/go/openai/v1/chat/completions`) and Zen (`/zen/v1/chat/completions`) returned `404` with no `Access-Control-Allow-*` headers; `GET /v1/models` returned `Access-Control-Allow-Origin: *`; a Go `POST` without `x-opencode-session` returned `400 MissingSessionID`; a Go `POST` without a key after the session header returned `401`. Direct browser calls are blocked, so the bridge is required. Both Go and Zen share one Console key and differ by base URL; the plan is selected explicitly so billing never switches silently.
 * **Q5. Failed runs.** Should the recorded set include one run that failed validation and was repaired? It shows the real behavior; it also confuses a first-time visitor.
 
 ## Critical User Journeys (CUJs)
@@ -96,9 +96,9 @@ This document records the decisions behind each change and the file-level plan t
 
 ### CUJ 5: An OpenCode subscriber uses their subscription
 
-* **Given**: an OpenCode Go subscription and Bun installed.
-* **When**: the user starts the local bridge and selects OpenCode in settings.
-* **Then**: the connection test passes, a breakdown completes, and the bridge logs no key and no sentence.
+* **Given**: an OpenCode Go or Zen account, its Console API key, and Bun installed.
+* **When**: the user runs the app locally, selects OpenCode, picks Go or Zen, and saves the key; a static-hosted copy instead starts `bun run proxy` and enters its URL.
+* **Then**: the connection test passes, a breakdown completes, the chosen plan's endpoint is used, and the bridge logs no key and no sentence. The local flow needs no separate script; the standalone flow uses the loopback bridge.
 
 ### CUJ 6: A failure is reported
 
@@ -258,7 +258,7 @@ function migrateSettings(raw: unknown): AiSettingsV1
 
 `migrateSettings` keeps unknown provider ids instead of pruning them, so renaming or splitting a provider cannot delete a stored key. Writing always emits `schema: 1`.
 
-The provider record becomes a discriminated union. `requiresProxy: false` requires a non-empty `endpoint`; `requiresProxy: true` requires a proxy URL at call time. This closes the current path where a missing endpoint becomes `fetch('')`, posts to the app's own origin, and returns `index.html` with a 200.
+The provider record becomes a discriminated union. `requiresProxy: false` requires a non-empty `endpoint`; `requiresProxy: true` accepts a custom proxy URL at call time or, when blank on a loopback page, resolves the built-in same-origin bridge route. This closes the current path where a missing endpoint becomes `fetch('')`, posts to the app's own origin, and returns `index.html` with a 200.
 
 **Backups.** The writer stays at version 1 while the session shape is unchanged, so a v0.2.0 backup still imports into v0.1.0. The reader accepts versions 1 and 2.
 
@@ -366,20 +366,24 @@ No persistence, no beacon, no analytics. The record carries no sentence text and
 
 ### 9. OpenCode bridge
 
-Delivered only if the Q4 probe shows a bridge can work.
+Probe result (2026-12-21): Go and Zen refuse browser `OPTIONS` preflights with `404` and no CORS headers, while Go `POST` requires `x-opencode-session` (`400 MissingSessionID` without it). One Console key covers both lanes; the base URL selects Go subscription billing or Zen balance billing, so the lane is explicit in settings.
 
 ```text
-Bunkai (browser) --POST /v1/chat/completions--> bridge (127.0.0.1:8787) --HTTPS--> opencode.ai
+Local app: Bunkai (browser) --POST /opencode/{go,zen}/v1/chat/completions--> Vite server bridge --HTTPS--> opencode.ai
+Static app: Bunkai (browser) --POST http://127.0.0.1:8787/{go,zen}/v1/chat/completions--> standalone bridge --HTTPS--> opencode.ai
 ```
 
-- One file: `tools/opencode-proxy/index.ts`. One script: `bun run proxy`.
-- Binds to loopback only. Refuses to start otherwise.
-- Upstream host is fixed. Only the chat-completions path is forwarded. No generic URL relay.
-- Answers `OPTIONS` with `Access-Control-Allow-Origin` for the configured app origins and `Access-Control-Allow-Private-Network: true`.
-- `GET /healthz` returns the proxy version and the client version it expects.
-- Logs one line per request to its own terminal: time, method, path, status, model, request id. Never the key, never the sentence.
-
-The app sends `X-Bunkai-Client-Version` and a per-attempt request id, and prints the id in network error text so a user can match a failure to a proxy log line.
+- One shared handler: `tools/opencode-proxy/core.ts`. The Vite plugin `tools/opencode-proxy/vitePlugin.ts` mounts it on `configureServer` and `configurePreviewServer` for the app profile at `/opencode/go/v1/chat/completions`, `/opencode/zen/v1/chat/completions`, and `/opencode/healthz`; `tools/opencode-proxy/index.ts` is the standalone `bun run proxy` entry, bound only to `127.0.0.1:8787` and refusing non-loopback hosts, serving `/go/v1/chat/completions`, `/zen/v1/chat/completions`, and `/healthz`. Keyless preview servers never mount the bridge.
+- In local mode, leave the proxy field blank: the app resolves `/opencode/go/v1` or `/opencode/zen/v1` from the saved plan only when the page origin is loopback (`localhost`, `127.0.0.1`, `[::1]`). Any other origin fails before a request is sent so the key and sentence never go to the page's remote origin. This is same-origin, so `bun run dev` and `bun run preview` need no separate script, no CORS and no Private Network Access preflight. The local route rejects non-loopback hosts/addresses and foreign `Origin` values.
+- Upstreams are fixed: Go `https://opencode.ai/inference/go/openai/v1/chat/completions`, Zen `https://opencode.ai/zen/v1/chat/completions`. Only chat-completions is forwarded; there is no models route and no generic URL relay.
+- The bridge forwards `Authorization` verbatim, adds `x-opencode-session` as `ses_` plus SHA-256 of model and system prompt (the local `opencode-go-proxy` convention), `x-opencode-client: bunkai`, and `Bunkai/<clientVersion> (opencode-bridge)` as user agent. It never forwards arbitrary browser headers.
+- Standalone answers `OPTIONS` for loopback origins and `BUNKAI_ALLOWED_ORIGINS` with `Access-Control-Allow-Origin`, methods, allowed headers, `Access-Control-Max-Age: 600`, and `Access-Control-Allow-Private-Network: true`; actual responses also carry `Access-Control-Allow-Origin` for allowed origins. Other origins get `403` without CORS headers.
+- `GET /healthz` returns `ok`, proxy version, expected client version (`0.2.0`), and `plans: ["go", "zen"]`; it never calls upstream.
+- Logs one line per handled request (including guard rejections and malformed request targets) to the terminal: time, method, path, status, model, request id, client version, and a mismatch flag. Never the key, `Authorization`, sentence, prompt, messages, or response body. Request bodies are capped at 256 KiB and must be JSON with a model and messages; response bodies are capped at 256 KiB; upstream error bodies are discarded and replaced by safe error codes; network failures return `502`; client disconnect aborts upstream.
+- The app sends `X-Bunkai-Client-Version` and a fresh per-attempt `X-Bunkai-Request-Id` on OpenCode requests, prints `Reference: <id>` in OpenCode error copy, and records the id in diagnostics. Built-in unavailability (a route response without the bridge marker) maps to a clear missing-proxy error; upstream `404`/`405` with the marker maps to the usual model error; bridge `response-too-large` maps to a format error; upstream `502`/`504` maps to offline-aware copy; invalid proxies still fail before the attempt timer. Parse failures after a successful response also carry the attempt request id and reference.
+- Response markers: shared-handler and local-guard responses carry `X-Bunkai-Bridge: 1`; JSON errors carry `X-Bunkai-Bridge-Error: <code>`; standalone exposes both headers via CORS. The local route rejects non-loopback clients, hosts, and mismatched origin schemes and marks those guard rejections.
+- Custom proxy URLs must be HTTP on `127.0.0.1`/`localhost` or same-origin, matching the production CSP (`connect-src` keeps provider hosts plus `http://127.0.0.1:*`/`http://localhost:*`). Arbitrary HTTPS or IPv6-literal custom proxies are rejected by URL validation before any request; canonicalized `/go/v1` or `/zen/v1` lane paths are aligned to the selected plan on save and request.
+- Standard breakdown output cap: 32,000 tokens across providers (`max_tokens` for OpenCode, `max_completion_tokens` for OpenAI-style providers, `max_tokens` for Anthropic), matching T3 Code's OpenCode 32,000 output ceiling and the current model output limits (OpenAI GPT-5.2 and Claude Sonnet 4.6: 128k; DeepSeek V4.1 Flash: 384k). Enrichment stays at 2,400 and connection checks at 8. T3 Code caps OpenCode output at 32,000 via its `OPENCODE_OUTPUT_TOKEN_MAX` constant; Bunkai uses the same standard across providers.
 
 ### 10. Verification and continuous integration
 
@@ -482,7 +486,7 @@ The e2e matrix gains a 390 by 844 project that asserts the layout contract and t
 
 * Mobile payload drops by about 2.7 MB: the unused 600-weight mincho goes, and the 400 weight falls back to a system mincho below 700px.
 * The preview makes no provider call and no Tatoeba call, so its only network work is the app shell and its fonts.
-* Every provider gets a 4,000 token output cap, so a single request has a bounded worst case.
+* Every provider gets a 32,000 token output cap (the Stage 4 cap was 4,000), so a single request has a bounded worst case while leaving room for reasoning tokens.
 * Target: preview largest contentful paint under 2.0 seconds on a throttled 4G profile at 390px, measured once with Lighthouse and recorded in the release notes.
 * Target: the sheet opens with no layout shift and no visible delay. It animates `transform` and `opacity` only.
 
@@ -675,7 +679,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 #### `src/lib/ai/providers.ts` (Modify)
 
 * **Type / Scope**: Data module, 64 lines.
-* **Proposed Changes**: Turn the record into a discriminated union. Add `maxTokensField` (`max_tokens` or `max_completion_tokens`) and `supportsJsonMode`. `requiresProxy: false` requires a non-empty endpoint; `requiresProxy: true` requires a proxy at call time. Fix the OpenCode note and label it local-only.
+* **Proposed Changes**: Turn the record into a discriminated union. Add `maxTokensField` (`max_tokens` or `max_completion_tokens`) and `supportsJsonMode`. `requiresProxy: false` requires a non-empty endpoint; `requiresProxy: true` accepts a custom proxy at call time or resolves the built-in loopback bridge route when blank. Fix the OpenCode note and label it local-only; OpenCode uses `max_tokens`, shared Go/Zen plan constants, and a bridge placeholder.
 
 #### `src/lib/data/backup.ts` (Modify)
 
@@ -775,20 +779,30 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 
 ### 8. OpenCode bridge
 
+#### `tools/opencode-proxy/core.ts` (Create)
+
+* **Type / Scope**: Shared bridge handler.
+* **Proposed Changes**: Fixed Go/Zen upstreams, chat-completions route allowlist, 256 KiB request/response caps, derived `x-opencode-session`, sanitized request logs, `/healthz`, standalone CORS/PNA preflight and shared error codes.
+
+#### `tools/opencode-proxy/vitePlugin.ts` (Create)
+
+* **Type / Scope**: Vite app-profile plugin.
+* **Proposed Changes**: Mount the shared handler on the local dev and preview servers at `/opencode/go/v1/chat/completions`, `/opencode/zen/v1/chat/completions`, and `/opencode/healthz`; reject non-loopback hosts and foreign origins; keep the keyless preview profile free of the route; mark guard rejections and log them.
+
 #### `tools/opencode-proxy/index.ts` (Create)
 
-* **Type / Scope**: Bun script.
-* **Proposed Changes**: Loopback-only server on port 8787. Fixed upstream host, chat-completions path only, CORS and Private Network Access preflight, `GET /healthz`, one log line per request with no key and no sentence.
+* **Type / Scope**: Bun script (`bun run proxy`).
+* **Proposed Changes**: Standalone loopback-only server on port 8787 with `BUNKAI_ALLOWED_ORIGINS`, CORS/PNA preflight, graceful shutdown, one sanitized line per request.
 
 #### `tools/opencode-proxy/README.md` (Create)
 
 * **Type / Scope**: Documentation.
-* **Proposed Changes**: Start command, the health check, the conformance list, and the security limits. States that the bridge is optional and that Bunkai has no server of its own.
+* **Proposed Changes**: Local no-script flow, standalone start command, health check, conformance list, and security limits. States that the bridge is optional and that Bunkai has no server of its own.
 
 #### `tools/opencode-proxy/index.test.ts` (Create)
 
 * **Type / Scope**: Unit test.
-* **Proposed Changes**: Assert loopback binding, the allowlist on paths and upstream, the preflight headers, and that the log line contains neither the key nor the sentence.
+* **Proposed Changes**: Assert loopback binding, route/upstream allowlists, request validation, session derivation, Go/Zen routing, error codes, abort propagation, preflight/CORS/PNA headers, and that logs contain neither key nor sentence nor prompt.
 
 ### 9. Test suite
 
@@ -952,12 +966,12 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] `diagnostics.ts`, the store and `DiagnosticsButton`.
 - [x] `breakdown.test.ts` updated for the matrix.
 
-**Stage 5: OpenCode.** Only after the probe.
+**Stage 5: OpenCode.** Complete 2026-12-21 on `stage-5-opencode`; probe recorded (CORS and `x-opencode-session` both block direct browser calls).
 
-- [ ] Run the CORS probe and record the result.
-- [ ] `tools/opencode-proxy` and its test.
-- [ ] Provider label, error copy and Private Network Access support.
-- [ ] Conformance check in the bridge readme.
+- [x] Run the CORS probe and record the result.
+- [x] `tools/opencode-proxy` and its test.
+- [x] Provider label, error copy and Private Network Access support.
+- [x] Conformance check in the bridge readme.
 
 **Stage 6: release.**
 

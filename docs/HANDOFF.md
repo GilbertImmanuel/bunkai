@@ -10,17 +10,17 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 4 AI layer merged to `main`; Stage 5 next** |
-| Phase status    | **Stage 4 complete 2026-12-21 and merged to `main` (`2bfb17c`, CI green on `cd16291`)**; run-07 content re-record pending; Stage 5 OpenCode next; device checks deferred |
+| Current phase   | **v0.2.0 Stage 5 OpenCode bridge complete on `stage-5-opencode`; Stage 6 next** |
+| Phase status    | **Stage 5 complete 2026-12-21 on `stage-5-opencode` (HEAD `7ecd111`, not pushed or merged)**; probe recorded; run-07 content re-record pending OpenCode key; Stage 6 release next; device checks deferred |
 | Last updated    | 2026-12-21                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3 + Zod 4.6.7         |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `main`; `2bfb17c` (fast-forward merge of `stage-4-ai`) |
-| Distribution    | App: `bun run build && bun run preview`. Preview: https://bunkai-preview.gilbertimmanuel13.workers.dev |
+| Source          | `stage-5-opencode`; HEAD `7ecd111`; on top of `main` `f87a348`; not merged |
+| Distribution    | App: `bun run build && bun run preview` (built-in local OpenCode bridge); standalone `bun run proxy`; Preview: https://bunkai-preview.gilbertimmanuel13.workers.dev |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Stage 5: OpenCode CORS probe, loopback bridge, error copy |
+| Next action     | Push/merge `stage-5-opencode`; supply OpenCode key for live/run-07; then Stage 6 release checklist |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -50,6 +50,18 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with toast errors for non-Japanese text, invalid kana, missing roles, or chunks
 that do not rebuild the sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C
 is still unapproved.
+
+## Session checkpoint – 2026-12-21 (v0.2.0 Stage 5 OpenCode Go/Zen bridge complete on `stage-5-opencode`)
+
+- **Branch:** `stage-5-opencode`; HEAD `7ecd111`; commits ahead of `main` (`f87a348`): `df9cdbd` (bridge), `84cd19a` (app integration), `25e2dac` (security/settings hardening), `7ecd111` (round-3 hardening) plus this docs checkpoint. Not pushed or merged.
+- **Probe (2026-12-21):** chat-completions `OPTIONS` to both Go (`https://opencode.ai/inference/go/openai/v1/chat/completions`) and Zen (`https://opencode.ai/zen/v1/chat/completions`) returned `404` with no `Access-Control-*` headers; `GET /v1/models` returned `Access-Control-Allow-Origin: *`; Go `POST` without `x-opencode-session` returned `400 MissingSessionID`; Go `POST` without a key after the session header returned `401`. Direct browser calls are blocked. Both lanes share one Console key and differ by base URL; Bunkai keeps the plan explicit (Go vs Zen) so billing never switches silently.
+- **Bridge:** `src/lib/ai/bridgeProtocol.ts`; `tools/opencode-proxy/core.ts` (shared handler); `vitePlugin.ts` (mounts at `/opencode/go/v1/chat/completions`, `/opencode/zen/v1/chat/completions`, `/opencode/healthz` on dev and app-preview servers); `index.ts` (`bun run proxy`, loopback `127.0.0.1:8787`). Fixed upstreams; chat-completions only; 256 KiB request/response caps; derived `x-opencode-session` = `ses_` + SHA-256(model + system prompt), `x-opencode-client: bunkai`, `Bunkai/<version> (opencode-bridge)` UA; Authorization forwarded verbatim; bridge markers `X-Bunkai-Bridge: 1` and `X-Bunkai-Bridge-Error`; sanitized one-line logs including guards/malformed URLs; standalone CORS with `Access-Control-Expose-Headers`, `Access-Control-Max-Age: 600`, PNA header and `BUNKAI_ALLOWED_ORIGINS`; local guard loopback/same-origin checks; client abort propagation; forced shutdown timeout; malformed request target 400.
+- **App:** OpenCode plan selector (`go`/`zen`, stored `opencodePlan`); blank proxy resolves the built-in route only on loopback page origins (`localhost`, `127.0.0.1`, `[::1]`) so remote origins fail before sending key/sentence; custom URLs restricted to `http://127.0.0.1`/`localhost` or same-origin and canonicalized before `/go/v1`/`/zen/v1` lane alignment (prevents dot/backslash bypass); settings input `type=text inputmode=url` accepts relative same-origin paths; per-attempt request IDs (`X-Bunkai-Request-Id`) and `X-Bunkai-Client-Version` on OpenCode requests, propagated to errors/diagnostics including parse/enrichment failures; bridge markers distinguish missing route, upstream 404/405 (`model`), guard host/origin rejections, `not-found` bad bridge path (`invalid-proxy`), `response-too-large` (`format`) and upstream 502/504 (offline-aware `provider` copy); stale connection-test results cancelled via token on edits/save/remove/unmount; transactional settings writes verify full read-back and restore raw storage/in-memory state on failure; standard breakdown max output 32,000 tokens (`max_tokens` for OpenCode/Anthropic, `max_completion_tokens` for OpenAI-style), enrichment 2,400, probe 8; `--plan` recording option defaults to `http://127.0.0.1:8787/<plan>/v1`.
+- **Decisions:** D044 (Go/Zen explicit plan; built-in same-origin local bridge plus standalone fallback; D041 amended), D045 (32,000 standard based on T3 Code's OpenCode `OPENCODE_OUTPUT_TOKEN_MAX` = 32,000 and current model limits: GPT-5.2/Claude Sonnet 4.6 128k, DeepSeek V4.1 Flash 384k).
+- **Fresh review loop:** three rounds, six fresh no-context reviewers with distinct goals (adversarial security/privacy/offline; UX/correctness/tests; security re-review; release-gate/perf/CI; round-3 fix falsification and final release-gate audit). Material findings fixed: blank-proxy remote-origin key/sentence leak, bridge marker/error misclassification, guard logging, canonical lane alignment, IPv6 CSP mismatch, scheme-less host input, settings full verification/rollback, stale connection-test cancellation including unmount, relative proxy input validation, not-found/405 mapping, docs wording.
+- **Verification (`7ecd111`):** `bun run check`, `bun run lint`, Prettier pass on changed code; `bun run test` 298 unit tests in 23 files (3 passes); `bun run test:e2e` 88 app e2e; `bun run test:preview` 4; `bun run test:pwa` 2; `bun run build` app JS 296.72 kB raw / 98.89 kB gzip; `bun run build:preview` 28 files, 0 forbidden hits, preview JS 222.19 kB raw / 66.04 kB gzip. Manual checks: dev `/opencode/healthz` 200 + cross-origin 403; standalone health 200, preflight 204 with PNA/expose headers, disallowed origin 403, bad path 404, Go POST through bridge reached upstream (401 without key), logs contain neither key nor sentence nor system prompt.
+- **Pending:** live OpenCode Go/Zen request and `run-07` re-record (`辞めた方がましだ`) need `OPENCODE_API_KEY` in the environment; user will provide when asked. Real-device keyboard/safe area, PWA standalone on phone, Android font fallback and real-phone sheet gesture remain deferred. Stage 6: full suite in CI, Lighthouse at 390 and 1440, `RELEASE.md` upgrade notes, tag v0.2.0.
+- **Next:** push `stage-5-opencode`, watch CI, fast-forward merge to `main`, update docs merge status, then Stage 6. Run-07 and live OpenCode verification once the key is provided.
 
 ## Session checkpoint – 2026-12-21 (v0.2.0 Stage 4 complete and merged to `main`)
 
