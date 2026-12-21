@@ -374,7 +374,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 5 complete on `stage-5-opencode` (HEAD `7ecd111`; not pushed or merged yet): shared OpenCode Go/Zen bridge, local Vite same-origin route, standalone `bun run proxy`, CORS/PNA, derived `x-opencode-session`, plan selector, request/version headers, reference IDs in diagnostics and errors, offline-aware 502 mapping, 32,000-token standard, sanitized logs; 298 unit, 88 e2e, 4 preview e2e, 2 PWA pass; Stage 3 preview live; run-07 re-record pending OpenCode key; Stage 6 next |
+| 10 v0.2.0    | Stage 5 complete on `stage-5-opencode` (code HEAD `6782b8a`; not pushed or merged yet): shared OpenCode Go/Zen bridge, local Vite same-origin route, standalone `bun run proxy`, CORS/PNA, derived `x-opencode-session`, plan selector, request/version headers, reference IDs in diagnostics and errors, offline-aware 502 mapping, 32,000-token standard, sanitized logs; 300 unit, 88 e2e, 4 preview e2e, 2 PWA pass; Stage 3 preview live; run-07 re-record pending OpenCode key; Stage 6 next |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -399,7 +399,7 @@ Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA 
 the production build pass. Run the two browser suites sequentially.
 v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 app e2e, 4 preview e2e, 2 PWA, `build:preview` 0 forbidden hits.
 v0.2 `stage-4-ai` (`cd16291`): `check`, `lint`, 251 unit, 82 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 290.96 kB raw / 97.01 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
-v0.2 `stage-5-opencode` (`7ecd111`): `check`, `lint`, 298 unit tests in 23 files (3 passes), 88 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 296.72 kB raw / 98.89 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
+v0.2 `stage-5-opencode` (`6782b8a`): `check`, `lint`, 300 unit tests in 23 files (3 passes), 88 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 296.75 kB raw / 98.90 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
 
 Accessibility checks:
 
