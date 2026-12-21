@@ -81,7 +81,7 @@ export function createOpenCodeBridgeMiddleware(
     try {
       url = new URL(rawUrl, 'http://localhost')
     } catch {
-      next()
+      reject(req, res, 400, 'invalid-url', 'invalid-url', log)
       return
     }
     if (url.pathname !== BRIDGE_PREFIX && !url.pathname.startsWith(`${BRIDGE_PREFIX}/`)) {

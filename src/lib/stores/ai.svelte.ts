@@ -165,7 +165,7 @@ export function saveAiPreferences(input: SaveAiPreferencesInput): SettingsWriteR
 
   const candidate = cloneSettings(aiState.settings)
   candidate.provider = provider.id
-  candidate.opencodePlan = plan
+  if (provider.id === 'opencode') candidate.opencodePlan = plan
   candidate.models[provider.id] = input.model.trim() || provider.defaultModel
   if (key) candidate.keys[provider.id] = key
   if (provider.requiresProxy) {

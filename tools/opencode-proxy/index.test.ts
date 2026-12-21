@@ -596,6 +596,30 @@ describe('Vite local bridge middleware', () => {
     expect(logs[1]).toContain('POST /go/v1/chat/completions 400')
   })
 
+  it('rejects and logs a malformed request target', async () => {
+    const logs: string[] = []
+    const base = await startMiddleware({ log: (line) => logs.push(line) })
+    const port = Number(new URL(base).port)
+    const response = await new Promise<string>((resolve, reject) => {
+      const socket = connect(port, BRIDGE_HOST, () => {
+        socket.write(
+          'POST http://[ HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n',
+        )
+      })
+      let text = ''
+      socket.setEncoding('utf8')
+      socket.on('data', (chunk) => {
+        text += chunk
+      })
+      socket.on('end', () => resolve(text))
+      socket.on('error', reject)
+    })
+    expect(response).toMatch(/^HTTP\/1\.1 400/)
+    expect(response).toContain('invalid-url')
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toContain('POST invalid-url 400')
+  })
+
   it('rejects foreign origins, scheme mismatches and non-loopback Host headers', async () => {
     const logs: string[] = []
     const base = await startMiddleware({ log: (line) => logs.push(line) })

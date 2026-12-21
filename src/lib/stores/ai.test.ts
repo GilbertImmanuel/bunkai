@@ -69,6 +69,31 @@ describe('AI settings store', () => {
     })
   })
 
+  it('does not switch the saved OpenCode plan when another provider is saved', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+    store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: 'oc-test-key',
+      proxy: '',
+      opencodePlan: 'go',
+    })
+
+    const result = store.saveAiPreferences({
+      provider: 'openrouter',
+      model: 'openrouter/auto',
+      key: 'sk-or-test',
+      proxy: '',
+      opencodePlan: 'zen',
+    })
+
+    expect(result.persisted).toBe(true)
+    expect(store.aiState.settings.provider).toBe('openrouter')
+    expect(store.aiState.settings.opencodePlan).toBe('go')
+  })
+
   it('aligns a custom bridge lane URL with the chosen plan when saving', async () => {
     const storage = new MemoryStorage()
     vi.stubGlobal('localStorage', storage)
