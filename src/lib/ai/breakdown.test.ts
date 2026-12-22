@@ -1642,7 +1642,7 @@ describe('AI breakdown repair loop', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('does not retry timeout failures', async () => {
+  it('does not retry timeout failures and waits 120 seconds before timing out', async () => {
     vi.useFakeTimers()
     try {
       const fetchMock = vi.fn<typeof fetch>(
@@ -1653,15 +1653,82 @@ describe('AI breakdown repair loop', () => {
             )
           }),
       )
-      const pending = requestBreakdown({ ...options, fetchImpl: fetchMock }).catch(
-        (error: unknown) => error,
-      )
+      let settled = false
+      const pending = requestBreakdown({ ...options, fetchImpl: fetchMock })
+        .catch((error: unknown) => error)
+        .then((error) => {
+          settled = true
+          return error
+        })
 
-      await vi.advanceTimersByTimeAsync(60_000)
+      await vi.advanceTimersByTimeAsync(119_999)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
       const error = await pending
 
       expect(error).toMatchObject({ kind: 'timeout', detail: 'timeout' })
       expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('allows recorded breakdowns 180 seconds before timing out', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchMock = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            )
+          }),
+      )
+      let settled = false
+      const pending = requestRecordedBreakdown({ ...options, fetchImpl: fetchMock })
+        .catch((error: unknown) => error)
+        .then((error) => {
+          settled = true
+          return error
+        })
+
+      await vi.advanceTimersByTimeAsync(179_999)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await pending).toMatchObject({ kind: 'timeout', detail: 'timeout' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('allows enrichment 120 seconds before timing out', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchMock = vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('Aborted', 'AbortError')),
+            )
+          }),
+      )
+      let settled = false
+      const pending = requestSessionEnrichment({
+        ...options,
+        natural: 'I like cats.',
+        chunks: breakdown.chunks as Chunk[],
+        fetchImpl: fetchMock,
+      })
+        .catch((error: unknown) => error)
+        .then((error) => {
+          settled = true
+          return error
+        })
+
+      await vi.advanceTimersByTimeAsync(119_999)
+      expect(settled).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(await pending).toMatchObject({ kind: 'timeout', detail: 'timeout' })
     } finally {
       vi.useRealTimers()
     }
@@ -1920,7 +1987,7 @@ describe('AI breakdown repair loop', () => {
     expect(badProxyFetch).not.toHaveBeenCalled()
   })
 
-  it('splits the 75 second budget across the first attempt and repair', async () => {
+  it('splits the 180 second budget across the first attempt and repair', async () => {
     const timeoutSpy = vi.spyOn(globalThis, 'setTimeout')
     let clock = 0
     const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => clock)
@@ -1928,7 +1995,7 @@ describe('AI breakdown repair loop', () => {
     const fetchMock = vi.fn<typeof fetch>(async () => {
       calls += 1
       if (calls === 1) {
-        clock = 50_000
+        clock = 100_000
         return openAiResponse(missingRoleResponse)
       }
       return openAiResponse(JSON.stringify(breakdown))
@@ -1936,7 +2003,7 @@ describe('AI breakdown repair loop', () => {
 
     try {
       await requestBreakdown({ ...options, fetchImpl: fetchMock })
-      expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([60_000, 25_000])
+      expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([120_000, 80_000])
     } finally {
       nowSpy.mockRestore()
       timeoutSpy.mockRestore()
@@ -1951,7 +2018,7 @@ describe('AI breakdown repair loop', () => {
     const fetchMock = vi.fn<typeof fetch>(async () => {
       calls += 1
       if (calls === 1) {
-        clock = 70_000
+        clock = 170_000
         return openAiResponse(missingRoleResponse)
       }
       return openAiResponse(JSON.stringify(breakdown))
@@ -1959,7 +2026,7 @@ describe('AI breakdown repair loop', () => {
 
     try {
       await requestBreakdown({ ...options, fetchImpl: fetchMock })
-      expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([60_000, 10_000])
+      expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([120_000, 10_000])
     } finally {
       nowSpy.mockRestore()
       timeoutSpy.mockRestore()
