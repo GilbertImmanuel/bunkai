@@ -138,9 +138,18 @@ hidden`.
   - **1440×900 desktop preset (`--preset=desktop`):** Performance **100** (all 3 runs),
     Accessibility **100**, Best Practices **100**, SEO **100**; FCP/LCP **314 ms**,
     Speed Index **385 ms**, TBT **21 ms**, CLS **0**.
-  - The public `bunkai-preview.gilbertimmanuel13.workers.dev` origin still serves the
-    release build until this post-release build is deployed; re-run public Lighthouse
-    after deployment.
+  - **Deployed and rechecked on the public origin** (`https://bunkai-preview.gilbertimmanuel13.workers.dev`,
+    2026-12-22): live HTML is byte-identical to the local `dist-preview/index.html`
+    (61,806 bytes, SHA-256 match), serves inline CSS, seven font preloads, no external
+    stylesheet link, and the `_headers` CSP. Live Playwright smoke: mobile requests five
+    WOFF2 subsets and no Shippori, desktop requests seven; selecting run-03 loads the
+    lazy chunk, receipt shows run-03, no console/page errors.
+  - **Public Lighthouse 13.9.1:** 1440×900 desktop preset — Performance/Accessibility/
+    Best Practices/SEO **100** on all 3 runs (FCP/LCP median 429 ms, TBT 0, CLS 0);
+    390×844 mobile — Accessibility/Best Practices/SEO **100** on all 6 runs, LCP
+    0.79–1.25 s (target met), CLS 0–0.001, Performance **86–100** (one 100; median ~94)
+    with TBT 69–528 ms varying with layout/host timing; the local production-like
+    preview median remains 98.
 - **README:** refreshed the hero screenshot and added current phone, preview-desktop,
   and preview-dark screenshots from the built app and preview; tightened claims to match
   verified behavior.
