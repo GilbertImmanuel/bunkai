@@ -45,8 +45,8 @@ export type { AiErrorKind } from '../ui/errorCopy'
 
 const MAX_AI_RESPONSE_BYTES = 256 * 1024
 const MAX_AI_ENRICHMENT_ENTRIES = 200
-const BREAKDOWN_BUDGET_MS = 180_000
-const BREAKDOWN_ATTEMPT_MS = 120_000
+const BREAKDOWN_BUDGET_MS = 300_000
+const BREAKDOWN_ATTEMPT_MS = 300_000
 const BREAKDOWN_REPAIR_MIN_MS = 10_000
 // Standard response ceiling shared by every provider. The current provider
 // models allow at least 128k output tokens (DeepSeek V4.1 Flash 384k); T3
@@ -1295,7 +1295,7 @@ export async function requestRecordedBreakdown(
     systemPrompt: SYSTEM_PROMPT,
     userMessage: `Sentence to analyze:\n${options.sentence}`,
     maxTokens: BREAKDOWN_MAX_TOKENS,
-    deadlineMs: options.timeoutMs ?? 180_000,
+    deadlineMs: options.timeoutMs ?? 300_000,
     fetchImpl: options.fetchImpl,
   })
   const latencyMs = Math.max(0, Date.now() - startedAt)
@@ -1363,7 +1363,7 @@ export async function requestSessionEnrichment(
     systemPrompt: SESSION_ENRICHMENT_PROMPT,
     userMessage: JSON.stringify(payload),
     maxTokens: 2_400,
-    deadlineMs: 120_000,
+    deadlineMs: 300_000,
     fetchImpl: options.fetchImpl,
   })
   try {

@@ -49,7 +49,7 @@ Options:
   --proxy <url>         OpenAI-compatible proxy for OpenCode (default: http://127.0.0.1:8787/<plan>/v1)
   --plan <go|zen>       OpenCode lane for the built-in or standalone bridge (default: infer from proxy or go)
   --key-env <name>      env var holding the key
-  --timeout <seconds>   per-request deadline (default: 180)
+  --timeout <seconds>   per-request deadline (default: 300)
   --resume              skip runs whose JSON already exists
   --continue-on-error   record the rest after a failure
   --help                show this message`)
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
     throw new Error(`Unknown provider "${providerId}". Use openrouter, opencode, openai or claude.`)
   }
 
-  const timeoutSeconds = Number(option('timeout') ?? '180')
+  const timeoutSeconds = Number(option('timeout') ?? '300')
   if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
     throw new Error('--timeout must be a positive number of seconds.')
   }
