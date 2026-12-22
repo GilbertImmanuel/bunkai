@@ -26,7 +26,7 @@ This document records the decisions behind each change and the file-level plan t
 
 **A phone visitor sees a guard.** Below 900 pixels the app is `display: none` and `DesktopGuard` renders. A public link shared anywhere is unusable to most people who click it. The guard is not hiding a mobile layout, because there is none: the shell is a fixed grid with a 240 pixel history rail and a 300 pixel note.
 
-**A bad model response is a dead end.** The parser throws on the first semantic violation, the error becomes a short sentence, and the user has no path except retrying the same request. The 60 second deadline means a naive retry either has no time left or doubles the wait.
+**A bad model response is a dead end.** The parser throws on the first semantic violation, the error becomes a short sentence, and the user has no path except retrying the same request. The 120 second first-attempt deadline means a naive retry either has no time left or doubles the wait.
 
 **Costs and caps are inconsistent.** The OpenAI-style request body sends no token cap, while the Anthropic body caps at 4,000. A test asserts the omission. Nothing reads usage or finish reason, so truncation is reported as a format error, and the repair retry would resend the same prompt into the same cap.
 
@@ -322,8 +322,8 @@ async function callModel(options: CallModelOptions): Promise<CallModelResult>
 `requestBreakdown`, `requestSessionEnrichment` and `testProviderConnection` all call it. One deadline per attempt, with a total budget:
 
 ```text
-total budget 75s
-  attempt 1: min(60s, remaining)
+total budget 180s
+  attempt 1: min(120s, remaining)
   repair:    remaining, minimum 10s
 ```
 
@@ -733,7 +733,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 #### `src/lib/ai/breakdown.ts` (Modify)
 
 * **Type / Scope**: TypeScript module, 795 lines.
-* **Proposed Changes**: Extract `callModel` as the single transport path and route `requestBreakdown`, `requestSessionEnrichment` and `testProviderConnection` through it. Set a token cap on every provider. Read `usage` and `finish_reason`. Replace the hand-rolled extraction with the strict schema, keep the semantic checks, and return `{ session, repairs }`. Add `detail` and `issues` to `AiRequestError`. Implement the retry matrix with a 75 second total budget split across attempts.
+* **Proposed Changes**: Extract `callModel` as the single transport path and route `requestBreakdown`, `requestSessionEnrichment` and `testProviderConnection` through it. Set a token cap on every provider. Read `usage` and `finish_reason`. Replace the hand-rolled extraction with the strict schema, keep the semantic checks, and return `{ session, repairs }`. Add `detail` and `issues` to `AiRequestError`. Implement the retry matrix with a 180 second total budget split across attempts.
 
 #### `src/lib/ai/breakdown.test.ts` (Modify)
 
