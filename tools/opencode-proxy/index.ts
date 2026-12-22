@@ -9,12 +9,18 @@ import {
 } from './core.ts'
 import { BUNKAI_CLIENT_VERSION } from '../../src/lib/ai/bridgeProtocol.ts'
 
-function main(): void {
+export function bridgeOptionsForEnv(
+  env: Record<string, string | undefined> = process.env,
+): ReturnType<typeof bridgeOptionsFromEnv> {
+  return bridgeOptionsFromEnv(env, { log: (line) => console.log(line) })
+}
+
+export function main(): void {
   assertLoopbackHost(BRIDGE_HOST)
 
   let options: ReturnType<typeof bridgeOptionsFromEnv>
   try {
-    options = bridgeOptionsFromEnv(process.env, { log: (line) => console.log(line) })
+    options = bridgeOptionsForEnv()
   } catch (error) {
     console.error(
       `[bunkai-bridge] ${error instanceof Error ? error.message : 'Invalid origin configuration.'}`,
@@ -71,4 +77,4 @@ function main(): void {
   }
 }
 
-main()
+if ((import.meta as ImportMeta & { main?: boolean }).main) main()

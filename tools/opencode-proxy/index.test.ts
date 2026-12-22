@@ -99,8 +99,11 @@ describe('OpenCode bridge bindings and configuration', () => {
       /Invalid origin/,
     )
 
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      upstreamResponse({ choices: [{ message: { content: '{}' } }] }),
+    )
     const base = await startBridge(
-      bridgeOptionsFromEnv({ BUNKAI_ALLOWED_ORIGINS: 'https://app.example' }),
+      bridgeOptionsFromEnv({ BUNKAI_ALLOWED_ORIGINS: 'https://app.example' }, { fetchImpl }),
     )
     const preflight = await fetch(`${base}/go/v1/chat/completions`, {
       method: 'OPTIONS',
@@ -112,6 +115,15 @@ describe('OpenCode bridge bindings and configuration', () => {
     expect(preflight.status).toBe(204)
     expect(preflight.headers.get('access-control-allow-origin')).toBe('https://app.example')
 
+    const allowed = await fetch(`${base}/go/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://app.example' },
+      body: JSON.stringify(chatBody()),
+    })
+    expect(allowed.status).toBe(200)
+    expect(allowed.headers.get('access-control-allow-origin')).toBe('https://app.example')
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+
     const blocked = await fetch(`${base}/go/v1/chat/completions`, {
       method: 'OPTIONS',
       headers: {
@@ -121,6 +133,26 @@ describe('OpenCode bridge bindings and configuration', () => {
     })
     expect(blocked.status).toBe(403)
     expect(blocked.headers.get('access-control-allow-origin')).toBeNull()
+
+    const blockedActual = await fetch(`${base}/go/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://other.example' },
+      body: JSON.stringify(chatBody()),
+    })
+    expect(blockedActual.status).toBe(403)
+    expect(blockedActual.headers.get('access-control-allow-origin')).toBeNull()
+    expect(blockedActual.headers.get('x-bunkai-bridge-error')).toBe('origin-not-allowed')
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('wires BUNKAI_ALLOWED_ORIGINS through the standalone CLI options builder', async () => {
+    const cli = await import('./index.ts')
+    const options = cli.bridgeOptionsForEnv({ BUNKAI_ALLOWED_ORIGINS: 'https://app.example' })
+    expect(options.cors?.isAllowedOrigin('https://app.example')).toBe(true)
+    expect(options.cors?.isAllowedOrigin('https://other.example')).toBe(false)
+    expect(() => cli.bridgeOptionsForEnv({ BUNKAI_ALLOWED_ORIGINS: 'not a url' })).toThrow(
+      /Invalid origin/,
+    )
   })
 
   it('parses explicit allowed origins and keeps loopback origins allowed', () => {

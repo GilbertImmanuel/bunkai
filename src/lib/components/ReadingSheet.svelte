@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import type { Session } from '../data/types'
   import { buildDiagnosticRecord, type DiagnosticRecord } from '../ai/diagnostics'
   import { aiErrorMessage } from '../ui/errorCopy'
@@ -37,6 +38,9 @@
   let enrichSessionId: string | null = null
   let enrichToken = 0
   let lastSettings = aiState.settings
+  onDestroy(() => {
+    enrichToken += 1
+  })
   const canMap = $derived(activeAiReady())
   const proxyRequired = $derived(activeAiProxyRequired())
 
@@ -95,8 +99,9 @@
 
       updateCurrentSession(updated)
 
-      if (wasSaved) {
+      if (historyState.sessions.some((item) => item.id === targetId)) {
         const persisted = await updateSession(updated)
+        if (token !== enrichToken || appState.currentSession.id !== targetId) return
         showToast(
           persisted ? 'Session colors and readings mapped' : 'Session updated for this tab only',
         )
@@ -104,6 +109,7 @@
       }
 
       const result = await saveSession(updated)
+      if (token !== enrichToken || appState.currentSession.id !== targetId) return
       showToast(
         result.persisted ? 'Session colors and readings mapped' : 'Session saved for this tab only',
       )

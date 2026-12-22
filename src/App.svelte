@@ -13,7 +13,7 @@
   import { initializeHistory } from './lib/stores/history.svelte'
   import { historyColumnWidth, layoutFor, noteColumnWidth } from './lib/layout'
   import { installViewportHeight } from './lib/viewport'
-  import { writeLayout } from './lib/utils/persistence'
+  import { readLayout, writeLayout } from './lib/utils/persistence'
 
   let centerScrollEl: HTMLElement | undefined = $state()
   let viewportWidth = $state(typeof window === 'undefined' ? 1280 : window.innerWidth)
@@ -41,13 +41,18 @@
       const width = window.innerWidth
       const before = layoutFor(lastWidth)
       const after = layoutFor(width)
+      const stored = readLayout()
 
       if (!after.canExpandHistory || (before.historyOpenByDefault && !after.historyOpenByDefault)) {
         appState.historyOpen = false
+      } else if (before.history !== after.history && after.history === 'rail' && stored) {
+        appState.historyOpen = stored.history === 'open'
       }
 
       if (after.kind === 'phone' || (before.noteIsColumn && !after.noteIsColumn)) {
         appState.noteOpen = false
+      } else if (!before.noteIsColumn && after.noteIsColumn && stored) {
+        appState.noteOpen = stored.note === 'open'
       }
 
       lastWidth = width
@@ -76,9 +81,20 @@
   })
 
   $effect(() => {
+    const stored = readLayout()
     writeLayout({
-      history: appState.historyOpen ? 'open' : 'collapsed',
-      note: appState.noteOpen ? 'open' : 'collapsed',
+      history:
+        layout.history === 'rail'
+          ? appState.historyOpen
+            ? 'open'
+            : 'collapsed'
+          : (stored?.history ?? 'collapsed'),
+      note:
+        layout.note === 'column'
+          ? appState.noteOpen
+            ? 'open'
+            : 'collapsed'
+          : (stored?.note ?? 'collapsed'),
     })
   })
 </script>

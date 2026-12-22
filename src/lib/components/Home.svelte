@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte'
+  import { onDestroy, tick } from 'svelte'
   import { AiRequestError, aiErrorMessage } from '../ui/errorCopy'
   import { buildDiagnosticRecord, type DiagnosticRecord } from '../ai/diagnostics'
   import DiagnosticsButton from '../ui/DiagnosticsButton.svelte'
@@ -18,7 +18,7 @@
     generateWithAi,
     openAiSettings,
   } from '../stores/ai.svelte'
-  import { openSession } from '../stores/app.svelte'
+  import { appState, openSession } from '../stores/app.svelte'
   import { saveSession, undoLastSave } from '../stores/history.svelte'
   import { showToast } from '../stores/toast.svelte'
 
@@ -28,8 +28,13 @@
   let aiError = $state('')
   let aiDiagnostic = $state<DiagnosticRecord | undefined>(undefined)
   let formError = $state('')
+  let submitToken = 0
   let loaderEl: HTMLElement | undefined = $state()
   let formEl: HTMLFormElement | undefined = $state()
+
+  onDestroy(() => {
+    submitToken += 1
+  })
 
   const SUCCESS_MS = 520
 
@@ -133,6 +138,7 @@
 
     const requestProvider = provider.id
     const requestModel = model
+    const token = ++submitToken
     submitting = true
     phase = 'loading'
     aiError = ''
@@ -141,16 +147,21 @@
     try {
       if (!aiReady && !proxyRequired) {
         await wait(320)
+        if (token !== submitToken || appState.view !== 'home') return
         phase = 'success'
         await wait(SUCCESS_MS)
+        if (token !== submitToken || appState.view !== 'home') return
         await openReady(createManualSession(sentence))
         return
       }
 
       const session = await generateWithAi(sentence)
+      if (token !== submitToken || appState.view !== 'home') return
       const result = await saveSession(session)
+      if (token !== submitToken || appState.view !== 'home') return
       phase = 'success'
       await wait(SUCCESS_MS)
+      if (token !== submitToken || appState.view !== 'home') return
       await openReady(session)
 
       if (result.added) {
@@ -163,6 +174,7 @@
         )
       }
     } catch (error) {
+      if (token !== submitToken) return
       const diagnostic = buildDiagnosticRecord({
         error,
         provider: requestProvider,
@@ -178,12 +190,12 @@
         shakeForm()
       }
     } finally {
-      submitting = false
+      if (token === submitToken) submitting = false
     }
 
     if (aiError) {
       await tick()
-      document.getElementById('paste-input')?.focus()
+      if (token === submitToken) document.getElementById('paste-input')?.focus()
     }
   }
 </script>

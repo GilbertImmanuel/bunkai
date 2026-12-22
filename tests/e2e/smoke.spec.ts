@@ -275,6 +275,15 @@ async function seedHistory(page: Page, sessions: unknown[]): Promise<void> {
   await page.reload()
 }
 
+async function waitForPaint(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      }),
+  )
+}
+
 function collectPageErrors(page: Page): string[] {
   const errors: string[] = []
 
@@ -1685,8 +1694,6 @@ test('AI breakdown shows loading then opens a generated session', async ({ page 
   await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-label', '好きです。')
   await expect(page.getByTestId('breakdown-sidebar')).toContainText('Chunk 01')
   await expect(page.getByTestId('toast')).toContainText('AI breakdown saved to history')
-  await expect(page.getByRole('button', { name: 'Saved' })).toBeDisabled()
-  await expect(page.locator('[data-history-id]')).toHaveCount(4)
 
   await page.getByTestId('settings-toggle').click()
   const settingsDrawer = page.getByTestId('ai-settings')
@@ -1699,6 +1706,9 @@ test('AI breakdown shows loading then opens a generated session', async ({ page 
   expect(
     await page.getByTestId('toast').evaluate((element) => (element as HTMLElement).inert),
   ).toBe(false)
+
+  await expect(page.getByRole('button', { name: 'Saved' })).toBeDisabled()
+  await expect(page.locator('[data-history-id]')).toHaveCount(4)
 
   const generatedItem = page.locator('.history-item').filter({ hasText: '猫が好きです' })
   await expect(generatedItem).toHaveCount(1)
@@ -2063,7 +2073,7 @@ test('changing OpenCode plan during a connection test discards the stale result'
   await drawer.getByLabel('Plan').selectOption('zen')
   release()
   await responseSent
-  await page.waitForTimeout(100)
+  await waitForPaint(page)
   await expect(drawer).not.toContainText('Connection works.')
   await expect(drawer.getByRole('button', { name: 'Test connection' })).toBeEnabled()
   await expect(drawer.getByRole('button', { name: 'Copy diagnostics' })).toHaveCount(0)
@@ -2207,7 +2217,7 @@ test('closing settings during a delayed connection test discards stale diagnosti
   await expect(drawer).toHaveCount(0)
   releaseSecond()
   await secondResponseSent
-  await page.waitForTimeout(100)
+  await waitForPaint(page)
   expect(await readRecordCount()).toBe(before + 1)
 })
 
@@ -2258,7 +2268,7 @@ test('proxy-required OpenCode explains the missing proxy on Home and in the read
 
 test('failed enrichment offers copyable diagnostics with the request id', async ({ page }) => {
   await mockClipboard(page)
-  let requestId = ''
+  const requestIds: string[] = []
   await primeAiSettings(page, {
     provider: 'opencode',
     opencodePlan: 'go',
@@ -2267,7 +2277,7 @@ test('failed enrichment offers copyable diagnostics with the request id', async 
     proxies: {},
   })
   await page.route('**/opencode/go/v1/chat/completions', async (route) => {
-    requestId = route.request().headers()['x-bunkai-request-id'] ?? ''
+    requestIds.push(route.request().headers()['x-bunkai-request-id'] ?? '')
     await route.fulfill({
       status: 502,
       headers: {
@@ -2285,7 +2295,19 @@ test('failed enrichment offers copyable diagnostics with the request id', async 
   await page.getByRole('button', { name: 'Add colors & readings' }).click()
   const row = page.getByTestId('enrich-row')
   await expect(row.locator('.enrich-error')).toContainText('OpenCode is unavailable')
-  await expect(row.locator('.enrich-error')).toContainText(`Reference: ${requestId}.`)
+  const enrichmentId = requestIds[0]
+  expect(enrichmentId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+  await expect(row.locator('.enrich-error')).toContainText(`Reference: ${enrichmentId}.`)
+
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await expect(drawer.locator('.status')).toContainText('OpenCode is unavailable')
+  expect(requestIds).toHaveLength(2)
+  expect(requestIds[1]).not.toBe(enrichmentId)
+  await drawer.getByRole('button', { name: 'Close settings' }).click()
+  await expect(row.locator('.enrich-error')).toContainText(`Reference: ${enrichmentId}.`)
+
   const copy = row.locator('.copy-diagnostics')
   await expect(copy).toBeVisible()
   await copy.click()
@@ -2299,7 +2321,7 @@ test('failed enrichment offers copyable diagnostics with the request id', async 
     kind: 'provider',
     detail: 'http-502',
     status: 502,
-    requestId,
+    requestId: enrichmentId,
   })
   expect(JSON.stringify(record)).not.toContain('opencode-e2e-secret')
 })
@@ -2351,11 +2373,167 @@ test('a late enrichment failure does not appear on another session', async ({ pa
   )
   release()
   await responseSent
-  await page.waitForTimeout(100)
+  await waitForPaint(page)
   const row = page.getByTestId('enrich-row')
   await expect(row.locator('.enrich-error')).toHaveCount(0)
   await expect(row.getByRole('button', { name: 'Add colors & readings' })).toBeEnabled()
   await expect(row.getByRole('button', { name: 'Copy diagnostics' })).toHaveCount(0)
+})
+
+test('saving during an enrichment keeps the mapped readings in history', async ({ page }) => {
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  let started!: () => void
+  const requestStarted = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let sent!: () => void
+  const responseSent = new Promise<void>((resolve) => {
+    sent = resolve
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    started()
+    await gate
+    const payload = {
+      naturalParts: AI_BREAKDOWN.naturalParts,
+      chunks: AI_BREAKDOWN.chunks.map((chunk, index) => ({
+        n: index + 1,
+        furigana: chunk.furigana,
+      })),
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/json', 'x-bunkai-bridge': '1' },
+      body: JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: JSON.stringify(payload) } }],
+      }),
+    })
+    sent()
+  })
+  await seedHistory(page, [oldAiSession('enrich-save-old')])
+
+  await page.locator('[data-history-id="enrich-save-old"]').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await page.locator('[data-history-menu="enrich-save-old"]').click()
+  await page.getByRole('menuitem', { name: 'Delete query' }).click()
+  await expect(page.locator('[data-history-id="enrich-save-old"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Save' })).toBeEnabled()
+
+  await page.getByRole('button', { name: 'Add colors & readings' }).click()
+  await requestStarted
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('[data-history-id="enrich-save-old"]')).toHaveCount(1)
+  release()
+  await responseSent
+  await waitForPaint(page)
+  await expect(page.getByTestId('toast')).toContainText('Session colors and readings mapped')
+
+  await page.reload()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expect(page.getByTestId('enrich-row')).toHaveCount(0)
+  await expect(page.locator('[data-chunk="1"] rt')).toHaveCount(1)
+})
+
+test('a late enrichment result does not toast after leaving the session', async ({ page }) => {
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  let started!: () => void
+  const requestStarted = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let sent!: () => void
+  const responseSent = new Promise<void>((resolve) => {
+    sent = resolve
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    started()
+    await gate
+    const payload = {
+      naturalParts: AI_BREAKDOWN.naturalParts,
+      chunks: AI_BREAKDOWN.chunks.map((chunk, index) => ({
+        n: index + 1,
+        furigana: chunk.furigana,
+      })),
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/json', 'x-bunkai-bridge': '1' },
+      body: JSON.stringify({
+        choices: [{ message: { role: 'assistant', content: JSON.stringify(payload) } }],
+      }),
+    })
+    sent()
+  })
+  await seedHistory(page, [oldAiSession('enrich-leave-old')])
+
+  await page.locator('[data-history-id="enrich-leave-old"]').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await page.getByRole('button', { name: 'Add colors & readings' }).click()
+  await requestStarted
+  await page.getByRole('button', { name: 'Bunkai home' }).click()
+  await expect(page.getByTestId('home-view')).toBeVisible()
+  release()
+  await responseSent
+  await waitForPaint(page)
+  await expect(page.getByTestId('toast')).toHaveCount(0)
+  await expect(page.getByTestId('home-view')).toBeVisible()
+})
+
+test('a pending Home submission does not replace a session opened from history', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill('猫が好きです。')
+  await input.press('Enter')
+  await expect(page.getByTestId('ai-loader')).toBeVisible()
+  await page.locator('[data-history-id="sample"]').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expect(page.locator('[data-chunk]')).toHaveCount(6)
+  await page.waitForTimeout(1100)
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expect(page.locator('[data-chunk]')).toHaveCount(6)
+  await expect(page.getByTestId('home-view')).toHaveCount(0)
+})
+
+test('phone width does not overwrite a stored desktop panel preference', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await page.getByTestId('sample-card').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('bunkai.layout')))
+    .toContain('"history":"open"')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('html')).toHaveAttribute('data-layout', 'phone')
+  await waitForPaint(page)
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('bunkai.layout') ?? '{}'),
+  )
+  expect(stored).toEqual({ history: 'open', note: 'open' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.reload()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expectSidebarState(page, true)
+  await expect(page.locator('[data-history-id="sample"]')).toBeVisible()
 })
 
 test('copy diagnostics copies the shown failure, not a newer connection test', async ({ page }) => {
@@ -2400,6 +2578,8 @@ test('copy diagnostics copies the shown failure, not a newer connection test', a
   await drawer.getByRole('button', { name: 'Close settings' }).click()
   await expect(page.getByTestId('ai-error')).toContainText(`Reference: ${homeReference}.`)
   await error.getByRole('button', { name: 'Copy diagnostics' }).click()
+  await expect(error.locator('.copy-diagnostics')).toHaveText('Copied')
+  await expect(error.locator('.diagnostics-status')).toHaveText('Diagnostics copied.')
   const copied = JSON.parse(await copiedText(page)) as Record<string, unknown>
   expect(copied.requestId).toBe(homeReference)
   expect(copied).toMatchObject({
@@ -2535,6 +2715,23 @@ test('failed connection test offers copyable diagnostics without the key', async
 
   const copy = drawer.locator('.copy-diagnostics')
   await expect(copy).toHaveText('Copy diagnostics')
+  await page.evaluate(async () => {
+    const load = new Function(
+      'return import("/src/lib/stores/diagnostics.svelte.ts")',
+    ) as () => Promise<{ recordDiagnostic: (record: unknown) => void }>
+    const module = await load()
+    module.recordDiagnostic({
+      buildId: 'test',
+      at: new Date().toISOString(),
+      provider: 'other',
+      model: 'newer-record',
+      kind: 'unknown',
+      detail: 'newer',
+      attempts: 0,
+      attemptMs: [],
+      userAgent: 'test',
+    })
+  })
   await copy.click()
   await expect(copy).toHaveText('Copied')
   await expect(drawer).toContainText('Diagnostics copied.')
