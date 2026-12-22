@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 dist-preview
+dist-preview-ssr
 *.local
 test-results
 playwright-report

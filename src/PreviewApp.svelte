@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import type { RecordedRun } from './lib/data/preview/types'
-  import { recordedRunById, recordedRuns } from './lib/data/preview/runs'
+  import type { RecordedRun, RecordedRunSummary } from './lib/data/preview/types'
+  import { getLoadedRun, loadRecordedRun, recordedSummaries } from './lib/data/preview/runs'
   import type { TranslationMode } from './lib/data/types'
   import PreviewAside from './lib/components/preview/PreviewAside.svelte'
   import PreviewTopBar from './lib/components/preview/PreviewTopBar.svelte'
@@ -12,16 +12,20 @@
   import SentenceNote from './lib/components/SentenceNote.svelte'
   import TranslationToggle from './lib/components/TranslationToggle.svelte'
 
+  const initialRun = getLoadedRun(recordedSummaries[0]?.id ?? '')
+  if (!initialRun) throw new Error('Preview requires the first summary to be preloaded')
   let theme = $state<'light' | 'dark'>('light')
-  let selectedRunId = $state<string | null>(recordedRuns[0]?.id ?? null)
-  let selectedChunk = $state(recordedRuns[0]?.session.chunks[0]?.n ?? 1)
+  let selectedRun = $state<RecordedRun>(initialRun)
+  let selectedRunId = $state<string>(initialRun.id)
+  let selectedChunk = $state<number>(initialRun.session.chunks[0]?.n ?? 1)
   let translationMode = $state<TranslationMode>('natural')
   let samplesOpen = $state(false)
   let asideOpen = $state(false)
+  let samplesReady = $state(false)
+  let asideReady = $state(false)
   let centerScrollEl: HTMLElement | undefined = $state()
 
   const furigana = { name: true, word: true }
-  const selectedRun = $derived(recordedRunById(selectedRunId) ?? recordedRuns[0])
 
   $effect(() => {
     if (typeof document !== 'undefined') {
@@ -33,35 +37,68 @@
     return String(value).padStart(2, '0')
   }
 
-  function setRun(run: RecordedRun, push: boolean): void {
+  let loadSequence = 0
+
+  function applyRun(run: RecordedRun): void {
+    selectedRun = run
     selectedRunId = run.id
     selectedChunk = run.session.chunks[0]?.n ?? 1
     translationMode = 'natural'
-    samplesOpen = false
-    asideOpen = false
-
-    if (push && typeof window !== 'undefined') {
-      window.history.pushState({ run: run.id }, '', `?s=${encodeURIComponent(run.id)}`)
-    }
-
     centerScrollEl?.scrollTo({ top: 0 })
   }
 
-  function selectRun(run: RecordedRun): void {
-    setRun(run, true)
+  async function showRun(id: string | null | undefined, push: boolean): Promise<void> {
+    const summary = recordedSummaries.find((item) => item.id === id) ?? recordedSummaries[0]
+    if (!summary) return
+
+    const sequence = ++loadSequence
+    samplesOpen = false
+    asideOpen = false
+
+    let run: RecordedRun | undefined
+    try {
+      run = getLoadedRun(summary.id) ?? (await loadRecordedRun(summary.id))
+    } catch {
+      run = undefined
+    }
+    if (sequence !== loadSequence) return
+
+    if (!run) {
+      if (
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('s') !== selectedRun.id
+      ) {
+        window.history.replaceState(
+          { run: selectedRun.id },
+          '',
+          `?s=${encodeURIComponent(selectedRun.id)}`,
+        )
+      }
+      return
+    }
+
+    applyRun(run)
+    if (push && typeof window !== 'undefined') {
+      window.history.pushState({ run: run.id }, '', `?s=${encodeURIComponent(run.id)}`)
+    }
+  }
+
+  function selectRun(summary: RecordedRunSummary): void {
+    void showRun(summary.id, true)
   }
 
   function selectChunk(n: number): void {
     selectedChunk = n
     if (typeof window !== 'undefined' && window.innerWidth < 1100) {
       asideOpen = true
+      asideReady = true
       samplesOpen = false
     }
   }
 
   function goHome(): void {
-    const first = recordedRuns[0]
-    if (first) setRun(first, true)
+    const first = recordedSummaries[0]
+    if (first) void showRun(first.id, true)
     else closeOverlays()
   }
 
@@ -72,28 +109,30 @@
 
   function toggleSamples(): void {
     samplesOpen = !samplesOpen
+    if (samplesOpen) samplesReady = true
     asideOpen = false
   }
 
   function toggleAside(): void {
     asideOpen = !asideOpen
+    if (asideOpen) asideReady = true
     samplesOpen = false
   }
 
   function syncFromUrl(): void {
     if (typeof window === 'undefined') return
-    const id = new URLSearchParams(window.location.search).get('s')
-    const run = recordedRunById(id) ?? recordedRuns[0]
-    if (!run) return
+    const requestedId = new URLSearchParams(window.location.search).get('s')
+    const runId = recordedSummaries.some((summary) => summary.id === requestedId)
+      ? requestedId
+      : recordedSummaries[0]?.id
+    if (!runId) return
 
-    selectedRunId = run.id
-    selectedChunk = run.session.chunks[0]?.n ?? 1
-    translationMode = 'natural'
-    samplesOpen = false
-    asideOpen = false
+    if (requestedId !== runId) {
+      window.history.replaceState({ run: runId }, '', `?s=${encodeURIComponent(runId)}`)
+    }
 
-    if (!id) {
-      window.history.replaceState({ run: run.id }, '', `?s=${encodeURIComponent(run.id)}`)
+    if (runId !== selectedRunId) {
+      void showRun(runId, false)
     }
   }
 
@@ -141,9 +180,10 @@
 
   <div class="shell">
     <SampleRail
-      runs={recordedRuns}
-      activeId={selectedRun?.id ?? null}
+      runs={recordedSummaries}
+      activeId={selectedRunId}
       open={samplesOpen}
+      ready={samplesReady}
       onSelect={selectRun}
       onClose={() => (samplesOpen = false)}
     />
@@ -165,7 +205,7 @@
             <Sentence
               chunks={selectedRun.session.chunks}
               {selectedChunk}
-              furigana={furigana}
+              {furigana}
               onSelect={selectChunk}
             />
 
@@ -190,6 +230,7 @@
         run={selectedRun}
         {selectedChunk}
         open={asideOpen}
+        ready={asideReady}
         onSelectChunk={selectChunk}
         onClose={() => (asideOpen = false)}
       />

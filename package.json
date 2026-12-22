@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:preview": "vite build --mode preview && node scripts/write-preview-headers.mjs && node scripts/assert-preview-bundle.mjs",
+    "build:preview": "vite build --mode preview && vite build --mode preview --ssr src/preview-server.ts --outDir dist-preview-ssr && node scripts/prerender-preview.mjs && node scripts/write-preview-headers.mjs && node scripts/assert-preview-bundle.mjs",
     "preview": "vite preview",
     "preview:local": "vite preview --mode preview --outDir dist-preview --port 4175 --strictPort",
     "proxy": "bun tools/opencode-proxy/index.ts",

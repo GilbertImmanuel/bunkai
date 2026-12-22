@@ -358,7 +358,7 @@
           <button
             class="history-brand"
             type="button"
-            aria-label="Bunkai home"
+            aria-label="文 Bunkai home"
             title="Bunkai home"
             onclick={goHomeFromHistory}
           >

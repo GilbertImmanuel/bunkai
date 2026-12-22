@@ -90,15 +90,60 @@ loopback bridge.
   preview e2e, app e2e and PWA suites on every push.
 - Claude Security high-effort changes scan against `main` on `5965806`: **0 findings**,
   verification status `verified` (13 researchers, 57 changed files, 6,221 lines).
-- Lighthouse 13.9.1 on the public preview, 2026-12-22:
+- Lighthouse 13.9.1, 2026-12-22:
   - **390×844 mobile** (simulated throttled 4G): Performance **83**, Accessibility
     **91**, Best Practices **100**, SEO **100**; LCP **1.9 s**, CLS **0.001**, TBT
-    **590 ms**. The **LCP < 2.0 s at 390px** target is met.
-  - **1440×900 desktop**: Performance **76**, Accessibility **96**, Best Practices
-    **100**, SEO **100**; LCP **1.6 s**, CLS **0.003**, TBT **240 ms**.
-  - Lighthouse preview notes: accessibility audits flag ruby (`rt`) contrast, a
-    label/content-name mismatch on chunk buttons, and the compact GitHub link target
-    size; these are preview-surface polish items, not key or data paths.
+    **590 ms**. The **LCP < 2.0 s at 390px** target was met.
+  - **1440×900 desktop** release run: Performance **76**, Accessibility **96**, Best
+    Practices **100**, SEO **100**; LCP **1.6 s**, CLS **0.003**, TBT **240 ms**.
+    That run omitted Lighthouse's `--preset=desktop`, so it inherited the mobile UA
+    and throttling profile; it is superseded by the standard desktop preset below.
+  - Release-run accessibility notes flagged ruby (`rt`) contrast, a label/content-name
+    mismatch on chunk buttons, the pager labels, and the compact GitHub link target
+    size; the post-release polish below fixes all of them (preview accessibility **100**
+    at both viewports).
+
+### Post-release verification and polish (main after tag `v0.2.0`)
+
+Post-release commits on `main` keep the v0.2.0 feature set and optimize the keyless
+preview and shared accessibility without changing data or AI behavior:
+
+- **Preview delivery:** run-01 is server-rendered and hydrated, the single 38.6 kB
+  stylesheet is inlined into the HTML, only the fonts needed at each breakpoint are
+  preloaded, all preview fonts are subset to the committed content (7 WOFF2 files,
+  150.9 kB total; no Japanese Shippori webfont is downloaded at 390px, while five
+  Latin subsets totaling ~59 kB load at both breakpoints), and runs 2–10 load as
+  separate 5.5–9.8 kB chunks. The `motion` runtime is tree-shaken out of the preview
+  bundle.
+- **Mobile and accessibility:** the ≤700px Japanese fallback now comes after the root
+  tokens in `tokens.css` (shared by app and preview), so phones no longer download the
+  1.39 MB Shippori face. `--muted-tint` raises ruby and construction-step contrast on
+  tinted surfaces; chunk buttons use native ruby accessible names; pager labels read
+  "Previous"/"Next" while keeping "Previous chunk"/"Next chunk" names; the preview
+  brand/details labels match visible text and the GitHub link has a 44px target.
+  Closed, never-opened preview panels skip interior layout via `content-visibility:
+hidden`.
+- **Verification (two full green loops plus a final loop):** `bun run check`,
+  `bun run lint`, **328 unit tests in 23 files**, `bun run build` (app JS **299.95 kB
+  raw / 98.71 kB gzip**, CSS **73.75 kB raw / 12.77 kB gzip**), `bun run build:preview`
+  (**27 files, 0 forbidden hits**; preview JS **88.47 kB raw / 30.04 kB gzip**; HTML
+  **61.81 kB raw / 12.04 kB gzip** with inline CSS), **9 preview e2e**, **106 app e2e**,
+  and **2 PWA**. Preview bundle assertions also require inline CSS, prerendered run-01
+  markup, no external stylesheet link, and identical `preview.html`/`index.html`.
+- **Lighthouse 13.9.1 on a local production-like preview** (precompressed Brotli server
+  with the generated CSP headers; 3 consecutive runs per viewport, medians):
+  - **390×844 mobile profile:** Performance **98** (runs 98 / 97 / 98), Accessibility
+    **100**, Best Practices **100**, SEO **100**; FCP/LCP **0.60 s**, Speed Index
+    **1.06 s**, TBT **156 ms** (153–188 ms), CLS **0**.
+  - **1440×900 desktop preset (`--preset=desktop`):** Performance **100** (all 3 runs),
+    Accessibility **100**, Best Practices **100**, SEO **100**; FCP/LCP **314 ms**,
+    Speed Index **385 ms**, TBT **21 ms**, CLS **0**.
+  - The public `bunkai-preview.gilbertimmanuel13.workers.dev` origin still serves the
+    release build until this post-release build is deployed; re-run public Lighthouse
+    after deployment.
+- **README:** refreshed the hero screenshot and added current phone, preview-desktop,
+  and preview-dark screenshots from the built app and preview; tightened claims to match
+  verified behavior.
 
 ### Known limitations
 

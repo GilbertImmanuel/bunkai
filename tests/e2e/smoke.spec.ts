@@ -896,6 +896,8 @@ test('sidebar pager moves between chunks', async ({ page }) => {
   const pager = page.getByTestId('sidebar-pager')
   const next = panel.getByRole('button', { name: 'Next chunk' })
   const prev = panel.getByRole('button', { name: 'Previous chunk' })
+  await expect(next).toHaveText('Next')
+  await expect(prev).toHaveText('Previous')
 
   await expect(pager).toHaveText('05 / 06')
   await next.click()
@@ -973,7 +975,7 @@ test('clicking a history item loads that session', async ({ page }) => {
   await expect(page.locator('[data-history-id]')).toHaveCount(3)
 
   await page.getByTestId('sample-card').click()
-  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-label', '心が動いたときに')
+  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('data-jp', '心が動いたときに')
 
   const center = page.locator('.center-scroll')
   await center.evaluate((element) => {
@@ -985,8 +987,8 @@ test('clicking a history item loads that session', async ({ page }) => {
   await sessionB.click()
 
   await expect(page.getByTestId('workspace-view')).toBeVisible()
-  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-label', '居心地が')
-  await expect(page.locator('[data-chunk="3"]')).toHaveAttribute('aria-label', '悪そう')
+  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('data-jp', '居心地が')
+  await expect(page.locator('[data-chunk="3"]')).toHaveAttribute('data-jp', '悪そう')
   await expect(page.locator('[data-chunk]')).toHaveCount(3)
   await expect(sessionB).toHaveClass(/is-active/)
   await expect(sessionB).toHaveAttribute('aria-current', 'true')
@@ -1696,8 +1698,8 @@ test('AI breakdown shows loading then opens a generated session', async ({ page 
   await expect(page.getByTestId('ai-loader')).toContainText('Analyzing')
   await expect(page.getByTestId('workspace-view')).toBeVisible({ timeout: 5_000 })
   await expect(page.locator('[data-chunk]')).toHaveCount(2)
-  await expect(page.locator('[data-chunk="1"]')).toHaveAttribute('aria-label', '猫が')
-  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-label', '好きです。')
+  await expect(page.locator('[data-chunk="1"]')).toHaveAttribute('data-jp', '猫が')
+  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('data-jp', '好きです。')
   await expect(page.getByTestId('breakdown-sidebar')).toContainText('Chunk 01')
   await expect(page.getByTestId('toast')).toContainText('AI breakdown saved to history')
 
@@ -1723,13 +1725,13 @@ test('AI breakdown shows loading then opens a generated session', async ({ page 
   await expect(page.getByTestId('home-view')).toBeVisible()
   await generatedItem.click()
   await expect(page.getByTestId('workspace-view')).toBeVisible()
-  await expect(page.locator('[data-chunk="1"]')).toHaveAttribute('aria-label', '猫が')
-  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-label', '好きです。')
+  await expect(page.locator('[data-chunk="1"]')).toHaveAttribute('data-jp', '猫が')
+  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('data-jp', '好きです。')
 
   await page.reload()
   await expect(page.getByTestId('workspace-view')).toBeVisible()
-  await expect(page.locator('[data-chunk="1"]')).toHaveAttribute('aria-label', '猫が')
-  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('aria-label', '好きです。')
+  await expect(page.locator('[data-chunk="1"]')).toHaveAttribute('data-jp', '猫が')
+  await expect(page.locator('[data-chunk="2"]')).toHaveAttribute('data-jp', '好きです。')
   await expect(page.locator('[data-history-id]')).toHaveCount(4)
   await expect(page.locator('.history-item.is-active')).toContainText('猫が好きです')
 

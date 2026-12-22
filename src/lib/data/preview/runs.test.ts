@@ -4,8 +4,9 @@ import { parseAiBreakdown } from '../../ai/breakdown'
 import { SYSTEM_PROMPT, SYSTEM_PROMPT_HASH } from '../../ai/prompt'
 import { chunksRebuildSentence } from '../../utils/japanese'
 import { isBackupSession } from '../sessionValidation'
-import { recordedRuns } from './runs'
+import { getLoadedRun, loadRecordedRun, recordedSummaries } from './runs'
 import type { Chunk } from '../types'
+import type { RecordedRun } from './types'
 
 function chunkSignature(chunks: Chunk[]): string {
   return chunks
@@ -15,14 +16,38 @@ function chunkSignature(chunks: Chunk[]): string {
     .join('\u0001')
 }
 
+async function loadAllRuns(): Promise<RecordedRun[]> {
+  const runs: RecordedRun[] = []
+  for (const summary of recordedSummaries) {
+    const run = await loadRecordedRun(summary.id)
+    expect(run, `${summary.id} loads`).toBeDefined()
+    if (run) runs.push(run)
+  }
+  return runs
+}
+
 describe('recorded preview runs', () => {
   it('ships between five and ten unique, stable runs', () => {
-    expect(recordedRuns.length).toBeGreaterThanOrEqual(5)
-    expect(recordedRuns.length).toBeLessThanOrEqual(10)
+    expect(recordedSummaries.length).toBeGreaterThanOrEqual(5)
+    expect(recordedSummaries.length).toBeLessThanOrEqual(10)
 
-    const ids = recordedRuns.map((run) => run.id)
+    const ids = recordedSummaries.map((run) => run.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toEqual(recordedRuns.map((_, index) => `run-${String(index + 1).padStart(2, '0')}`))
+    expect(ids).toEqual(
+      recordedSummaries.map((_, index) => `run-${String(index + 1).padStart(2, '0')}`),
+    )
+  })
+
+  it('preloads run-01 for SSR and caches lazy runs', async () => {
+    const first = recordedSummaries[0]
+    expect(first, 'first summary').toBeDefined()
+    expect(getLoadedRun(first.id)?.id, 'preloaded run-01').toBe(first.id)
+    expect(getLoadedRun('run-missing')).toBeUndefined()
+    expect(await loadRecordedRun('run-missing')).toBeUndefined()
+
+    const run = await loadRecordedRun('run-02')
+    expect(run?.id).toBe('run-02')
+    expect(await loadRecordedRun('run-02')).toBe(run)
   })
 
   it('exports the sha256 of the current system prompt', () => {
@@ -31,8 +56,22 @@ describe('recorded preview runs', () => {
     expect(SYSTEM_PROMPT_HASH).toBe(currentPromptHash)
   })
 
-  it('re-parses every run through the current prompt and validator', () => {
-    for (const run of recordedRuns) {
+  it('re-parses every run through the current prompt and validator', async () => {
+    const runs = await loadAllRuns()
+    expect(runs).toHaveLength(recordedSummaries.length)
+
+    for (const run of runs) {
+      const summary = recordedSummaries.find((item) => item.id === run.id)
+      expect(summary, `${run.id} summary`).toBeDefined()
+      expect(summary?.sentence, `${run.id} summary sentence`).toBe(run.session.sentence)
+      expect(summary?.natural, `${run.id} summary natural`).toBe(run.session.natural)
+      expect(summary?.chunkCount, `${run.id} summary chunks`).toBe(run.session.chunks.length)
+      expect(summary?.colors, `${run.id} summary colors`).toEqual(
+        run.session.chunks.map((chunk) => chunk.color),
+      )
+      expect(summary?.validation, `${run.id} summary validation`).toBe(run.receipt.validation)
+      expect(summary?.latencyMs, `${run.id} summary latency`).toBe(run.receipt.latencyMs)
+
       expect(run.title?.trim(), `${run.id} title`).toBeTruthy()
       expect(run.receipt.provider, `${run.id} provider`).toBeTruthy()
       expect(run.receipt.model, `${run.id} model`).toBeTruthy()
@@ -72,8 +111,9 @@ describe('recorded preview runs', () => {
     }
   })
 
-  it('does not carry a key or proxy URL into the committed data', () => {
-    for (const run of recordedRuns) {
+  it('does not carry a key or proxy URL into the committed data', async () => {
+    const runs = await loadAllRuns()
+    for (const run of runs) {
       const json = JSON.stringify(run)
       expect(json, `${run.id} key`).not.toMatch(/sk-[A-Za-z0-9]/)
       expect(json, `${run.id} proxy`).not.toMatch(/127\.0\.0\.1|localhost:\d+/)

@@ -17,52 +17,59 @@
   <a href="https://github.com/GilbertImmanuel/bunkai/actions/workflows/ci.yml">
     <img src="https://github.com/GilbertImmanuel/bunkai/actions/workflows/ci.yml/badge.svg" alt="CI" />
   </a>
-  <img src="https://img.shields.io/badge/responsive-360px%E2%80%931920px-2F5D8A" alt="Responsive 360px to 1920px" />
+  <img src="https://img.shields.io/badge/layout-phone%20to%20desktop-2F5D8A" alt="Layout for phones and desktops" />
 </p>
 
 <p align="center">
   <img src="./.github/readme/hero.png" width="100%"
-       alt="Bunkai reading workspace with a chunked Japanese sentence, sentence map, literal key, and breakdown sidebar" />
+       alt="Bunkai desktop reading workspace with a chunked Japanese sentence, sentence map, literal key, Tatoeba examples, and the selected chunk breakdown" />
 </p>
 
-Bunkai is a local-first Japanese sentence breakdown app, usable from a phone to a desktop.
-Paste a sentence, see it chunked, and select a chunk to read its role, construction,
-literal gloss, real example sentences, and grammar note.
+Bunkai is a local-first Japanese sentence breakdown app for phones and desktops. Paste a
+sentence, see it chunked, and select a chunk to read its role, construction, literal gloss,
+example sentences, and grammar note.
 
-The app and your local data run entirely on your device. There is no hosted service, no
-account, and no Bunkai server; optional Tatoeba and direct provider calls go from your
-browser to those services, while OpenCode uses a local loopback bridge. A keyless preview
-shows recorded breakdowns at a separate address and cannot call a provider. It is a reading
-desk, not a dictionary, chatbot, flashcard app, or course.
+The app runs on your device: there is no hosted backend, account, or Bunkai server. Optional
+Tatoeba and direct provider calls go from your browser to those services, while OpenCode uses a
+local loopback bridge. The keyless preview is a separate static page hosted on Cloudflare; it
+shows recorded breakdowns and cannot call a provider. Bunkai is a reading desk, not a
+dictionary, chatbot, flashcard app, or course.
 
-**Release:** **v0.2.0** is the current release (2026-12-22): responsive layout from 360px, keyless public preview, resilient AI diagnostics, versioned storage and OpenCode Go/Zen bridge support. See [release notes](./docs/RELEASE.md) and the [design record](./docs/designs/bunkai-v0.2.0.md).
+**Release:** **v0.2.0** is the current release (2026-12-22): responsive layout, keyless
+preview, bounded AI retries with copyable diagnostics, versioned storage and backups, and
+OpenCode Go/Zen bridge support. See [release notes](./docs/RELEASE.md) and the
+[design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 
-- **Chunked reading.** The sentence is the hero. Every chunk has a colour, a role, kana,
-  a literal gloss, and a grammar note.
-- **A real breakdown sidebar.** Construction steps, examples, and a concise grammar note
-  for the selected chunk. Reclick the chunk or press `Esc` to collapse it.
+- **Chunked reading.** The sentence leads. Each analysed chunk has a colour, a role, kana
+  when supplied, a literal gloss, and a grammar note.
+- **Breakdown sidebar.** Construction steps, examples, and a concise grammar note for the
+  selected chunk. Reclick the chunk or press `Esc` to collapse it.
 - **Natural and raw translations.** Read the adapted English or the literal chunk-order
   gloss. Natural highlights follow meaning, not English word order.
 - **Furigana and sentence maps.** Name and vocabulary readings are independent switches;
   the Cure Dolly-style Row and Tree maps show topic, A-car, B-engine, modifiers, and limiters.
-- **Real examples from Tatoeba.** 2–3 attributed corpus sentences with approved English
-  translations, source links, and licensed audio where available. Cached locally.
+- **Tatoeba examples.** Up to three attributed corpus sentences with approved English
+  translations, source links, and licensed audio where available, cached locally; generated
+  examples cover gaps.
 - **Local history.** Sessions live in IndexedDB. Search, reopen, save, and delete individual
   queries with Undo — no account or server.
 - **Bring your own AI key (optional).** OpenRouter, OpenCode Go or Zen via the local bridge,
-  OpenAI, or Claude. With no key, the sample and manual modes work fully.
+  OpenAI, or Claude. Without a key, the sample works in full and a pasted sentence opens a
+  manual placeholder workspace; AI breakdowns need a key or the local OpenCode bridge.
 - **Japanese quality checks.** New input and AI breakdowns are checked for Japanese script,
-  kana readings, roles, and chunks that rebuild the sentence. Failures show inline errors and are
-  not saved.
-- **Local-first.** No hosted service, backend, login, cloud sync, or analytics. AI keys
-  and sessions stay in your browser on your machine.
-- **Keyless preview.** A separate static build shows recorded breakdowns with their model,
-  date and validation result. It has no AI module, no key input and no service worker.
-- **Installable and offline.** Install from desktop Chrome/Edge; the app shell and fonts
-  load offline. Updates prompt instead of reloading silently. AI and Tatoeba API responses
-  are never cached by the service worker.
+  kana readings, roles, and chunks that rebuild the sentence. Failures show inline errors and
+  are not saved.
+- **Local-first.** No hosted backend, login, cloud sync, or analytics. AI keys and sessions
+  stay in your browser on your machine.
+- **Keyless preview.** A separate static build shows ten recorded OpenCode breakdowns with a
+  receipt: provider, model, prompt-hash prefix, date, latency, token counts, validation, and
+  repairs. It ships without the AI module, key input, service worker, writable history, or
+  provider access.
+- **Installable and offline.** Install the local production app from desktop Chrome/Edge;
+  the app shell and bundled fonts load offline after the first install. Updates prompt instead
+  of reloading silently. AI and Tatoeba API responses are never cached by the service worker.
 - **Backup and restore.** Export all sessions to a JSON file from Settings → Data, then
   import on another machine or profile. Merge new sessions or replace the history. Backups
   never include API keys, preferences, or the Tatoeba cache.
@@ -121,7 +128,14 @@ bun run build       # static build in dist/
 bun run preview     # serve the production build
 ```
 
-The layout works from 360px to 1920px. Below 900px, history opens as a drawer and the breakdown as a sheet; the sentence stays visible while you read a chunk.
+The layout is built for 360px to 1920px; automated browser checks run at 390px phone and
+desktop widths. Below 900px, history opens as a drawer and the breakdown as a sheet; the
+sentence stays visible while you read a chunk.
+
+<p align="center">
+  <img src="./.github/readme/app-mobile.png" width="320"
+       alt="Bunkai on a 390px phone with the breakdown sheet open over a chunked sentence" />
+</p>
 
 ## OpenCode (Go and Zen)
 
@@ -167,51 +181,63 @@ for the conformance list and security limits.
 ## Install and offline
 
 PWA assets are generated for production. The dev server does not register the production
-service worker. Use the production preview:
+service worker. Build and serve the app locally:
 
 ```bash
 bun run build
 bun run preview
 ```
 
-Open the preview URL in Chrome or Edge and use the install icon in the address bar. The
-first visit caches the app shell and fonts; later loads work offline. After installation,
-the app can open offline; the preview server is only needed for the first install and for
-updates. AI and Tatoeba requests still need a network connection and degrade to their
-normal fallbacks.
+Open the local URL in Chrome or Edge and use the install icon in the address bar. The first
+visit caches the app shell and fonts; later loads work offline. After installation, the app
+can open offline; the preview server is only needed for the first install and for updates.
+AI and Tatoeba requests still need a network connection and degrade to their normal
+fallbacks.
 
 OpenCode's built-in bridge runs inside the local app server. Keep `bun run preview` (or
 `bun run dev`) running while using OpenCode with a blank proxy; an installed app opened
 with that server stopped needs the standalone `bun run proxy` URL instead. The keyless
-preview never mounts the bridge.
+public preview is not the installable app: it registers no service worker, never mounts
+the bridge, and only shows recorded runs.
 
 You can close the preview terminal after the app has installed and cached once. If you
-clear site data, reinstall from the preview URL.
+clear site data, reinstall from the local URL.
 
-## Preview
+## Keyless preview
 
-v0.2.0 adds a keyless public preview. It is a separate static build from
-`bun run build:preview`, live at https://bunkai-preview.gilbertimmanuel13.workers.dev. It
-shows recorded breakdowns with a receipt: model, prompt hash, date, latency, token count
-and validation result. It has no AI module, no key input, no service worker and no
+Bunkai Preview is a separate static build from `bun run build:preview`, live at
+https://bunkai-preview.gilbertimmanuel13.workers.dev when that build is deployed. The
+current build prerenders run-01, inlines its stylesheet, loads the other nine recorded
+runs on demand, and subsets its fonts to the recorded content. It shows ten recorded
+OpenCode breakdowns with a receipt: provider, model, prompt-hash prefix, date, latency,
+token counts, validation, and repairs. It has no AI module, key input, service worker, or
 writable history, and its origin blocks provider hosts with a response header.
 
-The preview is not the app. To break down your own sentences, run the app locally as above.
+<p align="center">
+  <img src="./.github/readme/preview-desktop.png" width="49%"
+       alt="Bunkai Preview on desktop in light theme with the sample rail and a recorded receipt panel" />
+  <img src="./.github/readme/preview-dark.png" width="49%"
+       alt="Bunkai Preview on desktop in dark theme with the recorded breakdown and sample rail" />
+</p>
+
+The preview is a static showcase, not the full app. To break down your own sentences, run
+the app locally as above.
 
 ## Troubleshooting
 
 - **Keys or history disappeared.** You are on a different host or port. Use the same URL
   as before (`localhost` vs `127.0.0.1` matters), or import a backup.
-- **The PWA install icon is missing.** Open the production preview, not `bun run dev`, and
-  do not use `file://`. Chrome or Edge is required.
+- **The PWA install icon is missing.** Open the local production server from
+  [Install and offline](#install-and-offline), not the dev server or the public keyless
+  preview, and do not use `file://`. Chrome or Edge is required.
 - **AI calls fail.** Check the key, the model name, and the provider's browser/CORS policy.
   For OpenCode, leave Proxy base URL empty when running locally, check the plan (Go vs Zen),
   or start `bun run proxy` for a static-hosted copy. The app always falls back to
   sample/manual mode without a key.
 - **Tatoeba examples are missing.** The API may be unavailable or blocked on your network;
   generated examples remain available.
-- **Offline mode does not work.** Load the app online once from the preview URL so the
-  service worker can cache the shell.
+- **Offline mode does not work.** Load the local app online once so the service worker can
+  cache the shell.
 
 ## Project structure
 
@@ -219,26 +245,30 @@ The preview is not the app. To break down your own sentences, run the app locall
 ├─ src/
 │  ├─ lib/
 │  │  ├─ ai/          # optional BYO-key providers and breakdown parsing
-│  │  ├─ components/  # reading sheet, sidebar, history, settings, examples
-│  │  ├─ data/        # types, sample sessions, sentence map, references
+│  │  ├─ components/  # reading sheet, sidebar, history, settings, examples, preview UI
+│  │  ├─ data/        # types, sample sessions, sentence map, references, recorded preview runs
 │  │  ├─ stores/      # app, history, AI, Tatoeba, toast
-│  │  ├─ styles/      # tokens, base, self-hosted fonts
+│  │  ├─ styles/      # tokens, base, self-hosted fonts and preview font subsets
 │  │  ├─ tatoeba/     # client, lookup, cache
 │  │  └─ utils/       # persistence, history helpers, motion
+│  ├─ assets/         # preview-only font subsets
 │  ├─ App.svelte
-│  └─ main.ts
-├─ tests/e2e/         # Playwright coverage with mocked AI/Tatoeba routes
-├─ tests/pwa/         # manifest, service worker, offline shell, CSP
+│  ├─ PreviewApp.svelte
+│  ├─ main.ts
+│  ├─ main.preview.ts
+│  └─ preview-server.ts
+├─ scripts/           # preview build, prerender, bundle checks, run recorder, font subsets
+├─ tests/
+│  ├─ e2e/            # Playwright coverage with mocked AI/Tatoeba routes
+│  ├─ preview/        # keyless preview workspace, lazy runs, fonts, and mobile tests
+│  └─ pwa/            # manifest, service worker, offline shell, CSP
+├─ tools/opencode-proxy/ # shared local bridge and standalone loopback proxy
 ├─ docs/              # product, design, plan, manifest, handoff, docs index
 ├─ research/tatoeba/  # verified API and licensing research
-├─ public/            # favicon and PWA icons
+├─ public/            # favicon, PWA icons, and social preview image
 ├─ LICENSE            # MIT
 └─ pwa-assets.config.ts
 ```
-
-New in v0.2.0: `preview.html`, `src/main.preview.ts`, `src/PreviewApp.svelte`,
-`src/lib/layout.ts`, `src/lib/viewport.ts`, `src/lib/ui/`, `src/lib/data/preview/`, and
-`tools/opencode-proxy/`.
 
 ## Local-first notes
 
@@ -249,23 +279,25 @@ New in v0.2.0: `preview.html`, `src/main.preview.ts`, `src/PreviewApp.svelte`,
 - Removing a key in Settings deletes the local copy. It does **not** revoke the key at the
   provider; revoke it in the provider dashboard if it may have been exposed.
 - Tatoeba examples are fetched directly from `api.tatoeba.org` and cached locally. Only
-  the short lookup term is sent. No Bunkai server is involved.
+  the short lookup term is sent. No Bunkai backend is involved.
 - Backups are local JSON files containing session text only. They exclude API keys,
   preferences, and the Tatoeba cache. A backup is readable text; treat it as sensitive.
-- The sample and manual modes work without any API key.
+- The sample and manual placeholder modes work without any API key.
 
 ## Security model
 
-- **No hosted service.** Nobody operates a Bunkai server that receives your keys,
-  sentences, or history.
+- **No hosted backend.** Nobody operates a Bunkai server that receives your keys,
+  sentences, or history. The keyless preview is a hosted static page with recorded data
+  only.
 - **The preview is isolated.** It ships without the AI module, registers no service worker,
   and its origin sends a `connect-src` header that blocks provider hosts.
 - **Keys stay local.** The key is read from this origin's `localStorage` and sent only to
   the provider you selected (or your local OpenCode bridge).
-- **The production build adds a Content Security Policy.** It restricts scripts to the app
-  bundle and network requests to the provider, Tatoeba, and loopback proxy origins. This is
-  defense in depth; it does not make a compromised device safe. Because it is a meta tag,
-  `frame-ancestors` is unavailable; clickjacking is an accepted low risk for this local app.
+- **The production build adds a Content Security Policy.** It restricts scripts to
+  same-origin, styles to same-origin plus inline styles, and network requests to the
+  provider, Tatoeba, and loopback proxy origins. This is defense in depth; it does not make
+  a compromised device safe. Because it is a meta tag, `frame-ancestors` is unavailable;
+  clickjacking is an accepted low risk for this local app.
 - **Use a limited key.** Prefer a key with a spending limit that you can revoke. Do not use
   a shared or production key.
 - **Backups are plain JSON.** They contain sentences and breakdowns, not keys. Store or

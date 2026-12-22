@@ -28,12 +28,19 @@
       title="Samples"
       onclick={onToggleSamples}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <path d="M4 7h16M4 12h16M4 17h16" />
       </svg>
     </button>
 
-    <button class="brand" type="button" onclick={onHome} aria-label="Bunkai preview home">
+    <button class="brand" type="button" onclick={onHome} aria-label="文 Bunkai Preview home">
       <span class="mark" aria-hidden="true">文</span>
       <span class="wordmark">Bunkai</span>
       <span class="badge">Preview</span>
@@ -44,11 +51,19 @@
     <button
       class="details-btn compact-only"
       type="button"
-      aria-label="Toggle breakdown and receipt"
+      aria-label="Toggle details"
       aria-expanded={asideOpen}
       onclick={onToggleAside}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="M14 5v14" />
       </svg>
@@ -74,12 +89,29 @@
       onclick={onToggleTheme}
     >
       {#if theme === 'light'}
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
           <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"
+          />
         </svg>
       {:else}
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" />
         </svg>
       {/if}
@@ -188,8 +220,10 @@
 
   .repo-link {
     display: inline-flex;
+    min-width: 44px;
     min-height: 36px;
     align-items: center;
+    justify-content: center;
     gap: 4px;
     color: var(--muted);
     font-size: 12px;

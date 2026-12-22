@@ -58,7 +58,7 @@
     grid-row: 1 / span 2;
     grid-column: 1;
     padding-top: 2px;
-    color: var(--muted);
+    color: var(--muted-tint);
     font-family: var(--font-data);
     font-size: var(--fs-data);
     line-height: var(--lh-data);
@@ -78,7 +78,7 @@
   .trace-en {
     grid-row: 2;
     grid-column: 2;
-    color: var(--muted);
+    color: var(--muted-tint);
     font-size: 12px;
     line-height: 1.35;
   }

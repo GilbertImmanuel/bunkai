@@ -8,6 +8,22 @@ test.describe('phone layout', () => {
     await expect(page.locator('[data-chunk]')).toHaveCount(6)
   })
 
+  test('uses the system Japanese serif on phones', async ({ page }) => {
+    const requests: string[] = []
+    page.on('request', (request) => requests.push(request.url()))
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await expect(page.getByTestId('workspace-view')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+
+    const fontFamily = await page
+      .locator('[data-chunk="1"]')
+      .evaluate((element) => getComputedStyle(element).fontFamily)
+    expect(fontFamily).toContain('Yu Mincho')
+    expect(fontFamily).not.toContain('Shippori')
+    expect(requests.some((url) => /shippori/i.test(url))).toBe(false)
+  })
+
   test('opens the breakdown as a non-modal sheet', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()

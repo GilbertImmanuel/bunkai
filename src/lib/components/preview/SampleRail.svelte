@@ -1,17 +1,19 @@
 <script lang="ts">
-  import type { RecordedRun } from '../../data/preview/types'
+  import type { RecordedRunSummary } from '../../data/preview/types'
 
   let {
     runs,
     activeId,
     open = false,
+    ready = false,
     onSelect,
     onClose,
   }: {
-    runs: RecordedRun[]
+    runs: RecordedRunSummary[]
     activeId: string | null
     open?: boolean
-    onSelect: (run: RecordedRun) => void
+    ready?: boolean
+    onSelect: (run: RecordedRunSummary) => void
     onClose: () => void
   } = $props()
 
@@ -23,8 +25,8 @@
     if (!value) return runs
     return runs.filter((run) => {
       return (
-        run.session.sentence.toLowerCase().includes(value) ||
-        run.session.natural.toLowerCase().includes(value) ||
+        run.sentence.toLowerCase().includes(value) ||
+        run.natural.toLowerCase().includes(value) ||
         run.id.includes(value)
       )
     })
@@ -35,26 +37,40 @@
     void Promise.resolve().then(() => filterEl?.focus())
   })
 
-  function seconds(run: RecordedRun): string {
-    return `${(run.receipt.latencyMs / 1000).toFixed(0)}s`
+  function seconds(run: RecordedRunSummary): string {
+    return `${(run.latencyMs / 1000).toFixed(0)}s`
   }
 </script>
 
-<aside class="samples" data-open={open} aria-label="Recorded samples">
+<aside class="samples" data-open={open} data-ready={ready} aria-label="Recorded samples">
   <header class="samples-head">
     <div>
       <p class="kicker">Recorded preview</p>
       <h2>Samples</h2>
     </div>
     <button class="close-btn" type="button" aria-label="Close samples" onclick={onClose}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <path d="M6 6l12 12M18 6L6 18" />
       </svg>
     </button>
   </header>
 
   <label class="filter">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
       <circle cx="11" cy="11" r="6" />
       <path d="M16 16l4 4" />
     </svg>
@@ -78,16 +94,16 @@
       >
         <span class="sample-top">
           <span class="sample-index">{String(index + 1).padStart(2, '0')}</span>
-          <span class="sample-state">{run.receipt.validation}</span>
+          <span class="sample-state">{run.validation}</span>
         </span>
-        <span class="sample-sentence" lang="ja">{run.session.sentence}</span>
+        <span class="sample-sentence" lang="ja">{run.sentence}</span>
         <span class="sample-bottom">
           <span class="sample-dots" aria-hidden="true">
-            {#each run.session.chunks.slice(0, 5) as chunk, chunkIndex (chunkIndex)}
-              <i class={`c${chunk.color}`}></i>
+            {#each run.colors.slice(0, 5) as color, chunkIndex (chunkIndex)}
+              <i class={`c${color}`}></i>
             {/each}
           </span>
-          <span class="sample-meta">{run.session.chunks.length} chunks · {seconds(run)}</span>
+          <span class="sample-meta">{run.chunkCount} chunks · {seconds(run)}</span>
         </span>
       </button>
     {:else}
@@ -99,7 +115,7 @@
     <span class="foot-mark" aria-hidden="true">文</span>
     <span>
       <strong>Bunkai Preview</strong>
-      <small>10 recorded runs · no AI calls</small>
+      <small>{runs.length} recorded runs · no AI calls</small>
     </span>
   </footer>
 </aside>
@@ -358,6 +374,11 @@
         transform 220ms var(--ease-out),
         visibility 0s linear 220ms;
       pointer-events: none;
+    }
+
+    /* Closed, never-opened drawer skips interior layout on phones. */
+    .samples[data-ready='false'] {
+      content-visibility: hidden;
     }
 
     .samples[data-open='true'] {

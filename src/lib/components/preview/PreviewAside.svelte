@@ -8,12 +8,14 @@
     run,
     selectedChunk,
     open = false,
+    ready = false,
     onSelectChunk,
     onClose,
   }: {
     run: RecordedRun
     selectedChunk: number
     open?: boolean
+    ready?: boolean
     onSelectChunk: (n: number) => void
     onClose: () => void
   } = $props()
@@ -66,10 +68,16 @@
   }
 </script>
 
-<aside class="aside" data-open={open} aria-label="Breakdown and receipt">
+<aside class="aside" data-open={open} data-ready={ready} aria-label="Breakdown and receipt">
   <div class="aside-top">
     <span class="grip" aria-hidden="true"></span>
-    <div class="tabs" role="tablist" aria-label="Preview panel" tabindex="-1" onkeydown={handleTabKey}>
+    <div
+      class="tabs"
+      role="tablist"
+      aria-label="Preview panel"
+      tabindex="-1"
+      onkeydown={handleTabKey}
+    >
       <span class="tab-thumb" data-tab={tab} aria-hidden="true"></span>
       <button
         class="tab"
@@ -99,14 +107,26 @@
       </button>
     </div>
     <button class="close-btn" type="button" aria-label="Close details" onclick={onClose}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <path d="M6 6l12 12M18 6L6 18" />
       </svg>
     </button>
   </div>
 
   {#if tab === 'breakdown'}
-    <div class="aside-scroll" id="preview-aside-panel" role="tabpanel" aria-labelledby="preview-aside-tab-breakdown">
+    <div
+      class="aside-scroll"
+      id="preview-aside-panel"
+      role="tabpanel"
+      aria-labelledby="preview-aside-tab-breakdown"
+    >
       <section class="chunk-head">
         <div class="chunk-title">
           <span class="swatch c{chunk.color}" aria-hidden="true"></span>
@@ -144,15 +164,18 @@
 
     <footer class="pager">
       <button type="button" aria-label="Previous chunk" disabled={first} onclick={previous}>
-        ‹ Prev
+        Previous
       </button>
       <span>{pad(chunk.n)} / {pad(run.session.chunks.length)}</span>
-      <button type="button" aria-label="Next chunk" disabled={last} onclick={next}>
-        Next ›
-      </button>
+      <button type="button" aria-label="Next chunk" disabled={last} onclick={next}> Next </button>
     </footer>
   {:else}
-    <div class="aside-scroll receipt-body" id="preview-aside-panel" role="tabpanel" aria-labelledby="preview-aside-tab-receipt">
+    <div
+      class="aside-scroll receipt-body"
+      id="preview-aside-panel"
+      role="tabpanel"
+      aria-labelledby="preview-aside-tab-receipt"
+    >
       <div class="receipt-head">
         <div>
           <p class="panel-label">Recorded run</p>
@@ -628,6 +651,11 @@
         transform 260ms var(--ease-out),
         visibility 0s linear 260ms;
       pointer-events: none;
+    }
+
+    /* Closed, never-opened sheet skips interior layout on phone/tablet. */
+    .aside[data-ready='false'] {
+      content-visibility: hidden;
     }
 
     .aside[data-open='true'] {

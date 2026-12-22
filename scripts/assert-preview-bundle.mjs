@@ -50,6 +50,19 @@ if (!files.some((file) => path.relative(root, file) === 'index.html')) {
   hits.push('index.html missing from the preview root')
 }
 
+const indexHtml = await readFile(path.join(root, 'index.html'), 'utf8')
+const previewHtml = await readFile(path.join(root, 'preview.html'), 'utf8')
+if (indexHtml !== previewHtml) hits.push('preview.html and index.html differ')
+if (!/<style>[\s\S]*@font-face[\s\S]*<\/style>/.test(indexHtml)) {
+  hits.push('index.html missing inlined stylesheet')
+}
+if (/<link\b[^>]*\brel=["']stylesheet["']/i.test(indexHtml)) {
+  hits.push('index.html still links an external stylesheet')
+}
+if (!/<div id="app">\s*<!--/.test(indexHtml)) {
+  hits.push('index.html missing prerendered app markup')
+}
+
 if (hits.length > 0) {
   console.error('Preview bundle assertion failed:')
   for (const hit of hits) console.error(`- ${hit}`)

@@ -1,4 +1,4 @@
-import type { Session } from '../types'
+import type { ChunkColor, Session } from '../types'
 
 /**
  * A recorded model run for the keyless preview. These JSON files are committed
@@ -23,4 +23,15 @@ export interface RecordedRun {
   session: Session
   receipt: RecordedReceipt
   raw: string
+}
+
+/** Lightweight metadata for the sample rail; full runs load on demand. */
+export interface RecordedRunSummary {
+  id: string
+  sentence: string
+  natural: string
+  chunkCount: number
+  colors: ChunkColor[]
+  validation: RecordedReceipt['validation']
+  latencyMs: number
 }

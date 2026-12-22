@@ -1,0 +1,59 @@
+/* Preview-only font subsets (OFL) covering every glyph in the ten recorded
+   runs, preview UI text, ASCII, kana, and punctuation. Missing glyphs fall
+   back to the local font stacks. Generated with fontTools pyftsubset from the
+   @fontsource packages; see scripts/subset-preview-fonts.py. */
+@font-face {
+  font-family: 'Shippori Mincho';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../assets/shippori-mincho-preview.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Vollkorn';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../assets/preview-vollkorn-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Vollkorn';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../assets/preview-vollkorn-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Vollkorn';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../../assets/preview-vollkorn-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'iA Writer Quattro';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../assets/preview-quattro-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'iA Writer Quattro';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../../assets/preview-quattro-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'iA Writer Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../../assets/preview-mono-400.woff2') format('woff2');
+}

@@ -88,6 +88,7 @@ Rules:
 | `--surface-2`    | `#F3EBDD` | History, sidebar, raised panels              |
 | `--ink`          | `#1E1C17` | Primary text                                 |
 | `--muted`        | `#686155` | Secondary text, labels                       |
+| `--muted-tint`   | `#4F493F` | Secondary text on tinted chunks and steps    |
 | `--line`         | `#D2C6B2` | Decorative dividers                          |
 | `--line-strong`  | `#C4B69F` | Decorative panel and sheet borders           |
 | `--control-line` | `#897B62` | Input, button, and toggle boundaries (≥ 3:1) |
@@ -111,6 +112,7 @@ Warm charcoal, **not olive/green**:
 | `--surface-2`    | `#26221D` | History, sidebar, raised panels              |
 | `--ink`          | `#F4EEE3` | Primary text                                 |
 | `--muted`        | `#C8C0B2` | Secondary text, labels                       |
+| `--muted-tint`   | `#C8C0B2` | Secondary text on tinted chunks and steps    |
 | `--line`         | `#5C554B` | Decorative dividers                          |
 | `--line-strong`  | `#7A7062` | Decorative panel and sheet borders           |
 | `--control-line` | `#7A7062` | Input, button, and toggle boundaries (≥ 3:1) |
@@ -134,7 +136,8 @@ colored surface.
 Contrast targets:
 
 - Ink on sheet: **≥ 7:1**
-- Muted text: **≥ 4.5:1** on `--surface`, `--surface-2`, and `--bg`
+- Muted text: **≥ 4.5:1** on `--surface`, `--surface-2`, and `--bg`; on tinted chunk and
+  construction-step surfaces use `--muted-tint` (verified across all six hues).
 - Interactive control boundaries and focus: **≥ 3:1** via `--control-line` and `--focus`
 - Decorative hairlines (`--line`, `--line-strong`) may stay quieter; they must not be the
   only way to identify a control.
@@ -521,13 +524,13 @@ At 900–1099, the breakdown opens as a sheet over the center; the history rail 
 
 ## 10. Responsive rules
 
-| Width         | History      | Breakdown                  | Center    | Key/map          |
-| ------------- | ------------ | -------------------------- | --------- | ---------------- |
-| **< 900**     | Drawer       | Sheet                      | fluid     | stacked          |
-| **900–1099**  | 56 rail      | 44 rail; opens as sheet    | 801–999px | 2-col/horizontal |
-| **1100–1279** | 56 rail      | 300 column                 | 744–923px | 2-col/horizontal |
-| **1280–1439** | 240 column   | 300 column                 | 740–899px | 2-col/horizontal |
-| **≥1440**     | 240 column   | 320 column                 | 1040px+   | 2-col/horizontal |
+| Width         | History    | Breakdown               | Center    | Key/map          |
+| ------------- | ---------- | ----------------------- | --------- | ---------------- |
+| **< 900**     | Drawer     | Sheet                   | fluid     | stacked          |
+| **900–1099**  | 56 rail    | 44 rail; opens as sheet | 801–999px | 2-col/horizontal |
+| **1100–1279** | 56 rail    | 300 column              | 744–923px | 2-col/horizontal |
+| **1280–1439** | 240 column | 300 column              | 740–899px | 2-col/horizontal |
+| **≥1440**     | 240 column | 320 column              | 1040px+   | 2-col/horizontal |
 
 Rules:
 

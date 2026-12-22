@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-preview/
+dist-preview-ssr/
 playwright-report/
 test-results/
 coverage/

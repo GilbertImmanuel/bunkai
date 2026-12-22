@@ -33,7 +33,7 @@
       type="button"
       class="chunk c{chunk.color}"
       class:is-selected={chunk.n === selectedChunk}
-      aria-label={chunk.jp}
+      data-jp={chunk.jp}
       aria-pressed={chunk.n === selectedChunk}
       data-chunk={chunk.n}
       onclick={() => onSelect(chunk.n)}
@@ -63,7 +63,7 @@
   }
 
   .sentence rt {
-    color: var(--muted);
+    color: var(--muted-tint);
     font-family: var(--font-jp);
     font-size: 0.5em;
     font-weight: 400;

@@ -14,8 +14,11 @@ function declarations(block: string): Record<string, string> {
 }
 
 const darkStart = css.indexOf(":root[data-theme='dark']")
+const mobileStart = css.indexOf('@media (max-width: 700px)')
 const lightTokens = declarations(css.slice(0, darkStart))
-const darkTokens = declarations(css.slice(darkStart))
+const darkTokens = declarations(
+  css.slice(darkStart, mobileStart > darkStart ? mobileStart : undefined),
+)
 
 const sharedColors = {
   bg: '#e7dcc9',
@@ -23,6 +26,7 @@ const sharedColors = {
   'surface-2': '#f3ebdd',
   ink: '#1e1c17',
   muted: '#686155',
+  'muted-tint': '#4f493f',
   line: '#d2c6b2',
   'line-strong': '#c4b69f',
   'control-line': '#897b62',
@@ -46,6 +50,7 @@ const darkColors = {
   'surface-2': '#26221d',
   ink: '#f4eee3',
   muted: '#c8c0b2',
+  'muted-tint': '#c8c0b2',
   line: '#5c554b',
   'line-strong': '#7a7062',
   'control-line': '#7a7062',
@@ -74,6 +79,17 @@ function relativeLuminance(hex: string): number {
 function contrastRatio(a: string, b: string): number {
   const [lighter, darker] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
   return (lighter + 0.05) / (darker + 0.05)
+}
+
+function mixHex(foreground: string, background: string, weight: number): string {
+  const channels = [1, 3, 5].map((offset) => {
+    const fg = parseInt(foreground.slice(offset, offset + 2), 16)
+    const bg = parseInt(background.slice(offset, offset + 2), 16)
+    return Math.round(fg * weight + bg * (1 - weight))
+      .toString(16)
+      .padStart(2, '0')
+  })
+  return `#${channels.join('')}`
 }
 
 describe('design tokens', () => {
@@ -115,6 +131,10 @@ describe('design tokens', () => {
     expect(contrastRatio(darkTokens.ink, darkTokens['surface-2'])).toBeGreaterThanOrEqual(7)
     expect(contrastRatio(darkTokens.muted, darkTokens.surface)).toBeGreaterThanOrEqual(4.5)
     expect(contrastRatio(darkTokens.muted, darkTokens['surface-2'])).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(darkTokens['muted-tint'], darkTokens.surface)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(darkTokens['muted-tint'], darkTokens['surface-2'])).toBeGreaterThanOrEqual(
+      4.5,
+    )
     expect(contrastRatio(darkTokens.accent, darkTokens.surface)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(darkTokens.focus, darkTokens.surface)).toBeGreaterThanOrEqual(3)
     expect(contrastRatio(darkTokens.focus, darkTokens['surface-2'])).toBeGreaterThanOrEqual(3)
@@ -137,6 +157,58 @@ describe('design tokens', () => {
 
     expect(surface).toBeGreaterThan(bg)
     expect(surface2).toBeGreaterThan(surface)
+  })
+
+  it('keeps secondary text readable on every light chunk tint', () => {
+    const weights = [
+      Number.parseFloat(lightTokens['tint-pct']) / 100,
+      Number.parseFloat(lightTokens['sel-pct']) / 100,
+      Number.parseFloat(lightTokens['tint-pct']) / 100 + 0.09,
+    ]
+    const hues = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+
+    for (const hue of hues) {
+      for (const weight of weights) {
+        for (const surface of ['surface', 'surface-2']) {
+          const bg = mixHex(lightTokens[hue], lightTokens[surface], weight)
+          expect(
+            contrastRatio(lightTokens['muted-tint'], bg),
+            `${hue} at ${weight} over ${surface}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+
+  it('keeps secondary text readable on every dark chunk tint', () => {
+    const weights = [
+      Number.parseFloat(darkTokens['tint-pct']) / 100,
+      0.24,
+      Number.parseFloat(darkTokens['sel-pct']) / 100,
+    ]
+    const hues = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+
+    for (const hue of hues) {
+      for (const weight of weights) {
+        for (const surface of ['surface', 'surface-2']) {
+          const bg = mixHex(darkTokens[hue], darkTokens[surface], weight)
+          expect(
+            contrastRatio(darkTokens['muted-tint'], bg),
+            `${hue} at ${weight} over ${surface}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+  })
+
+  it('defines the phone Japanese fallback after the root tokens', () => {
+    const fontCss = readFileSync(new URL('./fonts.css', import.meta.url), 'utf8')
+    const mobileCss = mobileStart >= 0 ? css.slice(mobileStart) : ''
+
+    expect(mobileStart).toBeGreaterThan(darkStart)
+    expect(mobileCss).toMatch(/--font-jp:\s*'Yu Mincho'/)
+    expect(fontCss).not.toContain('--font-jp')
+    expect(fontCss).not.toContain('@media')
   })
 
   it('keeps the specified chunk mixes and dark kana size', () => {

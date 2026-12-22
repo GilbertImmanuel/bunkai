@@ -478,7 +478,7 @@
           disabled={isFirst}
           onclick={() => selectChunk(selectedChunk.n - 1)}
         >
-          ‹ Prev
+          Previous
         </button>
         <span class="pager-count" data-testid="sidebar-pager">
           {pad(selectedChunk.n)} / {pad(session.chunks.length)}
@@ -490,7 +490,7 @@
           disabled={isLast}
           onclick={() => selectChunk(selectedChunk.n + 1)}
         >
-          Next ›
+          Next
         </button>
       </div>
     </footer>

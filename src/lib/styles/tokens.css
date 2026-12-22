@@ -7,6 +7,7 @@
   --surface-2: #f3ebdd;
   --ink: #1e1c17;
   --muted: #686155;
+  --muted-tint: #4f493f;
   --line: #d2c6b2;
   --line-strong: #c4b69f;
   --control-line: #897b62;
@@ -85,6 +86,7 @@
   --surface-2: #26221d;
   --ink: #f4eee3;
   --muted: #c8c0b2;
+  --muted-tint: #c8c0b2;
   --line: #5c554b;
   --line-strong: #7a7062;
   --control-line: #7a7062;
@@ -123,4 +125,13 @@
   --shadow-raised: 0 12px 30px color-mix(in srgb, var(--shadow-base) 48%, transparent);
   --shadow-overlay: 0 18px 48px color-mix(in srgb, var(--shadow-base) 55%, transparent);
   --shadow-strong: 0 10px 30px color-mix(in srgb, var(--shadow-base) 52%, transparent);
+}
+
+/* On a phone the full mincho face is the largest asset on the reading path.
+   The system serif is already installed, so skip the webfont below 700px.
+   Keep this after :root so it wins the cascade. */
+@media (max-width: 700px) {
+  :root {
+    --font-jp: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  }
 }

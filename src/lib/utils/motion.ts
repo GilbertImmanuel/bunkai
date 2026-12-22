@@ -176,15 +176,15 @@ export function animateScrim(node: HTMLElement, open: boolean) {
 }
 
 export function animateTranslationText(node: HTMLElement, mode: string) {
-  let controls: MotionControls | undefined
+  let animation: Animation | undefined
   let previous = mode
 
   return {
     update(next: string) {
       if (next === previous) return
 
-      controls?.stop()
       previous = next
+      animation?.cancel()
 
       if (reduceMotion()) {
         node.style.opacity = '1'
@@ -192,17 +192,16 @@ export function animateTranslationText(node: HTMLElement, mode: string) {
         return
       }
 
-      controls = animate(
-        node,
-        {
-          opacity: [0, 1],
-          transform: ['translateY(4px)', 'translateY(0px)'],
-        },
-        { duration: 0.18, ease: EASE_OUT },
+      animation = node.animate(
+        [
+          { opacity: 0, transform: 'translateY(4px)' },
+          { opacity: 1, transform: 'translateY(0px)' },
+        ],
+        { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
       )
     },
     destroy() {
-      controls?.stop()
+      animation?.cancel()
     },
   }
 }
