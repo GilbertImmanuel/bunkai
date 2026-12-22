@@ -521,7 +521,7 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 - [x] Stage 1: versioned settings, tolerant backups, quarantine, loud history read.
 - [x] Stage 2: phone surfaces, `viewport.ts`, touch targets, narrow map.
 - [x] Stage 3: recorded runs, `preview.html`/`main.preview.ts`, workspace shell, raw Receipt toggle, `dist-preview`, bundle assertion, preview e2e, live Cloudflare Worker with static assets.
-- [x] Stage 4: `zod/mini` schema module and `limits.ts`, prompt module and hash, one `callModel`/`requestModel` transport with token caps/usage/finish reason, strict parser and repair logging, retry matrix and 180s budget (120s first attempt), error metadata/blocked mapping, in-memory diagnostics ring, `DiagnosticsButton` and Home/Settings wiring.
+- [x] Stage 4: `zod/mini` schema module and `limits.ts`, prompt module and hash, one `callModel`/`requestModel` transport with token caps/usage/finish reason, strict parser and repair logging, retry matrix and 200s budget (200s first attempt), error metadata/blocked mapping, in-memory diagnostics ring, `DiagnosticsButton` and Home/Settings wiring.
 - [x] Stage 5: OpenCode Go/Zen bridge with local Vite same-origin route and standalone `bun run proxy`, CORS/PNA preflight, derived session header, plan selector, client version/request ID, offline-aware errors, 32,000-token standard, sanitized logs, probe recorded.
 - [ ] Stage 6: update merge status/docs, bump `package.json` to 0.2.0, full suite, Lighthouse at 390 and 1440, release notes, tag v0.2.0.
 
