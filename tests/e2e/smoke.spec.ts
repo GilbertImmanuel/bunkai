@@ -2493,6 +2493,7 @@ test('a late enrichment result does not toast after leaving the session', async 
   release()
   await responseSent
   await waitForPaint(page)
+  await page.waitForTimeout(300)
   await expect(page.getByTestId('toast')).toHaveCount(0)
   await expect(page.getByTestId('home-view')).toBeVisible()
 })
@@ -2508,7 +2509,7 @@ test('a pending Home submission does not replace a session opened from history',
   await page.locator('[data-history-id="sample"]').click()
   await expect(page.getByTestId('workspace-view')).toBeVisible()
   await expect(page.locator('[data-chunk]')).toHaveCount(6)
-  await page.waitForTimeout(1100)
+  await page.waitForTimeout(1600)
   await expect(page.getByTestId('workspace-view')).toBeVisible()
   await expect(page.locator('[data-chunk]')).toHaveCount(6)
   await expect(page.getByTestId('home-view')).toHaveCount(0)
@@ -2519,21 +2520,127 @@ test('phone width does not overwrite a stored desktop panel preference', async (
   await page.goto('/')
   await page.getByTestId('sample-card').click()
   await expect(page.getByTestId('workspace-view')).toBeVisible()
+  const historyToggle = page.getByRole('button', { name: 'Toggle history' })
+  await historyToggle.click()
+  await historyToggle.click()
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('bunkai.layout')))
     .toContain('"history":"open"')
+  const storedOpen = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('bunkai.layout') ?? '{}'),
+  )
+  expect(storedOpen).toEqual({ history: 'open', note: 'open' })
+
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await expect(page.locator('html')).toHaveAttribute('data-layout', 'compact')
+  await waitForPaint(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('html')).toHaveAttribute('data-layout', 'phone')
   await waitForPaint(page)
-  const stored = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('bunkai.layout') ?? '{}'),
-  )
-  expect(stored).toEqual({ history: 'open', note: 'open' })
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('bunkai.layout') ?? '{}')),
+  ).toEqual(storedOpen)
+
+  await page.reload()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expectSidebarState(page, false)
+  await expect(page.getByTestId('app-shell')).toHaveAttribute('data-history', 'collapsed')
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('bunkai.layout') ?? '{}')),
+  ).toEqual(storedOpen)
+
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await expect(page.locator('html')).toHaveAttribute('data-layout', 'tablet')
+  await page.reload()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expectSidebarState(page, false)
+  await expect(page.getByTestId('app-shell')).toHaveAttribute('data-history', 'open')
+
   await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('html')).toHaveAttribute('data-layout', 'desktop')
+  await expectSidebarState(page, true)
+  await expect(page.getByTestId('app-shell')).toHaveAttribute('data-history', 'open')
   await page.reload()
   await expect(page.getByTestId('workspace-view')).toBeVisible()
   await expectSidebarState(page, true)
-  await expect(page.locator('[data-history-id="sample"]')).toBeVisible()
+  await expect(page.getByTestId('app-shell')).toHaveAttribute('data-history', 'open')
+})
+
+test('a fresh phone visit keeps desktop panel defaults intact', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.getByTestId('home-view')).toBeVisible()
+  await page.getByTestId('sample-card').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await waitForPaint(page)
+  expect(await page.evaluate(() => localStorage.getItem('bunkai.layout'))).toBeNull()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(page.locator('html')).toHaveAttribute('data-layout', 'desktop')
+  await expectSidebarState(page, true)
+  await expect
+    .poll(async () => (await page.getByTestId('history-panel').boundingBox())?.width ?? 0)
+    .toBeCloseTo(240, 0)
+  expect(await page.evaluate(() => localStorage.getItem('bunkai.layout'))).toBeNull()
+})
+
+test('saving settings cancels an in-flight Home request', async ({ page }) => {
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  let started!: () => void
+  const requestStarted = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let sent!: () => void
+  const responseSent = new Promise<void>((resolve) => {
+    sent = resolve
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    started()
+    await gate
+    await route.fulfill({
+      status: 502,
+      headers: {
+        'content-type': 'application/json',
+        'x-bunkai-bridge': '1',
+        'x-bunkai-bridge-error': 'upstream-unreachable',
+      },
+      body: JSON.stringify({ error: { code: 'upstream-unreachable' } }),
+    })
+    sent()
+  })
+
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill('猫が好きです。')
+  await input.press('Enter')
+  await expect(page.getByTestId('ai-loader')).toBeVisible()
+  await requestStarted
+
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByLabel('API key').fill('opencode-e2e-new-secret')
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(drawer).toContainText('Saved in this browser. AI is ready.')
+  await drawer.getByRole('button', { name: 'Close settings' }).click()
+  await expect(drawer).toHaveCount(0)
+
+  release()
+  await responseSent
+  await waitForPaint(page)
+  await expect(page.getByTestId('ai-error')).toHaveCount(0)
+  await expect(page.getByTestId('ai-loader')).toHaveCount(0)
+  await expect(page.getByTestId('home-view')).toBeVisible()
+  await expect(input).toHaveValue('猫が好きです。')
 })
 
 test('copy diagnostics copies the shown failure, not a newer connection test', async ({ page }) => {

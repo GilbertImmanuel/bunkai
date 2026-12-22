@@ -47,6 +47,9 @@
     const current = aiState.settings
     if (current === lastSettings) return
     lastSettings = current
+    submitToken += 1
+    submitting = false
+    phase = 'loading'
     aiError = ''
     aiDiagnostic = undefined
     formError = ''

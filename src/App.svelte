@@ -13,7 +13,7 @@
   import { initializeHistory } from './lib/stores/history.svelte'
   import { historyColumnWidth, layoutFor, noteColumnWidth } from './lib/layout'
   import { installViewportHeight } from './lib/viewport'
-  import { readLayout, writeLayout } from './lib/utils/persistence'
+  import { readLayout } from './lib/utils/persistence'
 
   let centerScrollEl: HTMLElement | undefined = $state()
   let viewportWidth = $state(typeof window === 'undefined' ? 1280 : window.innerWidth)
@@ -43,16 +43,21 @@
       const after = layoutFor(width)
       const stored = readLayout()
 
-      if (!after.canExpandHistory || (before.historyOpenByDefault && !after.historyOpenByDefault)) {
+      if (!after.canExpandHistory) {
         appState.historyOpen = false
-      } else if (before.history !== after.history && after.history === 'rail' && stored) {
-        appState.historyOpen = stored.history === 'open'
+      } else if (
+        after.history === 'rail' &&
+        (before.history !== 'rail' || (!before.historyOpenByDefault && after.historyOpenByDefault))
+      ) {
+        appState.historyOpen = stored ? stored.history === 'open' : after.historyOpenByDefault
+      } else if (before.historyOpenByDefault && !after.historyOpenByDefault) {
+        appState.historyOpen = false
       }
 
       if (after.kind === 'phone' || (before.noteIsColumn && !after.noteIsColumn)) {
         appState.noteOpen = false
-      } else if (!before.noteIsColumn && after.noteIsColumn && stored) {
-        appState.noteOpen = stored.note === 'open'
+      } else if (!before.noteIsColumn && after.noteIsColumn) {
+        appState.noteOpen = stored ? stored.note === 'open' : after.noteOpenByDefault
       }
 
       lastWidth = width
@@ -78,24 +83,6 @@
     if (sessionId && appState.view === 'workspace' && centerScrollEl) {
       centerScrollEl.scrollTop = 0
     }
-  })
-
-  $effect(() => {
-    const stored = readLayout()
-    writeLayout({
-      history:
-        layout.history === 'rail'
-          ? appState.historyOpen
-            ? 'open'
-            : 'collapsed'
-          : (stored?.history ?? 'collapsed'),
-      note:
-        layout.note === 'column'
-          ? appState.noteOpen
-            ? 'open'
-            : 'collapsed'
-          : (stored?.note ?? 'collapsed'),
-    })
   })
 </script>
 

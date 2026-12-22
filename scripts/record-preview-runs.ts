@@ -105,14 +105,18 @@ async function main(): Promise<void> {
     )
   }
 
-  const planOption = option('plan') ?? 'go'
-  if (!isOpenCodePlan(planOption)) {
+  const proxyOption = option('proxy') ?? process.env.OPENCODE_PROXY
+  const planOption = option('plan')
+  if (planOption !== undefined && !isOpenCodePlan(planOption)) {
     throw new Error('--plan must be "go" or "zen".')
   }
-  const opencodePlan: OpenCodePlan = planOption
+  const opencodePlan: OpenCodePlan = isOpenCodePlan(planOption)
+    ? planOption
+    : proxyOption && /\/zen\/v1(?=\/|[?#]|$)/i.test(proxyOption)
+      ? 'zen'
+      : 'go'
   const proxyUrl =
-    option('proxy') ??
-    process.env.OPENCODE_PROXY ??
+    proxyOption ??
     (provider.requiresProxy ? `http://127.0.0.1:8787${OPENCODE_PLAN_PATHS[opencodePlan]}` : '')
 
   const outDir = path.resolve(option('out') ?? 'tmp/preview-runs')
@@ -125,6 +129,7 @@ async function main(): Promise<void> {
   await mkdir(outDir, { recursive: true })
 
   console.log(`Recording ${sentences.length} run(s) with ${provider.label} (${model})`)
+  if (provider.requiresProxy) console.log(`Plan ${opencodePlan}`)
   console.log(`Prompt hash ${SYSTEM_PROMPT_HASH}`)
   console.log(`Timeout ${timeoutSeconds}s${resume ? ' · resume' : ''}`)
   console.log(`Output ${outDir}\n`)
