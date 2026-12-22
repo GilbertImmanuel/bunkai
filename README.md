@@ -35,7 +35,7 @@ browser to those services, while OpenCode uses a local loopback bridge. A keyles
 shows recorded breakdowns at a separate address and cannot call a provider. It is a reading
 desk, not a dictionary, chatbot, flashcard app, or course.
 
-**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer merged to `main`; Stage 5 OpenCode bridge complete on `stage-5-opencode`; `d117d0a` pushed and CI green; pre-merge fixes `7b6aff6` locally verified, awaiting push/merge); see the [design record](./docs/designs/bunkai-v0.2.0.md).
+**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer merged to `main`; Stage 5 OpenCode bridge complete on `stage-5-opencode`; `d117d0a` pushed and CI green; pre-merge fixes `d7851f2` locally verified, awaiting push/merge); see the [design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 

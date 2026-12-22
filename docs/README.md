@@ -18,12 +18,12 @@ wins over every other document.
 ## Current shape
 
 - App source lives at the repository root: `src/`, `tests/`, `public/`.
-- The app is local-first: no backend, login, or cloud sync. The responsive layout, keyless preview, Stage 4 AI layer, and Stage 5 OpenCode bridge are built; Stage 5 is complete on `stage-5-opencode`, `d117d0a` is pushed with CI green, and pre-merge fixes `7b6aff6` are locally verified and awaiting push/merge.
+- The app is local-first: no backend, login, or cloud sync. The responsive layout, keyless preview, Stage 4 AI layer, and Stage 5 OpenCode bridge are built; Stage 5 is complete on `stage-5-opencode`, `d117d0a` is pushed with CI green, and pre-merge fixes `d7851f2` are locally verified and awaiting push/merge.
 - Sample and manual modes work without an API key.
 - Phase 7.5A/B (Tatoeba examples) is complete; Phase 7.5C is not approved.
 - Phase 8A (PWA/offline), 8B (export/import), and the security hardening pass are complete.
 - Phase 9 (polish and release) is complete. v0.1.0 is the first local desktop release.
-- v0.2.0 is in implementation: Stage 2 is merged to `main`; Stage 3 preview is live at https://bunkai-preview.gilbertimmanuel13.workers.dev; Stage 4 (AI layer) is complete and merged to `main` (`2bfb17c`); Stage 5 (OpenCode Go/Zen bridge with local same-origin host and standalone `bun run proxy`) is complete on `stage-5-opencode`; `d117d0a` is pushed with CI green (run 50834679126), and pre-merge fixes through `7b6aff6` are locally verified and awaiting push/merge. Merge, then Stage 6 release, is next.
+- v0.2.0 is in implementation: Stage 2 is merged to `main`; Stage 3 preview is live at https://bunkai-preview.gilbertimmanuel13.workers.dev; Stage 4 (AI layer) is complete and merged to `main` (`2bfb17c`); Stage 5 (OpenCode Go/Zen bridge with local same-origin host and standalone `bun run proxy`) is complete on `stage-5-opencode`; `d117d0a` is pushed with CI green (run 50834679126), and pre-merge fixes through `d7851f2` are locally verified and awaiting push/merge. Merge, then Stage 6 release, is next.
 - The app build has no hosted service; users run the static build on their own device. The keyless preview is live at its separate origin: https://bunkai-preview.gilbertimmanuel13.workers.dev.
 - MIT licensed. The repository is public.
 
