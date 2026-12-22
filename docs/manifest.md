@@ -408,7 +408,7 @@ the production build pass. Run the three browser suites sequentially.
 v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 app e2e, 4 preview e2e, 2 PWA, `build:preview` 0 forbidden hits.
 v0.2 `stage-4-ai` (`cd16291`): `check`, `lint`, 251 unit, 82 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 290.96 kB raw / 97.01 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
 v0.2 `stage-5-opencode` (`d7851f2`): `check`, `lint`, 322 unit tests in 23 files (3 passes), 105 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 299.89 kB raw / 99.63 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.56 kB raw / 66.11 kB gzip); remote CI green on `d117d0a` (run 50834679126) and on Stage 5 tip `5965806` (run 50964552497).
-v0.2 `main` post-merge timeout cap (`d76845f`): `check`, `lint`, 324 unit tests in 23 files (3 passes), 105 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 299.89 kB raw / 99.63 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.56 kB raw / 66.11 kB gzip); v0.2.0 released 2026-12-22 with Lighthouse at 390 and 1440 (390 LCP 1.9 s).
+v0.2 `main` post-merge timeout cap (`d76845f`): `check`, `lint`, 324 unit tests in 23 files (3 passes), 105 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 299.89 kB raw / 99.63 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.56 kB raw / 66.11 kB gzip); v0.2.0 released 2026-12-22 (tag `v0.2.0` on `43b1dfb`, CI run 50974811302 green; post-release docs `fc186fd` CI run 50975293881 green) with Lighthouse at 390 and 1440 recorded in `docs/RELEASE.md` (390 LCP 1.9 s).
 
 Accessibility checks:
 
