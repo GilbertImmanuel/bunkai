@@ -966,7 +966,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] `diagnostics.ts`, the store and `DiagnosticsButton`.
 - [x] `breakdown.test.ts` updated for the matrix.
 
-**Stage 5: OpenCode.** Complete 2026-12-21 on `stage-5-opencode`; probe recorded (CORS and `x-opencode-session` both block direct browser calls).
+**Stage 5: OpenCode.** Complete 2026-12-21 on `stage-5-opencode`, pushed to `origin/stage-5-opencode` at `d117d0a`, CI green (run 50834679126); awaiting merge. Probe recorded (CORS and `x-opencode-session` both block direct browser calls).
 
 - [x] Run the CORS probe and record the result.
 - [x] `tools/opencode-proxy` and its test.

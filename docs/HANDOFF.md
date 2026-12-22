@@ -10,17 +10,17 @@
 
 | Field           | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 5 OpenCode bridge complete on `stage-5-opencode`; Stage 6 next** |
-| Phase status    | **Stage 5 complete 2026-12-21 on `stage-5-opencode` (code HEAD `548b0c9`, docs checkpoint on top; not pushed or merged)**; probe recorded; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; Stage 6 release next; device checks deferred |
-| Last updated    | 2026-12-21                                                         |
+| Current phase   | **v0.2.0 Stage 5 OpenCode bridge complete and pushed on `stage-5-opencode`; merge and Stage 6 next** |
+| Phase status    | **Stage 5 complete 2026-12-21; pushed to `origin/stage-5-opencode` at `d117d0a`; CI green (run 50834679126); docs refresh on top; not merged**; probe recorded; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; merge + Stage 6 next; device checks deferred |
+| Last updated    | 2026-12-22                                                         |
 | App root        | Repository root                                                    |
 | Package manager | Bun 1.3.14                                                         |
 | Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3 + Zod 4.6.7         |
 | Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-5-opencode`; code HEAD `548b0c9`; docs checkpoint on top; on `main` `f87a348`; not merged |
+| Source          | `stage-5-opencode` = `origin/stage-5-opencode` at `d117d0a` (code `548b0c9` + docs); docs refresh on top; `main` `f87a348`; merge pending |
 | Distribution    | App: `bun run build && bun run preview` (built-in local OpenCode bridge); standalone `bun run proxy`; Preview: https://bunkai-preview.gilbertimmanuel13.workers.dev |
 | License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Push/merge `stage-5-opencode`; then Stage 6 release checklist (live OpenCode request once `OPENCODE_API_KEY` is available) |
+| Next action     | Push docs refresh, fast-forward merge `stage-5-opencode` into `main`, push `main`; then Stage 6 release checklist (live OpenCode request once `OPENCODE_API_KEY` is available) |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -50,6 +50,14 @@ query-options trigger with delete and undo. Japanese input and AI breakdowns are
 before save, with inline errors (and the AI error panel for a failed breakdown) for
 non-Japanese text, invalid kana, missing roles, or chunks that do not rebuild the
 sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C is still unapproved.
+
+## Session checkpoint – 2026-12-22 (Stage 5 pushed; CI green; merge pending)
+
+- **Pushed:** `stage-5-opencode` -> `origin/stage-5-opencode` at `d117d0a` (code `548b0c9` + docs `d117d0a`).
+- **Remote CI:** GitHub Actions CI run **50834679126** (`d117d0a`) completed **success**: https://github.com/GilbertImmanuel/bunkai/actions/runs/50834679126
+- **Local state at compaction:** `stage-5-opencode` still at `d117d0a`; this docs refresh commit sits on top unpushed. `main` and `origin/main` remain at `f87a348` (Stage 4); Stage 5 is not merged.
+- **Code verification unchanged:** 315 unit tests in 23 files (3 passes), 91 app e2e, 4 preview e2e, 2 PWA; app JS 298.16 kB raw / 99.22 kB gzip; preview JS 222.56 kB raw / 66.11 kB gzip, 28 files / 0 forbidden hits. Eight review rounds / fourteen fresh reviewers recorded in the checkpoint below; no code changes since `548b0c9`.
+- **Next:** push this docs refresh to `origin/stage-5-opencode` (docs-only CI rerun), fast-forward merge `stage-5-opencode` into `main`, push `main`, confirm CI green. Then Stage 6: bump `package.json` to `0.2.0`, CI full suite, Lighthouse at 390 and 1440, `RELEASE.md` upgrade notes, tag `v0.2.0`. Live keyed OpenCode Go/Zen request still awaits `OPENCODE_API_KEY`; real-device checks remain deferred.
 
 ## Session checkpoint – 2026-12-21 (v0.2.0 Stage 5 OpenCode Go/Zen bridge complete on `stage-5-opencode`)
 

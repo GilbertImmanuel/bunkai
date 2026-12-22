@@ -374,7 +374,7 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 | 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
 | 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
 | 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 5 complete on `stage-5-opencode` (code HEAD `548b0c9`; not pushed or merged yet): shared OpenCode Go/Zen bridge, local Vite same-origin route, standalone `bun run proxy`, CORS/PNA, derived `x-opencode-session`, plan selector, request/version headers, reference IDs in diagnostics and errors, offline-aware 502 mapping, 32,000-token standard, sanitized logs; 315 unit, 91 e2e, 4 preview e2e, 2 PWA pass; Stage 3 preview live; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; Stage 6 next |
+| 10 v0.2.0    | Stage 5 complete and pushed to `origin/stage-5-opencode` at `d117d0a` (code `548b0c9` + docs; CI green run 50834679126; docs refresh on top; not merged): shared OpenCode Go/Zen bridge, local Vite same-origin route, standalone `bun run proxy`, CORS/PNA, derived `x-opencode-session`, plan selector, request/version headers, reference IDs in diagnostics and errors, offline-aware 502 mapping, 32,000-token standard, sanitized logs; 315 unit, 91 e2e, 4 preview e2e, 2 PWA pass; Stage 3 preview live; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; Stage 6 next |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -399,7 +399,7 @@ Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA 
 the production build pass. Run the two browser suites sequentially.
 v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 app e2e, 4 preview e2e, 2 PWA, `build:preview` 0 forbidden hits.
 v0.2 `stage-4-ai` (`cd16291`): `check`, `lint`, 251 unit, 82 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 290.96 kB raw / 97.01 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
-v0.2 `stage-5-opencode` (`548b0c9`): `check`, `lint`, 315 unit tests in 23 files (3 passes), 91 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 298.16 kB raw / 99.22 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.56 kB raw / 66.11 kB gzip).
+v0.2 `stage-5-opencode` (`548b0c9`): `check`, `lint`, 315 unit tests in 23 files (3 passes), 91 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 298.16 kB raw / 99.22 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.56 kB raw / 66.11 kB gzip); remote CI green on `d117d0a` (run 50834679126).
 
 Accessibility checks:
 
