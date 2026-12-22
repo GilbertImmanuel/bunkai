@@ -11,23 +11,23 @@ This is the **project manifest**, not the PWA manifest. The generated PWA
 
 ## 1. Identity
 
-| Field           | Value                                                                      |
-| --------------- | -------------------------------------------------------------------------- |
-| Project         | Bunkai                                                                     |
-| Version         | **0.1.0** (first local desktop release)                                    |
-| Product         | Local-first Japanese sentence breakdown app                                |
-| Repo root       | Repository root                                                            |
-| App root        | Repository root                                                            |
-| Package manager | **Bun 1.3.14**                                                             |
-| Runtime         | Node 24.21.0                                                               |
-| Framework       | **Vite 8 + Svelte 5 + TypeScript**                                         |
-| Styling         | Plain CSS + design tokens                                                  |
-| Persistence     | `localStorage` + IndexedDB via `idb-keyval`                                |
-| Backend         | None                                                                       |
-| Auth            | None                                                                       |
+| Field           | Value                                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Project         | Bunkai                                                                                                                                  |
+| Version         | **0.1.0** (first local desktop release)                                                                                                 |
+| Product         | Local-first Japanese sentence breakdown app                                                                                             |
+| Repo root       | Repository root                                                                                                                         |
+| App root        | Repository root                                                                                                                         |
+| Package manager | **Bun 1.3.14**                                                                                                                          |
+| Runtime         | Node 24.21.0                                                                                                                            |
+| Framework       | **Vite 8 + Svelte 5 + TypeScript**                                                                                                      |
+| Styling         | Plain CSS + design tokens                                                                                                               |
+| Persistence     | `localStorage` + IndexedDB via `idb-keyval`                                                                                             |
+| Backend         | None                                                                                                                                    |
+| Auth            | None                                                                                                                                    |
 | Deployment      | Two static builds. The app build is served on the user's device. The preview build is published to a separate origin with no AI module. |
-| Supported width | **360px–1920px**; history drawer and breakdown sheet below 900                                            |
-| Reference       | Local-only `design/02-11-2026/bunkaiver2.html` (not committed)             |
+| Supported width | **360px–1920px**; history drawer and breakdown sheet below 900                                                                          |
+| Reference       | Local-only `design/02-11-2026/bunkaiver2.html` (not committed)                                                                          |
 
 ---
 
@@ -93,25 +93,25 @@ Current additions: `preview.html`, `src/main.preview.ts`, `src/PreviewApp.svelte
 
 Run from the repository root:
 
-| Command                            | Purpose                                                  |
-| ---------------------------------- | -------------------------------------------------------- |
-| `bun install`                      | Install dependencies                                     |
-| `bun run dev`                      | Local dev server                                         |
-| `bun run build`                    | Static production build → `dist/`                        |
-| `bun run preview`                  | Preview the build (mounts the local OpenCode bridge)     |
-| `bun run build:preview`            | Keyless preview build + headers + bundle assertion       |
-| `bun run preview:local`            | Serve the keyless preview on port 4175 (no bridge)       |
-| `bun run proxy`                    | Standalone OpenCode bridge on 127.0.0.1:8787             |
-| `bun run preview:record`           | Record preview runs (`--provider`, `--plan`, `--proxy`)  |
-| `bun run check`                    | `svelte-check` + TypeScript                              |
-| `bun run lint`                     | ESLint                                                   |
-| `bun run format`                   | Prettier write                                           |
-| `bun run test`                     | Vitest                                                   |
-| `bun run test:e2e`                 | Playwright                                               |
-| `bun run test:preview`             | Playwright keyless preview suite                         |
-| `bun run test:pwa`                 | Build + preview; manifest, service worker, offline shell |
-| `bun run icons`                    | Regenerate PWA icons from `public/favicon.svg`           |
-| `bunx playwright install chromium` | Optional; or use system Chrome/Edge via `channel`        |
+| Command                          | Purpose                                                  |
+| -------------------------------- | -------------------------------------------------------- |
+| `bun install`                    | Install dependencies                                     |
+| `bun run dev`                    | Local dev server                                         |
+| `bun run build`                  | Static production build → `dist/`                        |
+| `bun run preview`                | Preview the build (mounts the local OpenCode bridge)     |
+| `bun run build:preview`          | Keyless preview build + headers + bundle assertion       |
+| `bun run preview:local`          | Serve the keyless preview on port 4175 (no bridge)       |
+| `bun run proxy`                  | Standalone OpenCode bridge on 127.0.0.1:8787             |
+| `bun run preview:record`         | Record preview runs (`--provider`, `--plan`, `--proxy`)  |
+| `bun run check`                  | `svelte-check` + TypeScript                              |
+| `bun run lint`                   | ESLint                                                   |
+| `bun run format`                 | Prettier write                                           |
+| `bun run test`                   | Vitest                                                   |
+| `bun run test:e2e`               | Playwright                                               |
+| `bun run test:preview`           | Playwright keyless preview suite                         |
+| `bun run test:pwa`               | Build + preview; manifest, service worker, offline shell |
+| `bun run icons`                  | Regenerate PWA icons from `public/favicon.svg`           |
+| `bunx playwright install chrome` | Optional; or use system Chrome via `channel`             |
 
 Scaffold (Phase 0, already completed; the app is at the root):
 
@@ -133,29 +133,36 @@ are not runtime-cached.
 
 Use `^` ranges and commit `bun.lock`. These are the known latest versions at docs creation:
 
-| Package                         | Range             | Use                                   |
-| ------------------------------- | ----------------- | ------------------------------------- |
-| `svelte`                        | `^5.57.2`         | UI                                    |
-| `vite`                          | `^8.3.5`          | Build/dev                             |
-| `@sveltejs/vite-plugin-svelte`  | `^7.3.1`          | Svelte integration                    |
-| `typescript`                    | `~6.0.3`          | Types                                 |
-| `svelte-check`                  | `^4.7.8`          | Type checking                         |
-| `vitest`                        | `^5.0.5`          | Unit tests                            |
-| `@playwright/test`              | `^1.64.1`         | E2E/visual                            |
-| `idb-keyval`                    | `^6.3.0`          | IndexedDB                             |
-| `zod`                           | `^4.6.7`          | Schemas (Zod Mini runtime)            |
-| `@fontsource/shippori-mincho`   | `^5.3.0`          | Japanese                              |
-| `@fontsource/vollkorn`          | `^5.3.0`          | English reading                       |
-| `@fontsource/ia-writer-quattro` | `^5.3.0`          | UI                                    |
-| `@fontsource/ia-writer-mono`    | `^5.3.0`          | Data                                  |
-| `eslint`                        | `^10.14.0`        | Lint                                  |
-| `prettier`                      | `^3.9.10`         | Format                                |
-| `eslint-plugin-svelte`          | latest compatible | Svelte lint                           |
-| `prettier-plugin-svelte`        | latest compatible | Svelte format                         |
-| `vite-plugin-pwa`               | `^2.0.0`          | PWA manifest, service worker, updates |
-| `@vite-pwa/assets-generator`    | `^2.0.0`          | Dev-only PWA icon generation          |
+| Package                         | Range      | Use                                   |
+| ------------------------------- | ---------- | ------------------------------------- |
+| `svelte`                        | `^5.57.2`  | UI                                    |
+| `vite`                          | `^8.3.5`   | Build/dev                             |
+| `@sveltejs/vite-plugin-svelte`  | `^7.3.1`   | Svelte integration                    |
+| `typescript`                    | `~6.0.3`   | Types                                 |
+| `svelte-check`                  | `^4.7.8`   | Type checking                         |
+| `vitest`                        | `^5.0.5`   | Unit tests                            |
+| `@playwright/test`              | `^1.64.1`  | E2E/visual                            |
+| `idb-keyval`                    | `^6.3.0`   | IndexedDB                             |
+| `zod`                           | `^4.6.7`   | Schemas (Zod Mini runtime)            |
+| `@fontsource/shippori-mincho`   | `^5.3.0`   | Japanese                              |
+| `@fontsource/vollkorn`          | `^5.3.0`   | English reading                       |
+| `@fontsource/ia-writer-quattro` | `^5.3.0`   | UI                                    |
+| `@fontsource/ia-writer-mono`    | `^5.3.0`   | Data                                  |
+| `eslint`                        | `^10.14.0` | Lint                                  |
+| `prettier`                      | `^3.9.10`  | Format                                |
+| `eslint-plugin-svelte`          | `^3.23.1`  | Svelte lint                           |
+| `prettier-plugin-svelte`        | `^4.1.1`   | Svelte format                         |
+| `@eslint/js`                    | `^10.0.1`  | ESLint flat config                    |
+| `@types/node`                   | `^24.19.2` | Node types                            |
+| `@tsconfig/svelte`              | `^5.0.8`   | Svelte TS base config                 |
+| `fake-indexeddb`                | `^6.2.7`   | IndexedDB unit tests                  |
+| `globals`                       | `^17.14.0` | ESLint globals                        |
+| `typescript-eslint`             | `^8.72.1`  | TypeScript lint                       |
+| `motion`                        | `^14.9.0`  | Animation runtime                     |
+| `vite-plugin-pwa`               | `^2.0.0`   | PWA manifest, service worker, updates |
+| `@vite-pwa/assets-generator`    | `^2.0.0`   | Dev-only PWA icon generation          |
 
-Add `"packageManager": "bun@1.3.14"` and `"engines": { "node": ">=22" }` to `package.json`.
+Add `"packageManager": "bun@1.3.14"` and `"engines": { "node": "^22.13.0 || ^24.0.0 || >=26.0.0" }` to `package.json`.
 
 ---
 
@@ -301,13 +308,13 @@ replaces the history after an explicit confirmation.
 
 ### localStorage
 
-| Key                  | Value                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `bunkai.theme`       | `"light" \| "dark"`                                                                   |
-| `bunkai.layout`      | `{ history: PanelState; note: PanelState }`                                           |
-| `bunkai.translation` | `"natural" \| "raw"` (default `"raw"`)                                                |
-| `bunkai.furigana`    | `{ name: boolean; word: boolean }` (default both `true`; legacy string modes migrate) |
-| `bunkai.lastSession` | session id                                                                            |
+| Key                  | Value                                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunkai.theme`       | `"light" \| "dark"`                                                                                                                                                 |
+| `bunkai.layout`      | `{ history: PanelState; note: PanelState }`                                                                                                                         |
+| `bunkai.translation` | `"natural" \| "raw"` (default `"raw"`)                                                                                                                              |
+| `bunkai.furigana`    | `{ name: boolean; word: boolean }` (default both `true`; legacy string modes migrate)                                                                               |
+| `bunkai.lastSession` | session id                                                                                                                                                          |
 | `bunkai.ai`          | per-provider AI keys, models, proxy URLs, and OpenCode plan (`opencodePlan`: `go` or `zen`); local only. Blank OpenCode proxy uses the built-in same-origin bridge. |
 
 ### IndexedDB (`idb-keyval`)
@@ -347,13 +354,13 @@ No Google Fonts CDN in production. No icon library.
 
 ## 10. Layout and breakpoints
 
-| Width     | History    | Breakdown      | Center  | Key/map          |
-| --------- | ---------- | -------------- | ------- | ---------------- |
-| <900      | Drawer     | Sheet          | fluid   | stacked          |
-| 900–1099  | 56 rail    | 44 rail/sheet  | 801–999 | 2-col/horizontal |
-| 1100–1279 | 56 rail    | 300 column     | 744–923 | 2-col/horizontal |
-| 1280–1439 | 240 column | 300 column     | 740–899 | 2-col/horizontal |
-| ≥1440     | 240 column | 320 column     | 1040+   | 2-col/horizontal |
+| Width     | History    | Breakdown     | Center  | Key/map          |
+| --------- | ---------- | ------------- | ------- | ---------------- |
+| <900      | Drawer     | Sheet         | fluid   | stacked          |
+| 900–1099  | 56 rail    | 44 rail/sheet | 801–999 | 2-col/horizontal |
+| 1100–1279 | 56 rail    | 300 column    | 744–923 | 2-col/horizontal |
+| 1280–1439 | 240 column | 300 column    | 740–899 | 2-col/horizontal |
+| ≥1440     | 240 column | 320 column    | 1040+   | 2-col/horizontal |
 
 Only three scroll areas: history list, center, breakdown body. No page scroll. The shell height follows `visualViewport.height` through `--app-height`. Auto-hide scrollbars.
 
@@ -361,20 +368,20 @@ Only three scroll areas: history list, center, breakdown body. No page scroll. T
 
 ## 11. Phase gates
 
-| Phase        | Gate                                                                                                                             |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| 0 Foundation | App scaffolded, tokens/fonts/sample data, shell renders                                                                          |
-| 1 Home       | Sample card, input/send, history rail, no page scroll                                                                            |
-| 2 Reader     | Sentence, kana, translation toggle, map, key, note                                                                               |
-| 3 Sidebar    | Full breakdown, reclick collapse, no separate page                                                                               |
-| 4 History    | IndexedDB sessions, save/undo, search, reload persistence                                                                        |
-| 5 Responsive | 360/390/768/900/1024/1100/1280/1440/1920; drawer and sheet below 900                                                                |
-| 6 Dark mode  | Warm charcoal, contrast, no olive cast                                                                                           |
-| 7 AI/API     | BYO key optional; sample mode default; no backend                                                                                |
-| 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                           |
-| 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded |
-| 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                        |
-| 10 v0.2.0    | Stage 5 complete and pushed to `origin/stage-5-opencode` at `d117d0a` (code `548b0c9` + docs; CI green run 50834679126; docs refresh on top; not merged): shared OpenCode Go/Zen bridge, local Vite same-origin route, standalone `bun run proxy`, CORS/PNA, derived `x-opencode-session`, plan selector, request/version headers, reference IDs in diagnostics and errors, offline-aware 502 mapping, 32,000-token standard, sanitized logs; 315 unit, 91 e2e, 4 preview e2e, 2 PWA pass; Stage 3 preview live; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; Stage 6 next |
+| Phase        | Gate                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 Foundation | App scaffolded, tokens/fonts/sample data, shell renders                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 1 Home       | Sample card, input/send, history rail, no page scroll                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 2 Reader     | Sentence, kana, translation toggle, map, key, note                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 3 Sidebar    | Full breakdown, reclick collapse, no separate page                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 4 History    | IndexedDB sessions, save/undo, search, reload persistence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 5 Responsive | 360/390/768/900/1024/1100/1280/1440/1920; drawer and sheet below 900                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 6 Dark mode  | Warm charcoal, contrast, no olive cast                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 7 AI/API     | BYO key optional; sample mode default; no backend                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 7.5 Tatoeba  | A/B complete: sample lookups, cached real examples, attribution, generated fallback; 7.5C not approved                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 8 PWA        | 8A/8B + hardening complete: installable, offline shell, prompt updates, JSON export/import, meta CSP; app build only, 8C superseded                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 9 Polish     | Complete: accessibility/visual QA, tests, docs, local install check, v0.1.0 release notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 10 v0.2.0    | Stage 5 complete on `stage-5-opencode` (code HEAD `f68196e`; `d117d0a` pushed with CI green run 50834679126; pre-merge fixes and docs refresh awaiting push/merge; not merged): shared OpenCode Go/Zen bridge, local Vite same-origin route, standalone `bun run proxy`, CORS/PNA, derived `x-opencode-session`, plan selector, request/version headers, reference IDs in diagnostics and errors, offline-aware 502 mapping, 32,000-token standard, sanitized logs, per-error diagnostics copy, inline export confirmation, stale async guards, preserved desktop panel preferences; 322 unit, 101 e2e, 4 preview e2e, 2 PWA pass; Stage 3 preview live; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; Stage 6 next |
 
 Every gate requires `HANDOFF.md` updated.
 
@@ -388,18 +395,19 @@ Run from the repository root:
 bun run check
 bun run lint
 bun run test
-bun run test:e2e
-bun run test:pwa
 bun run build
 bun run build:preview
+bun run test:preview
+bun run test:e2e
+bun run test:pwa
 node scripts/assert-preview-bundle.mjs
 ```
 
 Release baseline (v0.1.0): `check`, `lint`, 117 unit tests, 49 e2e tests, 2 PWA tests, and
-the production build pass. Run the two browser suites sequentially.
+the production build pass. Run the three browser suites sequentially.
 v0.2 `stage-3-preview`: `check`, `lint`, 175 unit, 80 app e2e, 4 preview e2e, 2 PWA, `build:preview` 0 forbidden hits.
 v0.2 `stage-4-ai` (`cd16291`): `check`, `lint`, 251 unit, 82 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 290.96 kB raw / 97.01 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.19 kB raw / 66.04 kB gzip).
-v0.2 `stage-5-opencode` (`548b0c9`): `check`, `lint`, 315 unit tests in 23 files (3 passes), 91 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 298.16 kB raw / 99.22 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.56 kB raw / 66.11 kB gzip); remote CI green on `d117d0a` (run 50834679126).
+v0.2 `stage-5-opencode` (`f68196e`): `check`, `lint`, 322 unit tests in 23 files (3 passes), 101 app e2e, 4 preview e2e, 2 PWA, `build` (app JS 299.42 kB raw / 99.54 kB gzip), `build:preview` (28 files, 0 forbidden hits; preview JS 222.56 kB raw / 66.11 kB gzip); remote CI green on `d117d0a` (run 50834679126), new head awaiting push/CI.
 
 Accessibility checks:
 
@@ -467,12 +475,12 @@ Backup checks:
 
 | Tool                | Version       | Note                                         |
 | ------------------- | ------------- | -------------------------------------------- |
-| Node                | 24.21.0       | `>=22`                                       |
+| Node                | 24.21.0       | `^22.13.0 \|\| ^24.0.0 \|\| >=26.0.0`        |
 | Bun                 | 1.3.14        | Package manager                              |
 | npm                 | 9.7.1         | Not used                                     |
 | Chrome              | 156.0.8078.74 | Manual/Playwright channel                    |
-| Edge                | 156.0.4314.58 | Manual/Playwright channel                    |
-| Playwright browsers | Not installed | Install Chromium or use channel              |
+| Edge                | 156.0.4314.58 | Manual only                                  |
+| Playwright browsers | Not installed | Install Chrome or use system Chrome channel  |
 | Git                 | 2.44.0        | Repository initialized; public GitHub remote |
 
 ---

@@ -8,19 +8,19 @@
 
 ## Current status
 
-| Field           | Value                                                              |
-| --------------- | ------------------------------------------------------------------ |
-| Current phase   | **v0.2.0 Stage 5 OpenCode bridge complete and pushed on `stage-5-opencode`; merge and Stage 6 next** |
-| Phase status    | **Stage 5 complete 2026-12-21; pushed to `origin/stage-5-opencode` at `d117d0a`; CI green (run 50834679126); docs refresh on top; not merged**; probe recorded; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; merge + Stage 6 next; device checks deferred |
-| Last updated    | 2026-12-22                                                         |
-| App root        | Repository root                                                    |
-| Package manager | Bun 1.3.14                                                         |
-| Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3 + Zod 4.6.7         |
-| Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public        |
-| Source          | `stage-5-opencode` = `origin/stage-5-opencode` at `d117d0a` (code `548b0c9` + docs); docs refresh on top; `main` `f87a348`; merge pending |
-| Distribution    | App: `bun run build && bun run preview` (built-in local OpenCode bridge); standalone `bun run proxy`; Preview: https://bunkai-preview.gilbertimmanuel13.workers.dev |
-| License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                     |
-| Next action     | Push docs refresh, fast-forward merge `stage-5-opencode` into `main`, push `main`; then Stage 6 release checklist (live OpenCode request once `OPENCODE_API_KEY` is available) |
+| Field           | Value                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current phase   | **v0.2.0 Stage 5 complete on `stage-5-opencode` (pre-merge fixes locally verified; push, CI, merge and Stage 6 next)**                                                                                                                                                                                                                                                                                   |
+| Phase status    | **Stage 5 complete 2026-12-21; `d117d0a` pushed with CI green (run 50834679126); local HEAD `f68196e` (fixes `9acaf47`, `f68196e`) + docs refresh unpushed and locally verified (322 unit / 101 app e2e / 4 preview / 2 PWA, 3 loops); not merged**; probe recorded; preview runs verified; live keyed OpenCode request pending OPENCODE_API_KEY; push, CI, merge + Stage 6 next; device checks deferred |
+| Last updated    | 2026-12-22                                                                                                                                                                                                                                                                                                                                                                                               |
+| App root        | Repository root                                                                                                                                                                                                                                                                                                                                                                                          |
+| Package manager | Bun 1.3.14                                                                                                                                                                                                                                                                                                                                                                                               |
+| Stack           | Vite 8.3.5 + Svelte 5.57.3 + TypeScript 6.0.3 + Zod 4.6.7                                                                                                                                                                                                                                                                                                                                                |
+| Git             | [GitHub](https://github.com/GilbertImmanuel/bunkai); public                                                                                                                                                                                                                                                                                                                                              |
+| Source          | `stage-5-opencode` at `f68196e` (code + tests) + docs refresh; `origin/stage-5-opencode` at `d117d0a`; `main` `f87a348`; merge pending                                                                                                                                                                                                                                                                   |
+| Distribution    | App: `bun run build && bun run preview` (built-in local OpenCode bridge); standalone `bun run proxy`; Preview: https://bunkai-preview.gilbertimmanuel13.workers.dev                                                                                                                                                                                                                                      |
+| License         | MIT, copyright 2026 Gilbert Immanuel Hasiholan                                                                                                                                                                                                                                                                                                                                                           |
+| Next action     | Push `f68196e` + docs refresh to `origin/stage-5-opencode`, watch CI, fast-forward merge into `main`, push `main`, record merge status in docs; then Stage 6 release checklist (live OpenCode request once `OPENCODE_API_KEY` is available)                                                                                                                                                              |
 
 **Summary:** Phase 8A makes the app installable and usable offline. A generated web
 manifest, 文-mark icons, and a Workbox service worker precache the app shell, JS/CSS, and
@@ -51,12 +51,19 @@ before save, with inline errors (and the AI error panel for a failed breakdown) 
 non-Japanese text, invalid kana, missing roles, or chunks that do not rebuild the
 sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C is still unapproved.
 
-## Session checkpoint – 2026-12-22 (Stage 5 pushed; CI green; merge pending)
+## Session checkpoint – 2026-12-22 (pre-merge verification; fixes `9acaf47`, `f68196e` locally verified)
+
+- **Local HEAD:** `stage-5-opencode` at `f68196e` (code + tests) plus this docs refresh; `origin/stage-5-opencode` remains `d117d0a` (CI run 50834679126 green). `main` and `origin/main` remain `f87a348`; Stage 5 is not merged.
+- **Verification before merge:** two rounds of fresh no-context agents (eight reviewers across hostile protocol, functional regression, test adequacy/determinism, and merge/release-gate goals) plus targeted loops and three full sequential loops on `f68196e`. Fixes: explicit per-error diagnostics records in Home, Settings and reader enrichment (copy always matches the shown failure); reader enrichment failures record/copy diagnostics and cancel on session/settings change or unmount; Save during enrichment updates persisted history; Home pending submissions cannot replace a session opened from history; Data export confirmation is inline and announced under the settings modal; settings focus falls back to the gear when the opener detaches; stored desktop panel preferences survive phone width; standalone `BUNKAI_ALLOWED_ORIGINS`, CORS actual-request, malformed-body and CLI options-builder tests; Node engines and browser/verification docs aligned.
+- **Verification (`f68196e`):** 3 green loops: `bun run check`, `bun run lint`, `bun run test` 322 unit tests in 23 files; `bun run build` app JS 299.42 kB raw / 99.54 kB gzip; `bun run build:preview` 28 files, 0 forbidden hits, preview JS 222.56 kB raw / 66.11 kB gzip; `bun run test:preview` 4; `bun run test:pwa` 2; `bun run test:e2e` 101. Remote CI still needs a run on the pushed fixes.
+- **Next:** push `f68196e` + docs refresh to `origin/stage-5-opencode`, confirm remote CI, fast-forward merge `stage-5-opencode` into `main`, push `main`, confirm CI, update merge status in docs. Then Stage 6: bump `package.json` to 0.2.0, full suite, Lighthouse at 390 and 1440, `RELEASE.md` upgrade notes, tag v0.2.0. Live keyed OpenCode Go/Zen request still awaits `OPENCODE_API_KEY`; real-device checks remain deferred.
+
+## Session checkpoint – 2026-12-22 (earlier: Stage 5 pushed; CI green; before pre-merge fixes)
 
 - **Pushed:** `stage-5-opencode` -> `origin/stage-5-opencode` at `d117d0a` (code `548b0c9` + docs `d117d0a`).
 - **Remote CI:** GitHub Actions CI run **50834679126** (`d117d0a`) completed **success**: https://github.com/GilbertImmanuel/bunkai/actions/runs/50834679126
-- **Local state at compaction:** `stage-5-opencode` still at `d117d0a`; this docs refresh commit sits on top unpushed. `main` and `origin/main` remain at `f87a348` (Stage 4); Stage 5 is not merged.
-- **Code verification unchanged:** 315 unit tests in 23 files (3 passes), 91 app e2e, 4 preview e2e, 2 PWA; app JS 298.16 kB raw / 99.22 kB gzip; preview JS 222.56 kB raw / 66.11 kB gzip, 28 files / 0 forbidden hits. Eight review rounds / fourteen fresh reviewers recorded in the checkpoint below; no code changes since `548b0c9`.
+- **Local state before pre-merge fixes:** `stage-5-opencode` was at `d117d0a`; the docs refresh commit sat on top unpushed. `main` and `origin/main` remained at `f87a348` (Stage 4); Stage 5 was not merged. Superseded by the checkpoint above.
+- **Verification at that point:** 315 unit tests in 23 files (3 passes), 91 app e2e, 4 preview e2e, 2 PWA; app JS 298.16 kB raw / 99.22 kB gzip; preview JS 222.56 kB raw / 66.11 kB gzip, 28 files / 0 forbidden hits. Eight review rounds / fourteen fresh reviewers recorded in the checkpoint below; no code changes had been made since `548b0c9`. The pre-merge round above added two more review rounds (eight fresh reviewers) and code fixes through `f68196e`.
 - **Next:** push this docs refresh to `origin/stage-5-opencode` (docs-only CI rerun), fast-forward merge `stage-5-opencode` into `main`, push `main`, confirm CI green. Then Stage 6: bump `package.json` to `0.2.0`, CI full suite, Lighthouse at 390 and 1440, `RELEASE.md` upgrade notes, tag `v0.2.0`. Live keyed OpenCode Go/Zen request still awaits `OPENCODE_API_KEY`; real-device checks remain deferred.
 
 ## Session checkpoint – 2026-12-21 (v0.2.0 Stage 5 OpenCode Go/Zen bridge complete on `stage-5-opencode`)
@@ -1233,15 +1240,15 @@ sentence. Phase 7.5A/B (Tatoeba examples) remains complete and 7.5C is still una
 
 ## Environment
 
-| Tool                | Version       | Note                                         |
-| ------------------- | ------------- | -------------------------------------------- |
-| Node                | 24.21.0       | Compatible with Vite 8 / Svelte 5            |
-| Bun                 | 1.3.14        | Confirmed package manager                    |
-| npm                 | 9.7.1         | Not used                                     |
-| Chrome              | 156.0.8078.74 | Manual/Playwright channel                    |
-| Edge                | 156.0.4314.58 | Manual/Playwright channel                    |
-| Playwright browsers | Not installed | Uses system Chrome via `channel: "chrome"`   |
-| Git                 | 2.44.0        | Repository initialized; public GitHub remote |
+| Tool                | Version       | Note                                                                   |
+| ------------------- | ------------- | ---------------------------------------------------------------------- |
+| Node                | 24.21.0       | Compatible with Vite 8 / Svelte 5                                      |
+| Bun                 | 1.3.14        | Confirmed package manager                                              |
+| npm                 | 9.7.1         | Not used                                                               |
+| Chrome              | 156.0.8078.74 | Manual/Playwright channel                                              |
+| Edge                | 156.0.4314.58 | Manual/Playwright channel                                              |
+| Playwright browsers | Not installed | Install Chrome (`bunx playwright install chrome`) or use system Chrome |
+| Git                 | 2.44.0        | Repository initialized; public GitHub remote                           |
 
 **Dependency status (v0.1.0):**
 
@@ -1341,5 +1348,5 @@ Before marking a phase complete:
 | Backup file is readable plain text                                  | Session text only; no keys or cache; treat backups as sensitive                   |
 | Replace import is destructive                                       | Explicit confirmation checkbox; clear last-session pointer; no automatic replace  |
 | Malformed backup breaks the reader                                  | Strict session/chunk validation before import; inline error and no history change |
-| Playwright browsers missing                                         | Use system Chrome/Edge with `channel`, or install Chromium                        |
+| Playwright browsers missing                                         | Use system Chrome with `channel: "chrome"`, or install Chrome                     |
 | Scope creep into phone/marketing/auth                               | Read `SOURCE_OF_TRUTH.md`; stop and ask                                           |

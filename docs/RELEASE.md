@@ -2,7 +2,7 @@
 
 ## Upcoming – v0.2.0 (in progress)
 
-Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md). Stages 0 to 4 are complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`); Stage 5 (OpenCode Go/Zen bridge and local integration) is complete on `stage-5-opencode`, pushed to `origin/stage-5-opencode` at `d117d0a`, and CI green (run 50834679126); merge and Stage 6 release remain.
+Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md). Stages 0 to 4 are complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`); Stage 5 (OpenCode Go/Zen bridge and local integration) is complete on `stage-5-opencode`; `d117d0a` is pushed with CI green (run 50834679126), and pre-merge fixes through `f68196e` are locally verified and awaiting push/merge; merge and Stage 6 release remain.
 
 When released, v0.2.0 will change the layout to work from 360px, publish a keyless preview
 at a separate origin, version settings and backups, add one repair attempt and a copyable
@@ -37,7 +37,7 @@ account, no telemetry, and no server that receives keys or history.
 
 ### How to run
 
-Requires Bun 1.3.14+ and Node 22+.
+Requires Bun 1.3.14+ and Node 22.13+, 24, or 26+ (CI uses Node 24).
 
 ```bash
 bun install --frozen-lockfile

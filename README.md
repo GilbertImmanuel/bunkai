@@ -35,7 +35,7 @@ browser to those services, while OpenCode uses a local loopback bridge. A keyles
 shows recorded breakdowns at a separate address and cannot call a provider. It is a reading
 desk, not a dictionary, chatbot, flashcard app, or course.
 
-**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer merged to `main`; Stage 5 OpenCode bridge complete and pushed on `stage-5-opencode`, CI green); see the [design record](./docs/designs/bunkai-v0.2.0.md).
+**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer merged to `main`; Stage 5 OpenCode bridge complete on `stage-5-opencode`; `d117d0a` pushed and CI green; pre-merge fixes `f68196e` locally verified, awaiting push/merge); see the [design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 
@@ -69,7 +69,7 @@ desk, not a dictionary, chatbot, flashcard app, or course.
 
 ## Quick start
 
-**Prerequisites:** Bun 1.3.14+ and Node 22+. Install Bun from
+**Prerequisites:** Bun 1.3.14+ and Node 22.13+, 24, or 26+ (CI uses Node 24). Install Bun from
 [bun.sh](https://bun.sh/docs/installation) if needed.
 
 ### 1. Get the code
@@ -112,6 +112,8 @@ bun run dev         # development server at http://localhost:5173
 bun run check       # svelte-check + TypeScript
 bun run lint        # ESLint
 bun run test        # Vitest
+bun run build:preview # keyless preview build in dist-preview/
+bun run test:preview # Playwright keyless preview suite (after build:preview)
 bun run test:e2e    # Playwright (system Chrome by default)
 bun run test:pwa    # build + preview; manifest, service worker, offline shell, CSP
 bun run icons       # regenerate PWA icons from public/favicon.svg

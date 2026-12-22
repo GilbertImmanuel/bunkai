@@ -919,18 +919,18 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 
 **Stage 0: contracts and guards.** No user-visible change.
 
-- [ ] `src/lib/layout.ts` and `src/lib/layout.test.ts`.
-- [ ] Route `App.svelte`, `BreakdownSidebar.svelte` and `LiteralKey.svelte` through `layoutFor`.
-- [ ] Add the 390 by 844 Playwright project and `tests/e2e/mobile.spec.ts` in a failing state.
-- [ ] Add `test:e2e` and `test:pwa` to `ci.yml`.
-- [ ] Write D036 to D043 and run the documentation sweep.
+- [x] `src/lib/layout.ts` and `src/lib/layout.test.ts`.
+- [x] Route `App.svelte`, `BreakdownSidebar.svelte` and `LiteralKey.svelte` through `layoutFor`.
+- [x] Add the 390 by 844 Playwright project and `tests/e2e/mobile.spec.ts` in a failing state.
+- [x] Add `test:e2e` and `test:pwa` to `ci.yml`.
+- [x] Write D036 to D043 and run the documentation sweep.
 
 **Stage 1: storage safety.** No user-visible change.
 
-- [ ] `schema: 1` on `bunkai.ai` with migration and merge-on-read.
-- [ ] Backup writer at 1, reader accepting 1 to 2.
-- [ ] Add the v0.1.0 fixtures to `settings.test.ts` and `backup.test.ts`.
-- [ ] Loud history read and the quarantine key.
+- [x] `schema: 1` on `bunkai.ai` with migration and merge-on-read.
+- [x] Backup writer at 1, reader accepting 1 to 2.
+- [x] Add the v0.1.0 fixtures to `settings.test.ts` and `backup.test.ts`.
+- [x] Loud history read and the quarantine key.
 
 **Stage 2: mobile foundation.** First visible change.
 
@@ -966,7 +966,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] `diagnostics.ts`, the store and `DiagnosticsButton`.
 - [x] `breakdown.test.ts` updated for the matrix.
 
-**Stage 5: OpenCode.** Complete 2026-12-21 on `stage-5-opencode`, pushed to `origin/stage-5-opencode` at `d117d0a`, CI green (run 50834679126); awaiting merge. Probe recorded (CORS and `x-opencode-session` both block direct browser calls).
+**Stage 5: OpenCode.** Complete 2026-12-21 on `stage-5-opencode`; `d117d0a` pushed with CI green (run 50834679126), pre-merge fixes `9acaf47` and `f68196e` locally verified (322 unit tests, 101 app e2e, 4 preview e2e, 2 PWA, 3 passes) and awaiting push/merge. Probe recorded (CORS and `x-opencode-session` both block direct browser calls).
 
 - [x] Run the CORS probe and record the result.
 - [x] `tools/opencode-proxy` and its test.
@@ -975,7 +975,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 
 **Stage 6: release.**
 
-- [ ] Bump `package.json` to `0.2.0` and refresh identity docs.
+- [ ] Record the Stage 5 merge in status docs, bump `package.json` to `0.2.0` and refresh identity docs.
 - [ ] Full suite green in CI.
 - [ ] Lighthouse at 390 and 1440.
 - [ ] `RELEASE.md` upgrade notes.
@@ -986,7 +986,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 * **Compilation and build**: `bun run check` and `bun run build` for the app profile. `bun run build:preview` for the preview profile. Both must pass with no warnings introduced by the new entries.
 * **Unit tests**: `bun run test`. Adds `layout.test.ts`, `schema.test.ts`, `diagnostics.test.ts`, `runs.test.ts` and `tools/opencode-proxy/index.test.ts`. The existing 17 files stay green.
 * **Static analysis and linting**: `bun run lint` and TypeScript strict mode across the new entry.
-* **End-to-end**: `bun run test:e2e` at 1280 by 800 and 390 by 844. `bun run test:pwa` against the app build.
+* **End-to-end**: `bun run test:e2e` at 1280 by 800 and 390 by 844. `bun run test:preview` against `dist-preview` and `bun run test:pwa` against the app build.
 * **Preview assertion**: `bun run build:preview && node scripts/assert-preview-bundle.mjs`. Zero hits for the three provider hosts, the session header and the storage key.
 * **Network verification**: the preview e2e test records requests and asserts no provider host appears in the log.
 * **Data safety**: the v0.1.0 settings and backup fixtures import, save and reload unchanged. A v0.2.0 backup with optional fields imports into v0.1.0.
