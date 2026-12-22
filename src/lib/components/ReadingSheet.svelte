@@ -1,7 +1,17 @@
 <script lang="ts">
   import type { Session } from '../data/types'
+  import { buildDiagnosticRecord, type DiagnosticRecord } from '../ai/diagnostics'
   import { aiErrorMessage } from '../ui/errorCopy'
-  import { activeAiProxyRequired, activeAiReady, aiState, enrichSession } from '../stores/ai.svelte'
+  import {
+    activeAiProxyRequired,
+    activeAiReady,
+    activeModel,
+    activeProvider,
+    aiState,
+    enrichSession,
+  } from '../stores/ai.svelte'
+  import { recordDiagnostic } from '../stores/diagnostics.svelte'
+  import DiagnosticsButton from '../ui/DiagnosticsButton.svelte'
   import {
     appState,
     chooseChunk,
@@ -23,7 +33,9 @@
 
   let mapping = $state(false)
   let mapError = $state('')
+  let mapDiagnostic = $state<DiagnosticRecord | undefined>(undefined)
   let enrichSessionId: string | null = null
+  let enrichToken = 0
   let lastSettings = aiState.settings
   const canMap = $derived(activeAiReady())
   const proxyRequired = $derived(activeAiProxyRequired())
@@ -32,7 +44,10 @@
     const current = aiState.settings
     if (current === lastSettings) return
     lastSettings = current
+    enrichToken += 1
+    mapping = false
     mapError = ''
+    mapDiagnostic = undefined
   })
 
   $effect(() => {
@@ -43,7 +58,9 @@
 
     if (session.id === enrichSessionId) return
     enrichSessionId = session.id
+    enrichToken += 1
     mapError = ''
+    mapDiagnostic = undefined
     mapping = false
   })
   const needsEnrichment = $derived(
@@ -58,17 +75,18 @@
     if (mapping || !session.natural) return
 
     const targetId = session.id
+    const requestProvider = activeProvider().id
+    const requestModel = activeModel()
     const wasSaved = historyState.sessions.some((item) => item.id === targetId)
+    const token = ++enrichToken
     mapping = true
     mapError = ''
+    mapDiagnostic = undefined
 
     try {
       const updated = await enrichSession(session)
 
-      if (appState.currentSession.id !== targetId) {
-        showToast('Session changed; readings were not applied')
-        return
-      }
+      if (token !== enrichToken || appState.currentSession.id !== targetId) return
 
       if (wasSaved && !historyState.sessions.some((item) => item.id === targetId)) {
         showToast('Session was removed; readings were not saved')
@@ -90,9 +108,17 @@
         result.persisted ? 'Session colors and readings mapped' : 'Session saved for this tab only',
       )
     } catch (error) {
+      if (token !== enrichToken || appState.currentSession.id !== targetId) return
+      const diagnostic = buildDiagnosticRecord({
+        error,
+        provider: requestProvider,
+        model: requestModel,
+      })
+      recordDiagnostic(diagnostic)
+      mapDiagnostic = diagnostic
       mapError = aiErrorMessage(error)
     } finally {
-      mapping = false
+      if (token === enrichToken) mapping = false
     }
   }
 
@@ -184,6 +210,9 @@
       {/if}
       {#if mapError}
         <span class="enrich-error" role="alert">{mapError}</span>
+        {#if mapDiagnostic}
+          <DiagnosticsButton record={mapDiagnostic} />
+        {/if}
       {/if}
     </div>
   {/if}

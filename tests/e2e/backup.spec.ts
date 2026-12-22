@@ -188,6 +188,10 @@ test('exports sessions without API keys', async ({ page }) => {
   ])
 
   expect(download.suggestedFilename()).toMatch(/^bunkai-sessions-\d{4}-\d{2}-\d{2}\.json$/)
+  const status = page.getByTestId('export-status')
+  await expect(status).toHaveAttribute('role', 'status')
+  await expect(status).toContainText('Exported 3 sessions')
+  await expect(status).toBeVisible()
 
   const path = await download.path()
   expect(path).toBeTruthy()
@@ -263,9 +267,7 @@ test('import mode radios support arrow keys', async ({ page }) => {
   await expect(merge).toBeFocused()
 })
 
-test('accepts a dropped backup, slides the import mode, and removes the file', async ({
-  page,
-}) => {
+test('accepts a dropped backup, slides the import mode, and removes the file', async ({ page }) => {
   await openSettingsData(page)
 
   const dropzone = page.getByTestId('data-dropzone')
@@ -421,28 +423,29 @@ test('quarantines unreadable sessions instead of dropping them silently', async 
     })
   })
 
-  await page.evaluate(async (sessions) => {
-    await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open('keyval-store')
-      request.onsuccess = () => {
-        const db = request.result
-        const tx = db.transaction('keyval', 'readwrite')
-        tx.objectStore('keyval').put(sessions, 'bunkai.sessions')
-        tx.oncomplete = () => resolve()
-        tx.onerror = () => reject(tx.error)
-      }
-      request.onerror = () => reject(request.error)
-    })
-  }, [importedSession, { id: 'broken-record' }])
+  await page.evaluate(
+    async (sessions) => {
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('keyval-store')
+        request.onsuccess = () => {
+          const db = request.result
+          const tx = db.transaction('keyval', 'readwrite')
+          tx.objectStore('keyval').put(sessions, 'bunkai.sessions')
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+        request.onerror = () => reject(request.error)
+      })
+    },
+    [importedSession, { id: 'broken-record' }],
+  )
 
   await page.reload()
 
   await expect(page.getByText('1 saved session could not be read.')).toBeVisible()
   await expect(page.locator('[data-history-id="imported-session"]')).toBeVisible()
 
-  const quarantine = await page.evaluate(() =>
-    localStorage.getItem('bunkai.sessions.quarantine'),
-  )
+  const quarantine = await page.evaluate(() => localStorage.getItem('bunkai.sessions.quarantine'))
   expect(quarantine).toBeTruthy()
   expect((JSON.parse(quarantine ?? '{}') as { values: unknown[] }).values).toEqual([
     { id: 'broken-record' },

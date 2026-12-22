@@ -232,6 +232,49 @@ async function mockOpenCodeBuiltIn(
   })
 }
 
+function oldAiSession(id: string) {
+  return {
+    id,
+    sentence: AI_BREAKDOWN.chunks.map((chunk) => chunk.jp).join(''),
+    reading: AI_BREAKDOWN.reading,
+    natural: AI_BREAKDOWN.natural,
+    raw: AI_BREAKDOWN.raw,
+    chunks: AI_BREAKDOWN.chunks.map((chunk, index) => ({
+      n: index + 1,
+      jp: chunk.jp,
+      kana: chunk.kana,
+      gloss: chunk.gloss,
+      role: chunk.role,
+      color: chunk.color,
+      note: chunk.note,
+      construction: chunk.construction,
+      examples: chunk.examples,
+    })),
+    sentenceNote: AI_BREAKDOWN.sentenceNote,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    source: 'ai',
+  }
+}
+
+async function seedHistory(page: Page, sessions: unknown[]): Promise<void> {
+  await page.goto('/')
+  await expect(page.locator('[data-history-id="sample"]')).toBeVisible()
+  await page.evaluate(async (value) => {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open('keyval-store')
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('keyval', 'readwrite')
+        tx.objectStore('keyval').put(value, 'bunkai.sessions')
+        tx.oncomplete = () => resolve()
+        tx.onerror = () => reject(tx.error)
+      }
+      request.onerror = () => reject(request.error)
+    })
+  }, sessions)
+  await page.reload()
+}
+
 function collectPageErrors(page: Page): string[] {
   const errors: string[] = []
 
@@ -1476,6 +1519,7 @@ test('settings dialog makes the background inert and restores it on close', asyn
   await page.getByTestId('settings-toggle').click()
   const drawer = page.getByTestId('ai-settings')
   await expect(drawer).toBeVisible()
+  await expect(drawer.getByRole('button', { name: 'Close settings' })).toBeFocused()
   expect(await page.locator('.app').evaluate((element) => (element as HTMLElement).inert)).toBe(
     true,
   )
@@ -1556,6 +1600,29 @@ test('settings focus trap still works over the tablet breakdown dialog', async (
       Boolean(document.activeElement?.closest('[data-testid="ai-settings"]')),
     ),
   ).toBe(true)
+
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  await expectSidebarState(page, true)
+  await expect(page.getByTestId('sidebar-panel')).toHaveAttribute('role', 'dialog')
+})
+
+test('settings returns focus to the gear when saving removes the opener', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add an AI key' }).click()
+  const drawer = page.getByTestId('ai-settings')
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByRole('button', { name: 'Close settings' })).toBeFocused()
+
+  await drawer.getByLabel('API key').fill('sk-or-v1-focus-secret')
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(drawer).toContainText('Saved in this browser. AI is ready.')
+  await expect(page.getByTestId('ai-status')).toContainText('AI breakdown via OpenRouter')
+  await expect(page.getByRole('button', { name: 'Add an AI key' })).toHaveCount(0)
+
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+  await expect(page.getByTestId('settings-toggle')).toBeFocused()
 })
 
 test('the workspace has a page heading and the skip link focuses main', async ({ page }) => {
@@ -1620,6 +1687,18 @@ test('AI breakdown shows loading then opens a generated session', async ({ page 
   await expect(page.getByTestId('toast')).toContainText('AI breakdown saved to history')
   await expect(page.getByRole('button', { name: 'Saved' })).toBeDisabled()
   await expect(page.locator('[data-history-id]')).toHaveCount(4)
+
+  await page.getByTestId('settings-toggle').click()
+  const settingsDrawer = page.getByTestId('ai-settings')
+  await expect(settingsDrawer).toBeVisible()
+  expect(
+    await page.getByTestId('toast').evaluate((element) => (element as HTMLElement).inert),
+  ).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(settingsDrawer).toHaveCount(0)
+  expect(
+    await page.getByTestId('toast').evaluate((element) => (element as HTMLElement).inert),
+  ).toBe(false)
 
   const generatedItem = page.locator('.history-item').filter({ hasText: '猫が好きです' })
   await expect(generatedItem).toHaveCount(1)
@@ -1952,15 +2031,39 @@ test('changing OpenCode plan during a connection test discards the stale result'
     models: { opencode: 'deepseek-v4.1-flash' },
     proxies: {},
   })
-  await mockOpenCodeBuiltIn(page, 'go', { body: {}, delayMs: 350 })
+  let started!: () => void
+  const requestStarted = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let sent!: () => void
+  const responseSent = new Promise<void>((resolve) => {
+    sent = resolve
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    started()
+    await gate
+    await route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/json', 'x-bunkai-bridge': '1' },
+      body: '{}',
+    })
+    sent()
+  })
 
   await page.goto('/')
   await page.getByTestId('settings-toggle').click()
   const drawer = page.getByTestId('ai-settings')
   await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await requestStarted
   await expect(drawer).toContainText('Testing OpenCode')
   await drawer.getByLabel('Plan').selectOption('zen')
-  await page.waitForTimeout(500)
+  release()
+  await responseSent
+  await page.waitForTimeout(100)
   await expect(drawer).not.toContainText('Connection works.')
   await expect(drawer.getByRole('button', { name: 'Test connection' })).toBeEnabled()
   await expect(drawer.getByRole('button', { name: 'Copy diagnostics' })).toHaveCount(0)
@@ -2029,6 +2132,12 @@ test('OpenCode test connection uses the built-in route after a saved proxy is cl
   await expect(drawer.getByLabel('Provider')).toHaveValue('opencode')
   await expect(drawer.getByLabel('Proxy base URL')).toHaveValue('http://127.0.0.1:8787/go/v1')
   await drawer.getByLabel('Proxy base URL').fill('')
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(drawer).toContainText('Saved in this browser. AI is ready.')
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('bunkai.ai') ?? '{}').proxies?.opencode,
+  )
+  expect(saved).toBeUndefined()
   await drawer.getByRole('button', { name: 'Test connection' }).click()
   await expect(drawer).toContainText('Connection works.')
   expect(requestUrl).toContain('/opencode/go/v1/chat/completions')
@@ -2044,11 +2153,35 @@ test('closing settings during a delayed connection test discards stale diagnosti
     models: { opencode: 'deepseek-v4.1-flash' },
     proxies: {},
   })
-  await mockOpenCodeBuiltIn(page, 'go', {
-    status: 502,
-    body: { error: { code: 'upstream-unreachable' } },
-    bridgeError: 'upstream-unreachable',
-    delayMs: 350,
+  let requests = 0
+  let secondStarted!: () => void
+  const secondRequestStarted = new Promise<void>((resolve) => {
+    secondStarted = resolve
+  })
+  let releaseSecond!: () => void
+  const secondGate = new Promise<void>((resolve) => {
+    releaseSecond = resolve
+  })
+  let secondSent!: () => void
+  const secondResponseSent = new Promise<void>((resolve) => {
+    secondSent = resolve
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    requests += 1
+    if (requests === 2) {
+      secondStarted()
+      await secondGate
+    }
+    await route.fulfill({
+      status: 502,
+      headers: {
+        'content-type': 'application/json',
+        'x-bunkai-bridge': '1',
+        'x-bunkai-bridge-error': 'upstream-unreachable',
+      },
+      body: JSON.stringify({ error: { code: 'upstream-unreachable' } }),
+    })
+    if (requests === 2) secondSent()
   })
 
   await page.goto('/')
@@ -2064,11 +2197,218 @@ test('closing settings during a delayed connection test discards stale diagnosti
   await page.getByTestId('settings-toggle').click()
   const drawer = page.getByTestId('ai-settings')
   await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await expect(drawer).toContainText('OpenCode is unavailable')
+  expect(await readRecordCount()).toBe(before + 1)
+
+  await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await secondRequestStarted
   await expect(drawer).toContainText('Testing OpenCode')
   await page.keyboard.press('Escape')
   await expect(drawer).toHaveCount(0)
-  await page.waitForTimeout(500)
-  expect(await readRecordCount()).toBe(before)
+  releaseSecond()
+  await secondResponseSent
+  await page.waitForTimeout(100)
+  expect(await readRecordCount()).toBe(before + 1)
+})
+
+test('AI settings reject an invalid custom proxy without saving', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('settings-toggle').click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByLabel('Provider').selectOption('opencode')
+  await drawer.getByLabel('API key').fill('opencode-e2e-secret')
+  await drawer.getByLabel('Proxy base URL').fill('https://legacy.example/v1')
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click()
+
+  await expect(drawer.locator('.status')).toContainText('Use the built-in bridge')
+  await expect(drawer.locator('.status')).toHaveClass(/is-error/)
+  expect(await page.evaluate(() => localStorage.getItem('bunkai.ai'))).toBeNull()
+})
+
+test('proxy-required OpenCode explains the missing proxy on Home and in the reader', async ({
+  page,
+}) => {
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: { opencode: 'https://legacy.example/v1' },
+  })
+  await seedHistory(page, [oldAiSession('proxy-required-old')])
+  await expect(page.locator('[data-history-id="proxy-required-old"]')).toBeVisible()
+  await expect(page.getByTestId('ai-status')).toContainText('OpenCode proxy required for AI.')
+
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill('猫が好きです。')
+  await input.press('Enter')
+  const error = page.getByTestId('ai-error')
+  await expect(error).toBeVisible()
+  await expect(error).toContainText('Use the built-in bridge')
+  await expect(error.getByRole('button', { name: 'Copy diagnostics' })).toBeVisible()
+  await expect(page.getByTestId('home-view')).toBeVisible()
+  await expect(page.getByTestId('workspace-view')).toHaveCount(0)
+
+  await page.locator('[data-history-id="proxy-required-old"]').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  const row = page.getByTestId('enrich-row')
+  await expect(row).toContainText('Set a usable OpenCode proxy URL to restore colors and furigana.')
+  await expect(row.getByRole('button', { name: 'Add colors & readings' })).toHaveCount(0)
+})
+
+test('failed enrichment offers copyable diagnostics with the request id', async ({ page }) => {
+  await mockClipboard(page)
+  let requestId = ''
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    requestId = route.request().headers()['x-bunkai-request-id'] ?? ''
+    await route.fulfill({
+      status: 502,
+      headers: {
+        'content-type': 'application/json',
+        'x-bunkai-bridge': '1',
+        'x-bunkai-bridge-error': 'upstream-unreachable',
+      },
+      body: JSON.stringify({ error: { code: 'upstream-unreachable' } }),
+    })
+  })
+  await seedHistory(page, [oldAiSession('enrich-fail-old')])
+
+  await page.locator('[data-history-id="enrich-fail-old"]').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await page.getByRole('button', { name: 'Add colors & readings' }).click()
+  const row = page.getByTestId('enrich-row')
+  await expect(row.locator('.enrich-error')).toContainText('OpenCode is unavailable')
+  await expect(row.locator('.enrich-error')).toContainText(`Reference: ${requestId}.`)
+  const copy = row.locator('.copy-diagnostics')
+  await expect(copy).toBeVisible()
+  await copy.click()
+  await expect(copy).toHaveText('Copied')
+  await expect(row).toContainText('Diagnostics copied.')
+
+  const record = JSON.parse(await copiedText(page)) as Record<string, unknown>
+  expect(record).toMatchObject({
+    provider: 'opencode',
+    model: 'deepseek-v4.1-flash',
+    kind: 'provider',
+    detail: 'http-502',
+    status: 502,
+    requestId,
+  })
+  expect(JSON.stringify(record)).not.toContain('opencode-e2e-secret')
+})
+
+test('a late enrichment failure does not appear on another session', async ({ page }) => {
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  let started!: () => void
+  const requestStarted = new Promise<void>((resolve) => {
+    started = resolve
+  })
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let sent!: () => void
+  const responseSent = new Promise<void>((resolve) => {
+    sent = resolve
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    started()
+    await gate
+    await route.fulfill({
+      status: 502,
+      headers: {
+        'content-type': 'application/json',
+        'x-bunkai-bridge': '1',
+        'x-bunkai-bridge-error': 'upstream-unreachable',
+      },
+      body: JSON.stringify({ error: { code: 'upstream-unreachable' } }),
+    })
+    sent()
+  })
+  await seedHistory(page, [oldAiSession('enrich-old-a'), oldAiSession('enrich-old-b')])
+
+  await page.locator('[data-history-id="enrich-old-a"]').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await page.getByRole('button', { name: 'Add colors & readings' }).click()
+  await requestStarted
+  await page.locator('[data-history-id="enrich-old-b"]').click()
+  await expect(page.locator('[data-history-id="enrich-old-b"]')).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  release()
+  await responseSent
+  await page.waitForTimeout(100)
+  const row = page.getByTestId('enrich-row')
+  await expect(row.locator('.enrich-error')).toHaveCount(0)
+  await expect(row.getByRole('button', { name: 'Add colors & readings' })).toBeEnabled()
+  await expect(row.getByRole('button', { name: 'Copy diagnostics' })).toHaveCount(0)
+})
+
+test('copy diagnostics copies the shown failure, not a newer connection test', async ({ page }) => {
+  await mockClipboard(page)
+  const requestIds: string[] = []
+  await primeAiSettings(page, {
+    provider: 'opencode',
+    opencodePlan: 'go',
+    keys: { opencode: 'opencode-e2e-secret' },
+    models: { opencode: 'deepseek-v4.1-flash' },
+    proxies: {},
+  })
+  await page.route('**/opencode/go/v1/chat/completions', async (route) => {
+    requestIds.push(route.request().headers()['x-bunkai-request-id'] ?? '')
+    await route.fulfill({
+      status: 502,
+      headers: {
+        'content-type': 'application/json',
+        'x-bunkai-bridge': '1',
+        'x-bunkai-bridge-error': 'upstream-unreachable',
+      },
+      body: JSON.stringify({ error: { code: 'upstream-unreachable' } }),
+    })
+  })
+
+  await page.goto('/')
+  const input = page.getByRole('textbox', { name: 'Japanese sentence' })
+  await input.fill('猫が好きです。')
+  await input.press('Enter')
+  const error = page.getByTestId('ai-error')
+  await expect(error).toContainText('OpenCode is unavailable')
+  const homeReference = /Reference: ([A-Za-z0-9._-]+)\./.exec(await error.innerText())?.[1]
+  expect(homeReference).toBe(requestIds[0])
+
+  await error.getByRole('button', { name: 'AI settings' }).click()
+  const drawer = page.getByTestId('ai-settings')
+  await drawer.getByRole('button', { name: 'Test connection' }).click()
+  await expect(drawer.locator('.status')).toContainText('OpenCode is unavailable')
+  expect(requestIds).toHaveLength(2)
+  expect(requestIds[1]).not.toBe(homeReference)
+
+  await drawer.getByRole('button', { name: 'Close settings' }).click()
+  await expect(page.getByTestId('ai-error')).toContainText(`Reference: ${homeReference}.`)
+  await error.getByRole('button', { name: 'Copy diagnostics' }).click()
+  const copied = JSON.parse(await copiedText(page)) as Record<string, unknown>
+  expect(copied.requestId).toBe(homeReference)
+  expect(copied).toMatchObject({
+    provider: 'opencode',
+    model: 'deepseek-v4.1-flash',
+    kind: 'provider',
+    detail: 'http-502',
+    status: 502,
+  })
 })
 
 test('invalid AI keys show an inline error and a manual fallback', async ({ page }) => {

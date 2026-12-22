@@ -546,3 +546,16 @@ export function isAllowedBridgeOrigin(
 ): boolean {
   return isLoopbackOrigin(origin) || configuredOrigins.has(origin)
 }
+
+export function bridgeOptionsFromEnv(
+  env: Record<string, string | undefined>,
+  options: Pick<BridgeOptions, 'fetchImpl' | 'now' | 'log'> = {},
+): BridgeOptions {
+  const configuredOrigins = parseAllowedOrigins(env.BUNKAI_ALLOWED_ORIGINS)
+  return {
+    ...options,
+    cors: {
+      isAllowedOrigin: (origin) => isAllowedBridgeOrigin(origin, configuredOrigins),
+    },
+  }
+}

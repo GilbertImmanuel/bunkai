@@ -20,6 +20,7 @@
   let selectedFileName = $state('')
   let parsed = $state<BackupFile | null>(null)
   let error = $state('')
+  let exportStatus = $state('')
   let importing = $state(false)
   let mode = $state<ImportMode>('merge')
   let replaceConfirmed = $state(false)
@@ -50,7 +51,7 @@
     anchor.click()
     anchor.remove()
     setTimeout(() => URL.revokeObjectURL(url), 0)
-    showToast(`Exported ${sessions.length} ${plural(sessions.length, 'session')}`)
+    exportStatus = `Exported ${sessions.length} ${plural(sessions.length, 'session')}`
   }
 
   function chooseFile(): void {
@@ -95,7 +96,11 @@
   function handleDragLeave(event: DragEvent): void {
     event.preventDefault()
     const next = event.relatedTarget
-    if (next instanceof Node && event.currentTarget instanceof Node && event.currentTarget.contains(next)) {
+    if (
+      next instanceof Node &&
+      event.currentTarget instanceof Node &&
+      event.currentTarget.contains(next)
+    ) {
       return
     }
     draggingFile = false
@@ -198,7 +203,14 @@
   <section class="data-card export-card">
     <header class="card-head">
       <span class="card-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
         </svg>
       </span>
@@ -229,17 +241,37 @@
       disabled={sessionCount === 0}
       onclick={exportSessions}
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
         <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
       </svg>
       Export sessions
     </button>
+    {#if exportStatus}
+      <p class="export-status" role="status" aria-live="polite" data-testid="export-status">
+        {exportStatus}
+      </p>
+    {/if}
   </section>
 
   <section class="data-card import-card">
     <header class="card-head">
       <span class="card-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <path d="M12 21V9M7 14l5-5 5 5M5 3h14" />
         </svg>
       </span>
@@ -281,7 +313,14 @@
         ondrop={handleDrop}
       >
         <span class="drop-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
             <path d="M12 21V9M7 14l5-5 5 5M5 3h14" />
           </svg>
         </span>
@@ -291,7 +330,14 @@
     {:else}
       <div class="file-card" data-testid="data-file">
         <span class="file-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
             <path d="M7 3h7l4 4v14H7z" />
             <path d="M14 3v5h4" />
           </svg>
@@ -314,7 +360,15 @@
           aria-label="Remove backup file"
           onclick={removeFile}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
@@ -382,7 +436,15 @@
 
     {#if error}
       <div class="data-error" role="alert" data-testid="data-error">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path d="M12 4l9 16H3z" />
           <path d="M12 9v4M12 16.5v.5" />
         </svg>
@@ -392,7 +454,15 @@
   </section>
 
   <p class="data-note">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <rect x="5" y="10" width="14" height="10" rx="2" />
       <path d="M8 10V8a4 4 0 018 0v2" />
     </svg>
@@ -560,6 +630,13 @@
     min-height: 44px;
     margin-top: 14px;
     border-radius: 10px;
+  }
+
+  .export-status {
+    margin: 9px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
   }
 
   .dropzone {

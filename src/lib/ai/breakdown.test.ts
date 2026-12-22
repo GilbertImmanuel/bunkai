@@ -1252,6 +1252,38 @@ describe('AI provider requests', () => {
     }
   })
 
+  it('reports an offline network failure for OpenCode routes with a request id', async () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    vi.stubGlobal('window', { location: { origin: 'http://localhost:4173' } })
+    try {
+      for (const proxyUrl of ['', 'http://127.0.0.1:8787/go/v1']) {
+        const fetchMock = vi.fn<typeof fetch>(async () => {
+          throw new TypeError('Failed to fetch')
+        })
+        const error = await requestBreakdown({
+          providerId: 'opencode',
+          model: 'deepseek-v4.1-flash',
+          key: 'opencode-test',
+          proxyUrl,
+          opencodePlan: 'go',
+          sentence: '猫が好きです。',
+          fetchImpl: fetchMock,
+        }).catch((reason: unknown) => reason)
+
+        expect(error).toMatchObject({ kind: 'network', detail: 'offline' })
+        const requestId = (error as { requestId?: string }).requestId
+        expect(requestId).toMatch(/^[A-Za-z0-9._-]{1,64}$/)
+        expect((error as Error).message).toContain('offline')
+        expect((error as Error).message).toContain(`Reference: ${requestId}.`)
+        const headers = (fetchMock.mock.calls[0][1]?.headers ?? {}) as Record<string, string>
+        expect(headers['X-Bunkai-Request-Id']).toBe(requestId)
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('aligns a custom bridge lane URL with the selected OpenCode plan', async () => {
     const fetchMock = vi.fn<typeof fetch>(async () => openAiResponse(JSON.stringify(breakdown)))
 

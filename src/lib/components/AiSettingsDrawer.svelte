@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, tick } from 'svelte'
   import { aiErrorMessage } from '../ui/errorCopy'
-  import { buildDiagnosticRecord } from '../ai/diagnostics'
+  import { buildDiagnosticRecord, type DiagnosticRecord } from '../ai/diagnostics'
   import {
     AI_PROVIDERS,
     OPENCODE_PLANS,
@@ -37,7 +37,11 @@
   let opencodePlan = $state<OpenCodePlan>(aiState.settings.opencodePlan)
   let testing = $state(false)
   let testToken = 0
-  let status = $state<{ kind: StatusKind; message: string; diagnostic?: boolean }>({
+  let status = $state<{
+    kind: StatusKind
+    message: string
+    diagnostic?: DiagnosticRecord
+  }>({
     kind: 'idle',
     message: '',
   })
@@ -99,8 +103,9 @@
 
   onDestroy(() => {
     testToken += 1
-    const target = returnFocus
-    if (target?.isConnected) {
+    const fallback = document.querySelector<HTMLElement>('[data-testid="settings-toggle"]')
+    const target = returnFocus?.isConnected ? returnFocus : fallback
+    if (target) {
       setTimeout(() => {
         if (target.isConnected) target.focus()
       }, 0)
@@ -189,14 +194,13 @@
       status = { kind: 'success', message: 'Connection works.' }
     } catch (error) {
       if (token !== testToken) return
-      recordDiagnostic(
-        buildDiagnosticRecord({
-          error,
-          provider: testedProvider,
-          model: testedModel,
-        }),
-      )
-      status = { kind: 'error', message: aiErrorMessage(error), diagnostic: true }
+      const diagnostic = buildDiagnosticRecord({
+        error,
+        provider: testedProvider,
+        model: testedModel,
+      })
+      recordDiagnostic(diagnostic)
+      status = { kind: 'error', message: aiErrorMessage(error), diagnostic }
     } finally {
       if (token === testToken) testing = false
     }
@@ -506,7 +510,7 @@
         </p>
         {#if status.diagnostic}
           <div class="diagnostic-row">
-            <DiagnosticsButton />
+            <DiagnosticsButton record={status.diagnostic} />
           </div>
         {/if}
 

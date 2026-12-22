@@ -3,9 +3,8 @@ import {
   assertLoopbackHost,
   BRIDGE_HOST,
   BRIDGE_PORT,
+  bridgeOptionsFromEnv,
   createBridgeServer,
-  isAllowedBridgeOrigin,
-  parseAllowedOrigins,
   PROXY_VERSION,
 } from './core.ts'
 import { BUNKAI_CLIENT_VERSION } from '../../src/lib/ai/bridgeProtocol.ts'
@@ -13,9 +12,9 @@ import { BUNKAI_CLIENT_VERSION } from '../../src/lib/ai/bridgeProtocol.ts'
 function main(): void {
   assertLoopbackHost(BRIDGE_HOST)
 
-  let configuredOrigins: Set<string>
+  let options: ReturnType<typeof bridgeOptionsFromEnv>
   try {
-    configuredOrigins = parseAllowedOrigins(process.env.BUNKAI_ALLOWED_ORIGINS)
+    options = bridgeOptionsFromEnv(process.env, { log: (line) => console.log(line) })
   } catch (error) {
     console.error(
       `[bunkai-bridge] ${error instanceof Error ? error.message : 'Invalid origin configuration.'}`,
@@ -24,12 +23,7 @@ function main(): void {
     return
   }
 
-  const server = createBridgeServer({
-    cors: {
-      isAllowedOrigin: (origin) => isAllowedBridgeOrigin(origin, configuredOrigins),
-    },
-    log: (line) => console.log(line),
-  })
+  const server = createBridgeServer(options)
 
   server.on('error', (error: NodeJS.ErrnoException) => {
     if (error.code === 'EADDRINUSE') {

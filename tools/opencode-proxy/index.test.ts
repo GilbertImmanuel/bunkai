@@ -10,6 +10,7 @@ import {
 import {
   assertLoopbackHost,
   BRIDGE_HOST,
+  bridgeOptionsFromEnv,
   createBridgeServer,
   handleBridgeRequest,
   isAllowedBridgeOrigin,
@@ -88,6 +89,38 @@ describe('OpenCode bridge bindings and configuration', () => {
     expect(() => assertLoopbackHost('0.0.0.0')).toThrow(/loopback/)
     expect(() => assertLoopbackHost('::')).toThrow(/loopback/)
     expect(() => assertLoopbackHost('192.168.1.20')).toThrow(/loopback/)
+  })
+
+  it('wires BUNKAI_ALLOWED_ORIGINS into CORS preflight and actual requests', async () => {
+    const options = bridgeOptionsFromEnv({})
+    expect(options.cors?.isAllowedOrigin('http://localhost:4173')).toBe(true)
+    expect(options.cors?.isAllowedOrigin('https://app.example')).toBe(false)
+    expect(() => bridgeOptionsFromEnv({ BUNKAI_ALLOWED_ORIGINS: 'not a url' })).toThrow(
+      /Invalid origin/,
+    )
+
+    const base = await startBridge(
+      bridgeOptionsFromEnv({ BUNKAI_ALLOWED_ORIGINS: 'https://app.example' }),
+    )
+    const preflight = await fetch(`${base}/go/v1/chat/completions`, {
+      method: 'OPTIONS',
+      headers: {
+        origin: 'https://app.example',
+        'access-control-request-method': 'POST',
+      },
+    })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get('access-control-allow-origin')).toBe('https://app.example')
+
+    const blocked = await fetch(`${base}/go/v1/chat/completions`, {
+      method: 'OPTIONS',
+      headers: {
+        origin: 'https://other.example',
+        'access-control-request-method': 'POST',
+      },
+    })
+    expect(blocked.status).toBe(403)
+    expect(blocked.headers.get('access-control-allow-origin')).toBeNull()
   })
 
   it('parses explicit allowed origins and keeps loopback origins allowed', () => {
@@ -273,6 +306,31 @@ describe('OpenCode bridge routes', () => {
 
     expect(fetchImpl).not.toHaveBeenCalled()
     expect(logs).toHaveLength(8)
+  })
+
+  it('rejects malformed chat bodies before calling upstream', async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+    const { options } = captureOptions({ fetchImpl })
+    const base = await startBridge(options)
+    const invalidBodies = [
+      { model: 'm', messages: [] },
+      { model: 'm' },
+      { model: 'm', messages: 'x' },
+      { model: 123, messages: [{ role: 'user', content: 'x' }] },
+      [],
+      null,
+    ]
+
+    for (const body of invalidBodies) {
+      const response = await fetch(`${base}/go/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      expect(response.status, JSON.stringify(body)).toBe(400)
+      expect(await response.json()).toEqual({ error: { code: 'invalid-request' } })
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('preserves upstream error status without echoing the upstream body', async () => {

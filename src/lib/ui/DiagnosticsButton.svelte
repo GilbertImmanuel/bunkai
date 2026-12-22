@@ -2,7 +2,9 @@
   import type { DiagnosticRecord } from '../ai/diagnostics'
   import { latestDiagnostic } from '../stores/diagnostics.svelte'
 
-  const record = $derived(latestDiagnostic())
+  let { record: fixedRecord }: { record?: DiagnosticRecord } = $props()
+
+  const record = $derived(fixedRecord ?? latestDiagnostic())
   let copyToken = 0
   let copyResult = $state<{
     record: DiagnosticRecord | undefined
@@ -20,11 +22,11 @@
     copyResult = { record: target, state: 'idle' }
     try {
       await navigator.clipboard.writeText(JSON.stringify(target, null, 2))
-      if (copyToken === token && latestDiagnostic() === target) {
+      if (copyToken === token && record === target) {
         copyResult = { record: target, state: 'copied' }
       }
     } catch {
-      if (copyToken === token && latestDiagnostic() === target) {
+      if (copyToken === token && record === target) {
         copyResult = { record: target, state: 'failed' }
       }
     }

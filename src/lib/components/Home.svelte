@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { AiRequestError, aiErrorMessage } from '../ui/errorCopy'
-  import { buildDiagnosticRecord } from '../ai/diagnostics'
+  import { buildDiagnosticRecord, type DiagnosticRecord } from '../ai/diagnostics'
   import DiagnosticsButton from '../ui/DiagnosticsButton.svelte'
   import { recordDiagnostic } from '../stores/diagnostics.svelte'
   import { sampleSession } from '../data/sample'
@@ -26,6 +26,7 @@
   let submitting = $state(false)
   let phase = $state<'loading' | 'success'>('loading')
   let aiError = $state('')
+  let aiDiagnostic = $state<DiagnosticRecord | undefined>(undefined)
   let formError = $state('')
   let loaderEl: HTMLElement | undefined = $state()
   let formEl: HTMLFormElement | undefined = $state()
@@ -42,6 +43,7 @@
     if (current === lastSettings) return
     lastSettings = current
     aiError = ''
+    aiDiagnostic = undefined
     formError = ''
   })
   const canSend = $derived(
@@ -97,6 +99,7 @@
 
   function showInputError(message: string): void {
     aiError = ''
+    aiDiagnostic = undefined
     formError = message
     shakeForm()
     document.getElementById('paste-input')?.focus()
@@ -133,6 +136,7 @@
     submitting = true
     phase = 'loading'
     aiError = ''
+    aiDiagnostic = undefined
 
     try {
       if (!aiReady && !proxyRequired) {
@@ -159,13 +163,13 @@
         )
       }
     } catch (error) {
-      recordDiagnostic(
-        buildDiagnosticRecord({
-          error,
-          provider: requestProvider,
-          model: requestModel,
-        }),
-      )
+      const diagnostic = buildDiagnosticRecord({
+        error,
+        provider: requestProvider,
+        model: requestModel,
+      })
+      recordDiagnostic(diagnostic)
+      aiDiagnostic = diagnostic
       const message = aiErrorMessage(error)
       aiError = message
       formError = ''
@@ -298,7 +302,7 @@
             <button class="text-link" type="button" onclick={openManualPlaceholder}>
               Open manual placeholder
             </button>
-            <DiagnosticsButton />
+            <DiagnosticsButton record={aiDiagnostic} />
           </div>
         </div>
       {:else if aiReady}

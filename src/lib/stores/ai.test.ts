@@ -69,6 +69,66 @@ describe('AI settings store', () => {
     })
   })
 
+  it('clears a saved proxy when OpenCode is saved with a blank proxy', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+
+    expect(
+      store.saveAiPreferences({
+        provider: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'oc-test-key',
+        proxy: 'http://127.0.0.1:8787/go/v1',
+        opencodePlan: 'go',
+      }).persisted,
+    ).toBe(true)
+    expect(store.aiState.settings.proxies.opencode).toBe(
+      'http://127.0.0.1:8787/go/v1/chat/completions',
+    )
+
+    const result = store.saveAiPreferences({
+      provider: 'opencode',
+      model: 'deepseek-v4.1-flash',
+      key: '',
+      proxy: '',
+      opencodePlan: 'go',
+    })
+
+    expect(result.persisted).toBe(true)
+    expect(store.aiState.settings.proxies.opencode).toBeUndefined()
+    const saved = JSON.parse(storage.getItem(AI_SETTINGS_KEY) ?? '{}') as {
+      proxies?: Record<string, string>
+    }
+    expect(saved.proxies?.opencode).toBeUndefined()
+  })
+
+  it('rejects invalid custom proxies without changing storage', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+
+    for (const proxy of [
+      'https://legacy.example/v1',
+      'http://[::1]:8787/go/v1',
+      '127.0.0.1:8787/go/v1',
+      'http://127.0.0.1:8787/go/v1?x=1',
+    ]) {
+      const result = store.saveAiPreferences({
+        provider: 'opencode',
+        model: 'deepseek-v4.1-flash',
+        key: 'oc-test-key',
+        proxy,
+        opencodePlan: 'go',
+      })
+
+      expect(result.persisted).toBe(false)
+      expect(result.error).toBeTruthy()
+      expect(store.aiState.settings.provider).toBe('openrouter')
+      expect(storage.getItem(AI_SETTINGS_KEY)).toBeNull()
+    }
+  })
+
   it('preserves settings written by another tab when saving', async () => {
     const storage = new MemoryStorage()
     vi.stubGlobal('localStorage', storage)
@@ -371,6 +431,35 @@ describe('AI settings store', () => {
     expect(result.persisted).toBe(false)
     expect(store.aiState.settings.provider).toBe('openrouter')
     expect(originalSetItem).toBeDefined()
+    expect(storage.getItem(AI_SETTINGS_KEY)).toBe(rawBefore)
+  })
+
+  it('restores the previous raw settings when removing a key corrupts stored data', async () => {
+    const storage = new MemoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const store = await loadStore()
+    store.saveAiPreferences({
+      provider: 'openrouter',
+      model: 'openrouter/auto',
+      key: 'sk-or-old',
+      proxy: '',
+    })
+    const rawBefore = storage.getItem(AI_SETTINGS_KEY)
+    const originalSetItem = storage.setItem.bind(storage)
+    let firstWrite = true
+    storage.setItem = (key: string, value: string) => {
+      if (key === AI_SETTINGS_KEY && firstWrite) {
+        firstWrite = false
+        originalSetItem(key, '{"broken":')
+        return
+      }
+      originalSetItem(key, value)
+    }
+
+    const result = store.removeStoredKey('openrouter')
+
+    expect(result.persisted).toBe(false)
+    expect(store.aiState.settings.keys.openrouter).toBe('sk-or-old')
     expect(storage.getItem(AI_SETTINGS_KEY)).toBe(rawBefore)
   })
 
