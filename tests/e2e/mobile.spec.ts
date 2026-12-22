@@ -152,6 +152,22 @@ test.describe('phone layout', () => {
     await expect(burger).toBeFocused()
   })
 
+  test('history drawer keeps workspace shortcuts inactive', async ({ page }) => {
+    await page.goto('/')
+    await page.getByTestId('sample-card').click()
+    await expect(page.getByTestId('workspace-view')).toBeVisible()
+    await expect(page.getByTestId('breakdown-sidebar')).toHaveAttribute('data-open', 'false')
+
+    await page.getByRole('button', { name: 'Toggle history' }).click()
+    await expect(page.getByTestId('history-panel')).toBeVisible()
+    await page.getByTestId('history-panel').getByRole('button', { name: 'Bunkai home' }).focus()
+    await page.keyboard.press('1')
+
+    await expect(page.getByTestId('breakdown-sidebar')).toHaveAttribute('data-open', 'false')
+    await expect(page.getByTestId('history-panel')).toBeVisible()
+    await expect(page.getByTestId('sidebar-pager')).toContainText('05')
+  })
+
   test('closes history before the breakdown sheet on Escape', async ({ page }) => {
     await page.goto('/')
     await page.getByTestId('sample-card').click()

@@ -51,9 +51,10 @@ export function openSession(session: Session, chunk?: number): void {
   appState.currentSession = session
   appState.selectedChunk = chunk ?? Math.max(1, session.chunks.length - 1)
   appState.view = 'workspace'
-  appState.noteOpen = layoutFor(
+  appState.noteOpen = resolveLayout(
     typeof window === 'undefined' ? 1280 : window.innerWidth,
-  ).noteIsColumn
+    readLayout(),
+  ).noteOpen
   writeLastSessionId(session.id)
 }
 
@@ -75,7 +76,8 @@ function persistPanelState(): void {
   const stored = readLayout()
   const history =
     layout.history === 'rail' ? (appState.historyOpen ? 'open' : 'collapsed') : stored?.history
-  const note = layout.note === 'column' ? (appState.noteOpen ? 'open' : 'collapsed') : stored?.note
+  const note =
+    layout.note === 'column' ? (appState.noteOpen ? 'open' : 'collapsed') : (stored?.note ?? 'open')
   if (!history || !note) return
   writeLayout({ history, note })
 }

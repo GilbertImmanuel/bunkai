@@ -1084,6 +1084,12 @@ test('translation mode and sidebar layout persist after reload', async ({ page }
   await expectSidebarState(page, false)
   await expect(page.getByTestId('sidebar-rail')).toBeVisible()
 
+  await page.getByRole('button', { name: 'Bunkai home' }).click()
+  await expect(page.getByTestId('home-view')).toBeVisible()
+  await page.getByTestId('sample-card').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expectSidebarState(page, false)
+
   expect(consoleErrors).toEqual([])
 })
 
@@ -2582,6 +2588,29 @@ test('a fresh phone visit keeps desktop panel defaults intact', async ({ page })
     .poll(async () => (await page.getByTestId('history-panel').boundingBox())?.width ?? 0)
     .toBeCloseTo(240, 0)
   expect(await page.evaluate(() => localStorage.getItem('bunkai.layout'))).toBeNull()
+})
+
+test('fresh tablet history expansion persists across reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await page.goto('/')
+  await page.getByTestId('sample-card').click()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expectSidebarState(page, false)
+
+  await page.getByRole('button', { name: 'Expand history' }).click()
+  await expect(page.getByTestId('app-shell')).toHaveAttribute('data-history', 'open')
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('bunkai.layout')))
+    .toContain('"history":"open"')
+  const stored = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('bunkai.layout') ?? '{}'),
+  )
+  expect(stored).toEqual({ history: 'open', note: 'open' })
+
+  await page.reload()
+  await expect(page.getByTestId('workspace-view')).toBeVisible()
+  await expect(page.getByTestId('app-shell')).toHaveAttribute('data-history', 'open')
+  await expectSidebarState(page, false)
 })
 
 test('saving settings cancels an in-flight Home request', async ({ page }) => {

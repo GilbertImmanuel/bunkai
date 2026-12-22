@@ -132,6 +132,9 @@
     if (
       event.defaultPrevented ||
       aiState.settingsOpen ||
+      document.querySelector(
+        '[data-testid="history-panel"][data-mode="drawer"][data-open="true"]',
+      ) ||
       document.querySelector('[data-testid="furigana-menu"]') ||
       event.metaKey ||
       event.ctrlKey ||

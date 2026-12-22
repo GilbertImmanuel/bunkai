@@ -29,6 +29,10 @@ function option(name: string): string | undefined {
   return index >= 0 ? process.argv[index + 1] : undefined
 }
 
+function hasOption(name: string): boolean {
+  return process.argv.includes(`--${name}`)
+}
+
 function flag(name: string): boolean {
   return process.argv.includes(`--${name}`)
 }
@@ -43,7 +47,7 @@ Options:
   --file <path>         one sentence per line
   --out <dir>           output directory (default: tmp/preview-runs)
   --proxy <url>         OpenAI-compatible proxy for OpenCode (default: http://127.0.0.1:8787/<plan>/v1)
-  --plan <go|zen>       OpenCode lane for the built-in or standalone bridge (default: go)
+  --plan <go|zen>       OpenCode lane for the built-in or standalone bridge (default: infer from proxy or go)
   --key-env <name>      env var holding the key
   --timeout <seconds>   per-request deadline (default: 180)
   --resume              skip runs whose JSON already exists
@@ -97,17 +101,9 @@ async function main(): Promise<void> {
 
   const provider = getAiProvider(providerId)
   const model = option('model')?.trim() || provider.defaultModel
-  const keyEnv = option('key-env') ?? KEY_ENV[providerId]
-  const key = process.env[keyEnv]?.trim()
-  if (!key) {
-    throw new Error(
-      `Set ${keyEnv} in this shell, then run again. The key is never written to a file.`,
-    )
-  }
-
-  const proxyOption = option('proxy') ?? process.env.OPENCODE_PROXY
-  const planOption = option('plan')
-  if (planOption !== undefined && !isOpenCodePlan(planOption)) {
+  const proxyOption = option('proxy')?.trim() || process.env.OPENCODE_PROXY?.trim() || undefined
+  const planOption = option('plan')?.trim()
+  if (hasOption('plan') && (!planOption || !isOpenCodePlan(planOption))) {
     throw new Error('--plan must be "go" or "zen".')
   }
   const opencodePlan: OpenCodePlan = isOpenCodePlan(planOption)
@@ -118,6 +114,13 @@ async function main(): Promise<void> {
   const proxyUrl =
     proxyOption ??
     (provider.requiresProxy ? `http://127.0.0.1:8787${OPENCODE_PLAN_PATHS[opencodePlan]}` : '')
+  const keyEnv = option('key-env') ?? KEY_ENV[providerId]
+  const key = process.env[keyEnv]?.trim()
+  if (!key) {
+    throw new Error(
+      `Set ${keyEnv} in this shell, then run again. The key is never written to a file.`,
+    )
+  }
 
   const outDir = path.resolve(option('out') ?? 'tmp/preview-runs')
   const sentences = (await readSentences(option('file'))).slice(0, 10)
