@@ -966,7 +966,7 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] `diagnostics.ts`, the store and `DiagnosticsButton`.
 - [x] `breakdown.test.ts` updated for the matrix.
 
-**Stage 5: OpenCode.** Complete 2026-12-21 on `stage-5-opencode`; `d117d0a` pushed with CI green (run 50834679126), pre-merge fixes `9acaf47`, `f68196e`, `7b6aff6` and `d7851f2` locally verified (322 unit tests, 105 app e2e, 4 preview e2e, 2 PWA, 3 passes) and awaiting push/merge. Probe recorded (CORS and `x-opencode-session` both block direct browser calls).
+**Stage 5: OpenCode.** Complete 2026-12-21 on `stage-5-opencode` and merged to `main` at `5965806` (fast-forward; code HEAD `d7851f2`; CI green run 50964552497; pre-merge fixes `9acaf47`, `f68196e`, `7b6aff6`, `d7851f2`; 322 unit tests, 105 app e2e, 4 preview e2e, 2 PWA, 3 passes; Claude Security high-effort changes scan reported 0 findings). Probe recorded (CORS and `x-opencode-session` both block direct browser calls).
 
 - [x] Run the CORS probe and record the result.
 - [x] `tools/opencode-proxy` and its test.

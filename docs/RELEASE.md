@@ -2,7 +2,7 @@
 
 ## Upcoming – v0.2.0 (in progress)
 
-Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md). Stages 0 to 4 are complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`); Stage 5 (OpenCode Go/Zen bridge and local integration) is complete on `stage-5-opencode`; `d117d0a` is pushed with CI green (run 50834679126), and pre-merge fixes through `d7851f2` are locally verified and awaiting push/merge; merge and Stage 6 release remain.
+Not released. The design record is [docs/designs/bunkai-v0.2.0.md](./designs/bunkai-v0.2.0.md). Stages 0 to 4 are complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`); Stage 5 (OpenCode Go/Zen bridge and local integration) is complete and merged to `main` (`5965806`, fast-forward from `stage-5-opencode`; code `d7851f2`; CI green run 50964552497; Claude Security changes scan clean); Stage 6 release remains.
 
 When released, v0.2.0 will change the layout to work from 360px, publish a keyless preview
 at a separate origin, version settings and backups, add one repair attempt and a copyable
