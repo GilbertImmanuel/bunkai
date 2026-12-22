@@ -35,7 +35,7 @@ browser to those services, while OpenCode uses a local loopback bridge. A keyles
 shows recorded breakdowns at a separate address and cannot call a provider. It is a reading
 desk, not a dictionary, chatbot, flashcard app, or course.
 
-**Release:** v0.1.0 is the current release. v0.2.0 is in implementation (Stage 3 preview live; Stage 4 AI layer merged to `main`; Stage 5 OpenCode bridge complete and merged to `main` at `5965806`; pre-merge code at `d7851f2`, CI green (run 50964552497), Claude Security changes scan clean); see the [design record](./docs/designs/bunkai-v0.2.0.md).
+**Release:** **v0.2.0** is the current release (2026-12-22): responsive layout from 360px, keyless public preview, resilient AI diagnostics, versioned storage and OpenCode Go/Zen bridge support. See [release notes](./docs/RELEASE.md) and the [design record](./docs/designs/bunkai-v0.2.0.md).
 
 ## What you get
 

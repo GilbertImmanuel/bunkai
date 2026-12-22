@@ -513,7 +513,7 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 
 **Goal:** Ship v0.2.0 as defined in `docs/designs/bunkai-v0.2.0.md`. Responsive layout from 360px, a keyless preview on a separate origin, a two-object validation boundary, one AI transport pipeline, diagnostics, versioned storage, and the OpenCode loopback bridge.
 
-**Status:** Stage 3 is complete, merged to `main` (code `4092773`), and live at https://bunkai-preview.gilbertimmanuel13.workers.dev as a Cloudflare Worker with static assets. Stage 4 (AI layer) is complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`; code head `cd16291`). Stage 5 (OpenCode Go/Zen bridge) is complete and merged to `main` at `5965806` (fast-forward from `stage-5-opencode`; code HEAD `d7851f2`; CI green run 50964552497; Claude Security changes scan clean): CORS/PNA/session probe recorded, shared bridge core with local Vite same-origin route and standalone `bun run proxy`, plan selector, client version/request IDs, offline-aware errors, 32,000-token standard. Preview runs are verified (run-07 already uses the corrected ending); live OpenCode verification awaits `OPENCODE_API_KEY`. Stage 6, the release, is next. Device checks deferred.
+**Status:** Stage 3 is complete, merged to `main` (code `4092773`), and live at https://bunkai-preview.gilbertimmanuel13.workers.dev as a Cloudflare Worker with static assets. Stage 4 (AI layer) is complete and merged to `main` (`2bfb17c`, fast-forward from `stage-4-ai`; code head `cd16291`). Stage 5 (OpenCode Go/Zen bridge) is complete and merged to `main` at `5965806`; post-merge timeout budget is 200 s (D046, `d76845f`). Stage 6 release is complete: v0.2.0 is released on 2026-12-22 with release notes and upgrade steps, full local/CI verification and Lighthouse at 390 and 1440; Claude Security changes scan at high effort reported 0 findings. Preview runs are verified (run-07 already uses the corrected ending). Live Go connection was verified; Zen and device checks remain deferred.
 
 ### Tasks
 
@@ -523,7 +523,7 @@ Update `HANDOFF.md`: release status, local install, test summary, known issues, 
 - [x] Stage 3: recorded runs, `preview.html`/`main.preview.ts`, workspace shell, raw Receipt toggle, `dist-preview`, bundle assertion, preview e2e, live Cloudflare Worker with static assets.
 - [x] Stage 4: `zod/mini` schema module and `limits.ts`, prompt module and hash, one `callModel`/`requestModel` transport with token caps/usage/finish reason, strict parser and repair logging, retry matrix and 200s budget (200s first attempt), error metadata/blocked mapping, in-memory diagnostics ring, `DiagnosticsButton` and Home/Settings wiring.
 - [x] Stage 5: OpenCode Go/Zen bridge with local Vite same-origin route and standalone `bun run proxy`, CORS/PNA preflight, derived session header, plan selector, client version/request ID, offline-aware errors, 32,000-token standard, sanitized logs, probe recorded.
-- [ ] Stage 6: update merge status/docs, bump `package.json` to 0.2.0, full suite, Lighthouse at 390 and 1440, release notes, tag v0.2.0.
+- [x] Stage 6: merge status/docs updated, `package.json` bumped to 0.2.0, full suite green, Lighthouse at 390 and 1440 recorded, release notes written, tag `v0.2.0` created.
 
 ### Acceptance criteria
 

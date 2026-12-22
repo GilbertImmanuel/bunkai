@@ -973,13 +973,13 @@ Every file that changes is listed below, grouped by concern. Paths are relative 
 - [x] Provider label, error copy and Private Network Access support.
 - [x] Conformance check in the bridge readme.
 
-**Stage 6: release.**
+**Stage 6: release.** Complete 2026-12-22; tag `v0.2.0`.
 
-- [ ] Record the Stage 5 merge in status docs, bump `package.json` to `0.2.0` and refresh identity docs.
-- [ ] Full suite green in CI.
-- [ ] Lighthouse at 390 and 1440.
-- [ ] `RELEASE.md` upgrade notes.
-- [ ] Tag v0.2.0.
+- [x] Record the Stage 5 merge in status docs, bump `package.json` to `0.2.0` and refresh identity docs.
+- [x] Full suite green in CI.
+- [x] Lighthouse at 390 and 1440 (390: LCP 1.9 s, target < 2.0 s met).
+- [x] `RELEASE.md` upgrade notes.
+- [x] Tag v0.2.0.
 
 ### Verification Plan
 

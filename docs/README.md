@@ -18,12 +18,12 @@ wins over every other document.
 ## Current shape
 
 - App source lives at the repository root: `src/`, `tests/`, `public/`.
-- The app is local-first: no backend, login, or cloud sync. The responsive layout, keyless preview, Stage 4 AI layer, and Stage 5 OpenCode bridge are built; Stage 5 is complete and merged to `main` at `5965806` (fast-forward; code `d7851f2`), CI green (run 50964552497), and Claude Security changes scan clean.
+- The app is local-first: no backend, login, or cloud sync. The responsive layout, keyless preview, AI layer, and OpenCode Go/Zen bridge are built and released in v0.2.0 (tag `v0.2.0`, 2026-12-22).
 - Sample and manual modes work without an API key.
 - Phase 7.5A/B (Tatoeba examples) is complete; Phase 7.5C is not approved.
 - Phase 8A (PWA/offline), 8B (export/import), and the security hardening pass are complete.
 - Phase 9 (polish and release) is complete. v0.1.0 is the first local desktop release.
-- v0.2.0 is in implementation: Stage 2 is merged to `main`; Stage 3 preview is live at https://bunkai-preview.gilbertimmanuel13.workers.dev; Stage 4 (AI layer) is complete and merged to `main` (`2bfb17c`); Stage 5 (OpenCode Go/Zen bridge with local same-origin host and standalone `bun run proxy`) is complete and merged to `main` at `5965806` (fast-forward; code `d7851f2`; CI green run 50964552497; Claude Security changes scan clean). Stage 6 release is next.
+- v0.2.0 is released (2026-12-22): Stages 2–6 are complete, the keyless preview is live at https://bunkai-preview.gilbertimmanuel13.workers.dev, and release notes/upgrade steps are in [RELEASE.md](./RELEASE.md).
 - The app build has no hosted service; users run the static build on their own device. The keyless preview is live at its separate origin: https://bunkai-preview.gilbertimmanuel13.workers.dev.
 - MIT licensed. The repository is public.
 
